@@ -1,0 +1,6 @@
+# Extras for ml/ and analysis/ only. The core daemon uses the standard library only.
+lightgbm
+scikit-learn
+numpy
+pandas
+matplotlib

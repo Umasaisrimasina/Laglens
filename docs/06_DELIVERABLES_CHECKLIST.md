@@ -38,4 +38,5 @@ Tick `[x]` when done and fill in the path. Spec 08, task 6 makes sure no row is 
 | [ ] | 10-slide PPT (+ PDF) |
 | [ ] | 3-minute video |
 | [ ] | Repo link / prototype evidence |
-| [ ] | Submitted on the portal before 13 Dec 23:59 IST (target 18:00) + confirmation screenshot |
+| [ ] | Submitted on the portal before the official deadline (**UNVERIFIED**: recorded as 13 Dec 23:59 IST, confirm on the portal; internal target Sun 13 Dec 18:00) + confirmation screenshot |
+| [ ] | Before the repo link is shared: security, secrets and privacy scans done; public only if hackathon rules permit (D12), otherwise share privately |

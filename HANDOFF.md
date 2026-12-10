@@ -13,6 +13,61 @@ Next: …
 
 ---
 
+## Fri 11 Dec 2026 00:40 IST · 01-foundation/8 · strongest model ([hard], D15)
+- **Done:** `laglens/net/commands.py` (pure builders returning `(cmds, undo)`: `cake_setup`, `cake_rate`, `nft_table` (+ `fallback=True`), `nft_add/nft_del`, `path_setup`, `airtime`, `safe_mode`, `reset`; constants `NFT_APPLY`, `NFT_DELETE_TABLE`) and `tests/test_commands.py` (13 golden tests vs `docs/02` §6). Suite 45 tests green: **P1 exit check holds**.
+- **Note:** `wan` args are config `Wan` objects (IFB defaults to `ifb-<iface>`); the CAKE rate is `int(line x shape_frac)`. Elements and set names are validated. Only the generated recipe strings are tested; real syntax is checked in spec 04 task 6 on Linux.
+- **Still open (user's work, PC side):** lab baseline (`results/lab-baseline/`) and real fixtures (`fixtures/real_*`).
+
+---
+
+## Thu 10 Dec 2026 23:52 IST · 01-foundation/6 · Auto
+- **Done:** `laglens/core/config.py` (`load(path)`, `from_dict(d)`, `Config` + nested dataclasses, `ConfigError`) and `tests/test_config.py` (6 tests: lab and home load, missing key names `wans[0].iface`, wrong type, defaults, `_` keys ignored and unknown keys warn via logger `laglens.config`, broken file). Suite passes.
+- **Note:** required keys: `lan_iface`, `wans` (name, iface, down_kbit, up_kbit, probe_target), `devices[].name/ip`; the rest default. No token field (D13): the daemon must refuse a non-loopback `dashboard.host` without a token (not checked here).
+
+## Thu 10 Dec 2026 23:51 IST · 01-foundation/7 · Auto
+- **Done:** `laglens/core/decisionlog.py` (`DecisionLog(path, max_bytes=50MB, memory=500)`, `.write(type, **fields)`, `.tail(n)`, `.since(ts)`) and `tests/test_decisionlog.py` (4 tests: fixture round-trip, memory cap/since, rotation, disk error). Suite passes via `scripts/test.sh`.
+- **Note:** `write` accepts an optional `ts=` field (else `time.time()`). Rotation renames the file to `<path>.1` (one backup, overwritten). A disk error keeps the event in memory and emits one `RuntimeWarning` per failure streak. `.tail`/`.since` read memory only.
+- **Next:** tasks 5 and 6 (other agents), then 8.
+
+---
+
+## Thu 10 Dec 2026 ~23:51 IST · 01-foundation/5 · Auto
+- **Done:** `laglens/core/shell.py` (`Shell(dry_run, netns="", ssh="")`, `run/read/ok/history`, `ShellError`) and `tests/test_shell.py` (7 tests, pass via `scripts/test.sh`).
+- **Note:** dry-run `run()` records and returns `""`; `read()`/`ok()` always execute and are not recorded. Prefixes: netns `ip netns exec <ns> ...`, then ssh `ssh -o BatchMode=yes -- <target> '<quoted cmd>'` (outermost). Netns name checked with `validate.iface`; ssh target must not start with `-`. `check=False` swallows timeout/exec errors (returns `""`); `check=True` raises `ShellError`. No `error` event logged yet (DecisionLog is task 7).
+- **Next:** tasks 6, 7, then 8.
+
+---
+
+## Fri 11 Dec 2026 IST · 01-foundation/3 · Auto
+- **Done:** `laglens/core/validate.py` (`ip`, `mac`, `iface`, `cls`, `minutes`, `flow_key`, all raise `ValueError`, return normalised value) and `tests/test_validate.py` (7 tests, injection strings rejected). Passes with `python3 -m unittest tests.test_validate`.
+- **Note:** class names are hard-coded (voice, game, video, bulk, best_effort) to avoid depending on `contracts.py`. `flow_key` format is `proto|lan_ip|lan_port|remote_ip|remote_port`; proto must be tcp/udp/icmp/icmpv6.
+- **Next:** remaining Wave A tasks, then Wave B (5, 6, 7). Not a git repo, nothing committed.
+
+---
+
+
+## Fri 11 Dec 2026 ~00:10 IST · 01-foundation/4 · Auto
+- **Done:** `laglens/metrics/stats.py` (pct, added_latency, jitter, loss_pct, jain, settle_time, rpm, mape; pure stdlib) and `tests/test_stats.py` (6 hand-computed tests, pass).
+- **Note:** `settle_time(series, t_step, limit_ms, hold_s)` takes `(t, rtt_ms)` samples and an absolute limit (caller passes idle median + 30). Rolling 1 s p95 per `docs/04`; returns None if never settled or the series ends before `hold_s`.
+- **Next:** Wave B (tasks 5, 6, 7) after 2 and 3 finish.
+
+
+## Fri 11 Dec 2026 IST · 01-foundation/2 · Auto
+- **Done:** `laglens/core/contracts.py` copied verbatim from `docs/02` §2; `tests/test_contracts.py` (2 tests: one of each dataclass, constants) passes with `python3 -m unittest`.
+- **Next:** rest of Wave A (3, 4), then Wave B.
+
+## Thu 10 Dec 2026 ~23:59 IST · 01-foundation/1 · Auto
+- **Done:** package layout (`laglens/` + `core parsers metrics net sense brain act ui`, empty `__init__.py`), empty dirs `scenarios deploy clients ml analysis tests results scripts`, `scripts/test.sh`, `requirements-ml.txt` (lightgbm, scikit-learn, numpy, pandas, matplotlib).
+- **Note:** `test.sh` uses pytest if installed, else `unittest discover` (the spec's command); pytest is not installed on this Mac (Python 3.15.2). With no tests yet it exits 5 ("NO TESTS RAN"), which is expected until tasks 2-4 add tests. Not a git repo, so nothing committed.
+- **Next:** tasks 2, 3, 4 in parallel (Wave A).
+
+---
+## Thu 10 Dec 2026 ~23:00 IST · docs/apply-final-decisions · Auto
+- **Done:** D1–D17 written into `DECISIONS.md` (Decision column authoritative; weekdays fixed to Dec 2026) and propagated to docs, steering, specs, configs. Key changes: PC = Ubuntu **VM** on Windows with gate G1–G7 (D14); 2 GB per SIM per day (D17); deck = content + charts only, Uma designs (D9); LAN dashboard with token (D13); CapCut, both narrate (D10, D11); test day Sat 12 Dec 10:00–15:00 tentative, code freeze moved to Sat 12 Dec 18:00.
+- **Pending checkpoints (nothing verified yet):** D14 VM gate (tonight/P0), D2 Fri 12:00, D3 Fri 18:00, D5 Fri 22:00, D6 30-min cap, D17 usage log on test day, D12 Sun 12:00. No hardware checked, no experiments skipped yet.
+- **Open items:** official submission deadline UNVERIFIED (23:59 IST is only a recorded note; confirm on the portal); hackathon rules on public repos; hypervisor choice and USB/NIC passthrough on the PC.
+- **Impact report:** `.agents/tasks/task-apply-final-decisions/impact-report.md`. No code written, no install done.
+
 ## 10 Dec 2026 · planning · (prepared in Claude Code)
 - **Done:**
   - plan, steering, 8 specs, HLD/LLD, security, UI style, Kiro workflow, test plan, test-device kit, risks, decisions;

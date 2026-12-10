@@ -205,12 +205,13 @@ class VerifyResult:
   "verify": {"after_s": 10, "improve_frac": 0.2, "ok_ms": 10, "bulk_guard_frac": 0.5, "max_rollbacks_5min": 3},
   "safety": {"max_boosts": 2, "boost_max_min": 60, "action_ttl_s": 120},
   "log_path": "results/live/decisions.jsonl",
-  "dashboard": {"enabled": true, "host": "0.0.0.0", "port": 8080}
+  "dashboard": {"enabled": true, "host": "127.0.0.1", "port": 8080}
 }
 ```
 **Rules**
 - `config.load(path)` validates required keys and types, and fills defaults.
 - An unknown key → warning, not crash. Keys starting with `_` (e.g. `_comment`) are ignored silently.
+- `dashboard.host` defaults to `127.0.0.1`. For authenticated LAN access (D13) set it to the gateway's **LAN IP** (never `0.0.0.0`, never the WAN address); a token is then mandatory. The daemon refuses to start a non-loopback dashboard without a token.
 - `wifi.ssh` (e.g. `root@192.168.29.3`) means Wi-Fi commands run on a remote AP over SSH, with a key; never store passwords.
 
 ## 4. Decision log: JSON lines (`decisionlog.py`)
@@ -326,7 +327,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
 ### 5.8 `report.py`: EXPLAIN
 - **Inputs:** a verdict, its action and its `VerifyResult`.
 - **Output:** one plain-English sentence, e.g. *"21:04 · Your call lagged (+180 ms). Cause: the laptop's download filled the Jio download. Action: call traffic moved to the Voice lane and the download shaped. Result: +22 ms (was +180 ms), kept."*
-- **Rules:** templates only (no LLM needed). An optional local LLM may *rephrase* the text but never sees controls.
+- **Rules (D8):** templates only for Round 2. A local LLM rephraser is **future work** and is not built; if ever added it only rephrases text and never sees controls.
 - **Success:** every verdict × outcome combination produces a sentence with numbers and no placeholders left.
 
 ### 5.9 `probe.py`: capability check
@@ -480,6 +481,13 @@ table inet laglens {
 - **NAT for the home** (made by `deploy/pc_gateway_setup.sh`, not the daemon): a `table ip laglens_nat` with postrouting `masquerade` on each WAN. If the WAN has IPv6, add `table ip6 laglens_nat6` masquerade too. The lab covers IPv6 fully.
 
 ## 7. HTTP API (`ui/server.py`)
+
+**Access (D13):** localhost (`127.0.0.1`) is the primary access method. Authenticated LAN access is also supported for phone and laptop demonstrations. No unauthenticated or public exposure.
+- **Loopback bind:** `GET /` and `GET /api/*` work without a token; POSTs still go through validation and the rate limit.
+- **LAN bind** (`dashboard.host` = the LAN IP): **every** request except `GET /` (static page, no data) needs `Authorization: Bearer <token>`; no token → 401. The token is 32 random bytes, printed once at start, never logged, never in the URL query, and kept in a local file with mode 0600.
+- **Origin/CORS:** CORS stays off. State-changing requests must carry the bearer header (a browser page on another origin cannot add it), and the server rejects a `Host` header that is not the bound address (blocks DNS rebinding).
+- **Firewall scope:** `deploy/pc_gateway_setup.sh` adds an nft input rule that accepts the dashboard port only from the LAN interface and drops it on every WAN interface.
+- On the PC the VM's localhost is not the Windows host's localhost: reach it from Windows with an SSH tunnel (`ssh -L 8080:127.0.0.1:8080 <vm>`), which keeps the bind on loopback.
 
 | Method | Path | Body / returns |
 |---|---|---|

@@ -30,6 +30,8 @@ laglens/ui/server.py        serve(state, log, intents, host, port, token) ; main
 scenarios/runner.py         run(scenario, env, arm, k, outdir, seed) -> summary dict
 ```
 
+Extra optional arguments in `laglens/net/commands.py`: `nft_table(lan, fallback=False)`, `cake_rate(iface, kbit, prev_kbit=None)`, `airtime(wlan, mac, weight, default_weight=DEFAULT_WEIGHT)` (`DEFAULT_WEIGHT = 256`); `cake_setup` and `nft_table` also take the LAN interface name.
+
 ## 2. Sequence: one loop iteration
 
 ```mermaid

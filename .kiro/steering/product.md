@@ -20,11 +20,13 @@ LagLens is home-gateway software. It **finds where lag comes from** (the interne
 - Third-party licences in `LICENSES.md`; no secrets in git.
 
 ## Honesty
-- Never invent results. Numbers come only from `results/`, labelled **EMULATED** or **REAL HOME**, with N.
+- Never invent results. Numbers come only from `results/`, labelled **EMULATED** or **REAL HOME**, with N. Keep simulated and real-world results separate.
 - Targets stay labelled "target" until measured.
 - If something can't be tested here (macOS, no root, no hardware), write that in `HANDOFF.md`.
 
 ## People
-- **Uma Sai Sri Masina** builds everything (Kiro on a MacBook M5).
-- **Movva Chenna Kesav** helps only on test days (runs client devices).
-- Deadline: **Sat 13 Dec 2026, 23:59 IST** (target 18:00).
+- **Uma Sai Sri Masina** builds everything (Kiro on a MacBook M5) and designs the slides.
+- **Movva Chenna Kesav** helps on test day (brings both laptops to Uma's home, runs client devices) and co-narrates the video.
+- Deadline: recorded as **Sun 13 Dec 2026, 23:59 IST** but **UNVERIFIED**; internal target Sun 13 Dec 18:00; code freeze Sat 12 Dec 18:00.
+- **Deck (D9):** Kiro prepares slide content, results and charts only; Uma designs the slides by hand in the template. **Video (D10/D11):** CapCut; both Uma and Kesav narrate.
+- **Decisions** are in `DECISIONS.md` (the Decision column is authoritative). Do not proceed with anything that contradicts it.

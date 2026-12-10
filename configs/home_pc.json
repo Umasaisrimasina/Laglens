@@ -1,5 +1,5 @@
 {
-  "_comment": "REAL HOME template (Topology A/B in docs/01 §5). Copy to configs/home_pc.local.json (git-ignored) and fill in real interface names and IPs. Values here are placeholders.",
+  "_comment": "REAL HOME template (Topology A, or B if verified; docs/01 §5; gateway = Ubuntu VM, D14). For LAN dashboard access set dashboard.host to the LAN IP (never 0.0.0.0) and a token is required (D13). Copy to configs/home_pc.local.json (git-ignored) and fill in real interface names and IPs. Values here are placeholders.",
   "dry_run": false,
   "level_override": null,
   "interval_s": 1.0,
@@ -22,5 +22,5 @@
   "verify": {"after_s": 10, "improve_frac": 0.2, "ok_ms": 10, "bulk_guard_frac": 0.5, "max_rollbacks_5min": 3},
   "safety": {"max_boosts": 2, "boost_max_min": 60, "action_ttl_s": 120},
   "log_path": "results/live/decisions.jsonl",
-  "dashboard": {"enabled": true, "host": "0.0.0.0", "port": 8080}
+  "dashboard": {"enabled": true, "host": "127.0.0.1", "port": 8080}
 }

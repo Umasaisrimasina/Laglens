@@ -9,12 +9,12 @@
 - **Kesav's home:** Samsung Galaxy Book5 360 (Core Ultra 7, Arc, NPU), ASUS Vivobook 16X K3605VC (RTX 3050), Airtel router, plus a neighbour's Jio connection.
 
 **Decision**
-- **The PC runs native Ubuntu (dual boot) as the LagLens gateway:** CAKE, IFB, nftables, collector, controller, dashboard.
+- **(Superseded by D14, 10 Dec 2026: the PC runs an Ubuntu VM on Windows, not dual boot.)** The PC ran native Ubuntu (dual boot) as the LagLens gateway in this early plan: CAKE, IFB, nftables, collector, controller, dashboard.
 - **WANs:** the Jio router on the onboard Ethernet port, and/or the Jio and Airtel phones on USB tethering (the PC has several USB ports, so no hub is needed).
 - **ML training** on the Vivobook (CUDA). An optional local small model for rephrasing the Lag Report runs on the Galaxy Book's NPU.
 - **Clients:** Mac (call), Galaxy Book (game), Vivobook (download), phones, ESP32 (slow 11b / IoT station).
 
-**What to buy (target: delivered by Mon 8 Dec)**
+**What to buy (target: delivered by Tue 8 Dec)**
 
 | Priority | Item | Why | Notes |
 |---|---|---|---|

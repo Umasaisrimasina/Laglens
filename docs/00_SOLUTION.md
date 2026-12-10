@@ -1,6 +1,6 @@
 # LagLens: the solution (single source of truth)
 
-*Team Freaks · TELIPORT Season 4 · Case Study 3 (MCV): Adaptive QoS Engine for Mixed Home Broadband Traffic. Updated 6 Dec 2026 for Round 2 (deadline 13 Dec 2026, 23:59 IST).*
+*Team Freaks · TELIPORT Season 4 · Case Study 3 (MCV): Adaptive QoS Engine for Mixed Home Broadband Traffic. Updated 6 Dec 2026 for Round 2 (portal deadline recorded as 13 Dec 2026, 23:59 IST, **UNVERIFIED**; internal target Sun 13 Dec 18:00).*
 
 If any other file disagrees with this one, **this file wins**. The other docs hold the detail:
 - research: `research/01`–`10`;
@@ -49,7 +49,7 @@ Finally it **checks whether the experience improved, keeps the change only if it
 | **Decide** | Choose an action from the location + user intent ("boost my call for 60 min") | Policy engine with guardrails: time limits, max 2 boosts, minimum share for every lane (no starvation) | Rules + intent |
 | **Adapt** | Act at the right layer | **Line:** CAKE priority lanes (diffserv4) on both directions (IFB for download), nftables marks. **Wi-Fi:** per-device airtime weight + AQL (mt76), 802.11v steering hint. **Path:** move a bulk flow to the second WAN | Enforcer |
 | **Verify** *(new)* | Did the call/game actually get better? | Health check on the same probes (added delay, jitter, RPM, app stats) → keep or **roll back**. A watchdog returns to safe static CAKE on any failure | Rule-based safety |
-| **Explain** *(new)* | Lag Report: *"21:04 · Your call lagged (+180 ms). Cause: the laptop's download filled the Jio line. Action: call moved to the Voice lane. Result: +22 ms, kept."* | Templates from the decision log; an optional small local LLM may reword it but **never changes settings** | Template (+ optional LLM) |
+| **Explain** *(new)* | Lag Report: *"21:04 · Your call lagged (+180 ms). Cause: the laptop's download filled the Jio line. Action: call moved to the Voice lane. Result: +22 ms, kept."* | Fixed templates filled from the decision log (no LLM in Round 2, D8; an LLM rewording is future work and would never change settings) | Templates |
 
 **The spine:** every step writes to one **decision log** (JSON lines). The dashboard, the Lag Report and the results tables all read from it.
 
@@ -72,19 +72,19 @@ The same software probes what the gateway allows at start-up and turns on only t
 
 | Role | Device | Notes |
 |---|---|---|
-| **LagLens gateway** (Add-on box / Full level) | Desktop PC, i7-8700, 24 GB RAM, **Ubuntu (dual boot)**: CAKE, IFB, nftables, collector, controller, dashboard | Uma |
+| **LagLens gateway** (Add-on box / Full level) | Desktop PC, i7-8700, 24 GB RAM, **Ubuntu 24.04 in a VM on Windows (D14)**: CAKE, IFB, nftables, collector, controller, dashboard | Uma |
 | WAN-1 | Jio router, wired into the PC's Ethernet port | Uma |
 | WAN-2 (and the variable-speed case) | Jio / Airtel phone on **USB tethering** into the PC (real mobile data, like 5G FWA homes) | Both |
 | Home Wi-Fi, Full level | Borrowed mt76 AP (GL.iNet Beryl AX / Flint 2) behind the PC, **or** ALFA AWUS036ACM in the PC (PC becomes the AP) | Borrow (`09`) |
 | Home Wi-Fi, Partial/advice level | The ISP router's own Wi-Fi (no airtime control) | Owned |
 | Clients | MacBook M5 (video call), Galaxy Book5 360 (game), Vivobook 16X (download), phones, ESP32-S3 (IoT / deliberately slow 11b device) | Both |
 | ML training | Mac (Kiro) or the PC; LightGBM is CPU-light | Uma |
-| Lab (EMULATED) | Network namespaces in the UTM Ubuntu VM on the Mac (while building) and on the PC (full matrix): `lab/testbed.sh` | Uma |
+| Lab (EMULATED) | Network namespaces in the UTM Ubuntu VM on the Mac (while building) and in the PC's Ubuntu VM (full matrix): `lab/testbed.sh` | Uma |
 | Builder | MacBook M5 with **Kiro**; Kesav runs the client devices on test day only | Uma |
 
 ```
  Jio router ──Ethernet──┐
-                        ├──► PC (Ubuntu) = LagLens gateway ──LAN──► mt76 AP (or ALFA in the PC) ──Wi-Fi──► Mac · Galaxy · Vivobook · phones · ESP32
+                        ├──► PC (Ubuntu VM) = LagLens gateway ──LAN──► mt76 AP (or ALFA in the PC) ──Wi-Fi──► Mac · Galaxy · Vivobook · phones · ESP32
  Phone (SIM) ──USB──────┘    collector · classifier · locator · estimator · policy · enforcer · verify · dashboard · Lag Report
 ```
 
@@ -122,7 +122,7 @@ The same software probes what the gateway allows at start-up and turns on only t
 - Responsiveness (RPM) "poor → good".
 - Classifier macro-F1 and abstain rate; locator F1 on injected faults.
 
-Results are labelled **EMULATED** (lab) or **real home** (PC + Jio/SIM). We also report a section on results that don't favour us.
+Results are labelled **EMULATED** (lab, simulated) or **REAL HOME** (real client traffic through the PC's Ubuntu VM, Jio fibre/SIM). Real-home shaping or routing is claimed only after the VM network gate passes (`docs/01` §1). We also report a section on results that don't favour us.
 
 ## 6. Brief constraints, and how we meet them
 

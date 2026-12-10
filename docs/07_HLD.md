@@ -16,7 +16,7 @@ flowchart LR
     W1[WAN-1: Jio fibre or SIM]
     W2[WAN-2: SIM, optional]
   end
-  subgraph Edge["Edge: LagLens gateway (PC, Ubuntu)"]
+  subgraph Edge["Edge: LagLens gateway (PC, Ubuntu VM on Windows)"]
     COL[Sense: collector] --> BR[Brain: estimator · classifier · locator]
     BR --> POL[Decide: policy + guardrails]
     POL --> ENF[Act: enforcer tc/CAKE · nft · iw · ip rule]
@@ -58,18 +58,18 @@ For the slide-4 diagram (black/grey), draw the same six boxes left to right.
 | parsers + collector | 02 | Turn tool output into a `Sample` | daemon, ML recorder, analysis |
 | brain | 03 | Estimate line speed, classify flows, locate the bottleneck, explain | daemon, ML |
 | act + daemon | 04 | Capabilities, policy, enforcement, verification, safe mode, loop | — |
-| UI/API | 05 | Dashboard + intents (localhost / token) | daemon, replay |
+| UI/API | 05 | Dashboard + intents (localhost primary; authenticated LAN with token, never public) | daemon, replay |
 | experiments | 06 | One scenario runner for lab and home, matrix, demo, reports, client kit | — |
 | ML | 07 | Data generation, training, AI-vs-baseline evaluation | classifier |
-| deliverables | 08 | Setup guide, licences, diagram, deck | — |
+| deliverables | 08 | Setup guide, licences, diagram, deck content + charts (Uma designs the slides, D9) | — |
 
 ## 4. Deployment views
 
 | View | Gateway | WANs | Wi-Fi | Level |
 |---|---|---|---|---|
-| **Lab (EMULATED)** | `ll-rtr` namespace (UTM VM or PC) | `isp` namespace (tbf + netem), ☆ `isp2` | none | ADDON |
-| **Real home A** | PC (Ubuntu) | Phone SIM (USB tethering) | ISP router's Wi-Fi | PARTIAL / ADDON |
-| **Real home B** | PC | Jio fibre + phone SIM | borrowed mt76 AP or ALFA in the PC | FULL |
+| **Lab (EMULATED)** | `ll-rtr` namespace (UTM VM or the PC's Ubuntu VM) | `isp` namespace (tbf + netem), ☆ `isp2` | none | ADDON |
+| **Real home A** | PC: Ubuntu VM on Windows (bridged LAN NIC, USB-passthrough tether) | Phone SIM (USB tethering, passed to the VM) | ISP router's Wi-Fi | PARTIAL / ADDON |
+| **Real home B** (conditional: adapter + verified, D2) | PC: Ubuntu VM | Jio fibre + phone SIM | borrowed mt76 AP or ALFA in the PC (only if available and verified, D3; else PARTIAL) | FULL / PARTIAL |
 | **Production (described, not built)** | ISP gateway (RDK-B/prplOS) | ISP line (+ 5G backup) | gateway Wi-Fi via vendor HAL | FULL / PARTIAL; managed over TR-369/USP, packaged as an LCM container |
 
 ## 5. Main data flow (every second)
@@ -92,3 +92,10 @@ For the slide-4 diagram (black/grey), draw the same six boxes left to right.
 6. **Capability levels.** The same code runs on every gateway type and degrades safely.
 7. **Verify-or-rollback plus safe mode.** Every automated change is reversible (brief).
 8. **AI only where it beats a rule.** Each AI part has a deterministic baseline and a metric.
+
+## 7. Deployment constraint: VM gateway (D14)
+The gateway is a VM, so real traffic control depends on the VM seeing the physical LAN NIC (bridged) and the WAN interface (USB passthrough of the tethered phone, or a second bridged NIC), with forwarding on and CAKE/IFB applied on those interfaces. The Windows host must not route, share or bridge them. The gate G1–G7 in `docs/01` §1 decides whether results may be called REAL HOME. If the gate fails, the blocker is reported to Uma before the install method is changed.
+
+## 8. Dashboard exposure (D13)
+Loopback by default; optional LAN bind on the LAN IP only with a bearer token; firewall accepts the port from the LAN interface only; never on a WAN interface (`docs/09` T1, `docs/02` §7).
+

@@ -10,8 +10,10 @@ It also covers every evaluation criterion: classification and link-estimation ac
 
 | Label | Where | Used for |
 |---|---|---|
-| **EMULATED** | PC, network namespaces (`lab/testbed.sh`), line impairments by `tbf` + `netem` | S1–S3 (+S5 ☆), locator fault bench, ML data |
-| **REAL HOME** | PC as gateway, Jio fibre and/or phone mobile data, real laptops/phones | S1 (short), S4 (Wi-Fi), S5 if Topology B |
+| **EMULATED** (simulated) | Ubuntu VM (UTM on the Mac, or the PC's VM), network namespaces (`lab/testbed.sh`), line impairments by `tbf` + `netem` | S1–S3 (+S5 ☆), locator fault bench, ML data |
+| **REAL HOME** | The PC's Ubuntu VM as gateway **with real client traffic crossing it** (VM gate G1–G7 passed, `docs/01` §1), Jio fibre and/or phone mobile data, real laptops/phones | S1 (short), S4 (Wi-Fi, FULL only if verified), S5 only if Topology B was verified by Fri 11 Dec 22:00 |
+
+**Label rules.** EMULATED and REAL HOME results go in separate REPORT tables and separate charts; never mix them in one row. A run on the PC that did not pass the VM gate (client traffic not proven to cross the VM, or shaping not biting) is labelled **EMULATED** or "observation only", never REAL HOME. Skipped experiments are listed with the reason (e.g. "autorate arm skipped: not working within the 30-min cap, D6")
 
 Every run writes a `manifest.txt` with the kernel, tool versions, the exact impairment commands, seed, date and label.
 
@@ -21,7 +23,7 @@ Every run writes a `manifest.txt` with the kernel, tool versions, the exact impa
 |---|---|
 | `none` | Plain forwarding (bloated ISP FIFO): the "today" baseline |
 | `static` | CAKE diffserv4 at 90% of the line (testbed `cake` mode): best static open QoS |
-| `autorate` ☆ | `static` + **cake-autorate** (lynxthecat/cake-autorate; record the commit hash in the manifest), the deterministic adaptive baseline |
+| `autorate` ☆ | `static` + **cake-autorate** (lynxthecat/cake-autorate; record the commit hash in the manifest), the deterministic adaptive baseline. **D6:** attempt in the VM for at most 30 minutes; if it does not run, skip the arm and document the reason in REPORT and `HANDOFF.md` |
 | `laglens` | LagLens daemon (`configs/lab.json`), level ADDON (lab) or FULL/PARTIAL (home) |
 | `none-AA` | `none` run twice back to back: measures the noise floor |
 
@@ -33,7 +35,7 @@ Every run writes a `manifest.txt` with the kernel, tool versions, the exact impa
 | **S2** | Line drops 100 → 20 Mbps | Probe + load running; at t = 10 s `testbed.sh step 20mbit`; at t = 40 s back to 100 | **Settle time**, overshoot, added latency after the drop; estimator error vs the true rate |
 | **S3** | 3 TVs + a game | Extend the testbed with client namespaces `tv1–tv3`, `game` on a LAN bridge (spec 06, task 2). TVs: DASH-like chunks (`iperf3 -R -n 4M` every 4 s, ~8 Mbps each). Game: UDP 60 pps, 100 B, both ways | Game added latency p95, TV goodput each, **Jain** over TVs, starvation check |
 | **S4** | Wi-Fi airtime hog (REAL HOME) | Fast client (5 GHz) runs the call probe + a download; ESP32 forced to 802.11b runs a continuous download | Fast client's home-leg RTT and throughput, before/after the `AIRTIME` action (FULL) or locate + advice (PARTIAL) |
-| **S5** ☆ | Second connection | Topology B (real) or a 2nd ISP namespace (lab). WAN-1 delay rises with bulk on it; WAN-2 idle | Bulk moved to WAN-2 (new connections), call latency on WAN-1 |
+| **S5** ☆ | Second connection (conditional, D5) | Real only if Topology B is verified by Fri 11 Dec 22:00 (else future work; the lab `isp2` version may still run as EMULATED). WAN-1 = Jio fibre. Topology B (real) or a 2nd ISP namespace (lab). WAN-1 delay rises with bulk on it; WAN-2 idle | Bulk moved to WAN-2 (new connections), call latency on WAN-1 |
 | **F** | Locator fault bench | One script injects in sequence, with ground-truth timestamps: download bulk → LINE_DOWN; host upload → HOME_UPLOADER; rate drop → LINE_DOWN; `netem` +80 ms with no load → ISP_PATH; (real) Wi-Fi hog → WIFI_STATION | **Locator precision/recall/F1** (match within 3 s), time to the right verdict |
 
 ## 4. Run protocol (`lab/run_matrix.sh`)
@@ -77,7 +79,7 @@ For each scenario × arm × run k = 1…5:
 | Starvation | Any backlogged tin or host with < 5% of its fair share for > 5 s → **fail** |
 | Stability | Rate changes per minute; rollbacks per minute; verdict flaps (changes within 10 s) |
 | CPU overhead | LagLens process CPU % (mean, p95) during runs, on the i7-8700 (1 core = 100%) |
-| Classifier | Macro-F1, per-class F1, abstain rate, rules vs LightGBM, held-out sessions |
+| Classifier | Macro-F1, per-class F1, abstain rate, rules (baseline) vs LightGBM (D7), held-out sessions |
 | Locator | Precision/recall/F1 per verdict kind on the fault bench; median time to the right verdict |
 | Responsiveness (RPM) | `60000 / median loaded RTT` (simplified, labelled as such); optional `goresponsiveness` run |
 
@@ -93,7 +95,8 @@ S3 · 3 TVs + game (N=5)
 Locator fault bench (N=…): | Verdict | Precision | Recall | F1 | Median time to verdict |
 Classifier (held-out sessions): | Method | Macro-F1 | Abstain % | ms/prediction |
 CPU: | Scenario | LagLens CPU % mean / p95 |
-REAL HOME: | Scenario | Arm | Added latency p95 | Goodput | N | Notes (data used) |
+REAL HOME (separate from the EMULATED tables): | Scenario | Arm | WAN (fibre/SIM) | Added latency p95 | Goodput | N | Data used (MB, cumulative per SIM) |
+Skipped/future work: | Item | Reason |
 Results that don't favour us: …
 ```
 
@@ -105,3 +108,13 @@ Results that don't favour us: …
 - Locator F1 ≥ 0.8.
 - ML macro-F1 > rules on port-agnostic sessions. If not, we say so.
 - CPU < 5% of one core.
+
+## 9. Real-home data budget (D17)
+
+- **Hard limit: 2 GB per SIM per test day**, cumulative, enforced separately for each SIM (Jio and Airtel each have their own 2 GB). A new run never gets a fresh allowance.
+- **Where heavy runs go:** data-intensive experiments (full S1 repeats, big downloads, ML sessions) run on **Jio fibre** or in the EMULATED lab (which uses no mobile data). SIMs are for essential mobile-WAN tests only.
+- **Usage monitor:** `results/<date>/data_usage.csv` with columns `time, sim, run_id, run_mb, cumulative_mb`. The run script (spec 06) reads the byte counters of the WAN interface (`/sys/class/net/<wan>/statistics/{rx,tx}_bytes`) before and after each SIM run and appends a row; the phone's own data counter is the cross-check at the start of the day.
+- **Stop-before-limit rule:** before each SIM run, `cumulative_mb + planned_mb` must stay at or below **1600 MB** (about 20% margin for uplink, probes and retries); otherwise the run does not start. During a run, the script aborts the load when the interface counter shows the run budget is used up.
+- **Short controlled runs:** cap every real run with `iperf3 -t`/`-n` and `--bitrate`, about 2 min each.
+- **Planning example:** at 40 Mbit/s a 2-minute download is about 600 MB, so one SIM fits roughly three such runs per day. Plan the real matrix accordingly (for example 1 SIM-based S1 run per arm at reduced rate), and move the rest to fibre.
+

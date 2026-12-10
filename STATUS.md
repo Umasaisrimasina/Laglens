@@ -2,43 +2,54 @@
 
 Tick `[x]` when done. Kiro updates this at the end of every task. Details per task live in `.kiro/specs/*/tasks.md`.
 
-**Now:** Phase 0 · **Blocked:** — · **Credits used / left:** — / ~9000 · **Last update:** 10 Dec (planning)
+**Now:** Phase 0 · **Blocked:** — · **Credits used / left:** — / ~9000 · **Last update:** Thu 10 Dec 2026 ~23:00 IST (final decisions D1–D17 applied to docs)
 
 ## Phases (`docs/03_BUILD_PLAN.md`)
-- [ ] **P0** Setup: Kiro opens the repo; UTM Ubuntu VM on the Mac; PC dual-boot Ubuntu; tool checks; first lab baseline on the PC
-- [ ] **P1** Spec 01 Foundation
+- [ ] **P0** Setup (Thu 10 Dec): Kiro opens the repo; UTM Ubuntu VM on the Mac; **Ubuntu VM on the PC's Windows (D14)** + VM network gate G1–G7; tool checks; first lab baseline in the PC VM
+- [x] **P1** Spec 01 Foundation
 - [ ] **P2** Specs 02 Sense + 03 Brain (parallel)
 - [ ] **P3** Spec 04 Act & safety (+ VM smoke test)
 - [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel)
-- [ ] **P5** Full lab matrix on the PC → `REPORT.md`
-- [ ] **P6** Test day with Kesav: real home, Wi-Fi, video recordings · **code freeze Fri 18:00**
-- [ ] **P7** Spec 08 Deliverables: SETUP, LICENSES, diagram, deck
-- [ ] **P8** Video edit + final checks + **submit by Sat 18:00**
+- [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
+- [ ] **P6** Test day with Kesav (Sat 12 Dec 10:00–15:00, tentative): real home, Wi-Fi, video recordings; 2 GB per SIM limit · **code freeze Sat 12 Dec 18:00**
+- [ ] **P7** Spec 08 Deliverables: SETUP, LICENSES, diagram, deck content + charts (Uma designs the slides by hand)
+- [ ] **P8** Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
 
 ## Specs
 | Spec | Tasks done |
 |---|---|
-| 01-foundation | 0 / 8 |
+| 01-foundation | 8 / 8 |
 | 02-sense | 0 / 7 |
 | 03-brain | 0 / 6 |
-| 04-act-safety | 0 / 8 |
+| 04-act-safety | 0 / 9 |
 | 05-ui-api | 0 / 5 |
-| 06-experiments | 0 / 9 |
+| 06-experiments | 0 / 10 |
 | 07-ml | 0 / 5 |
 | 08-deliverables | 0 / 6 |
 
 ## Environment checks (P0)
 - [ ] Kiro opens `laglens-build/`, steering loaded
 - [ ] UTM VM: `MODULES_OK` + `CAKE_OK` (`docs/01` §3)
-- [ ] PC: Ubuntu installed, `MODULES_OK` + `CAKE_OK`, versions in HANDOFF
+- [ ] PC: Ubuntu **VM** installed (no repartitioning), `MODULES_OK` + `CAKE_OK`, versions in HANDOFF
+- [ ] PC VM network gate G1–G7 passed (`docs/01` §1) or blocker reported to Uma
 - [ ] PC: lab baseline 5 × none + 5 × cake → `results/lab-baseline/`
 - [ ] Real fixtures captured (`fixtures/real_*`)
 
 ## Decisions (`DECISIONS.md`)
-- [ ] All decisions D1–D17 answered
+- [x] All decisions D1–D17 answered (10 Dec 2026); conditional ones below
+
+### Conditional checkpoints (outcome goes in `HANDOFF.md`)
+- [ ] D14 VM gate (Thu 10 Dec; re-check Sat before P6)
+- [ ] D2 Topology B verified (Fri 11 Dec 12:00), else Topology A only
+- [ ] D3 Wi-Fi hardware verified (Fri 11 Dec 18:00), else PARTIAL
+- [ ] D5 S5 included (Fri 11 Dec 22:00), else future work
+- [ ] D6 cake-autorate within 30 min in the VM, else skipped
+- [ ] D17 `data_usage.csv` kept per SIM on test day (limit 2 GB per SIM)
+- [ ] D12 repo public/private (Sun 13 Dec 12:00)
+- [ ] **Open:** official submission deadline verified by Uma
 
 ## Headline numbers (fill only from `results/`; label + N)
-| Metric | none | static | laglens | Label, N |
+| Metric | none | static | laglens | Label (EMULATED / REAL HOME), N |
 |---|---|---|---|---|
 | S1 added latency p95 (ms) | | | | |
 | S2 settle time (s) | | | | |
@@ -47,5 +58,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | CPU % | | | | |
 
 ## Blocked
+- Official submission deadline UNVERIFIED (not a build blocker).
+- Whether the PC VM can do real traffic control is unknown until the P0 gate runs (D14).
 
 ## Noticed (later), not in scope now

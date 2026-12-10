@@ -15,10 +15,10 @@ inclusion: always
    - **yellow** → at most 2 at a time and pause the Linux VM if idle;
    - **red** → one at a time.
    - Sub-agents' thinking happens in the cloud. Local memory is used by Kiro, the VM, browsers and test processes.
-4. **Models:** use **Auto** by default. Switch to the strongest model only when:
+4. **Models (D15):** use **Auto** by default. Switch to the strongest available model only when:
    - (a) a task is marked `[hard]`;
    - (b) Auto failed the same task twice;
-   - (c) design or security review.
+   - (c) architecture, complex debugging, design or security review.
    Switch back to Auto afterwards.
 5. **Commit after every finished task** (`git add -A && git commit -m "<spec>/<task>: …"`) and push at least every hour.
 6. **Do the task in front of you.** No refactors, renames or "improvements" outside the task. If you notice something, add it to `STATUS.md` → "Noticed (later)".

@@ -26,7 +26,9 @@
 | Risks and fallbacks | `docs/13_RISKS.md` |
 | Deck and video | `docs/05_DECK_AND_VIDEO.md` |
 | Brief requirement → evidence | `docs/06_DELIVERABLES_CHECKLIST.md` |
-| PC / VM / network setup | `docs/01_SETUP_PC_AND_HARDWARE.md` |
+| PC / VM / network setup, VM gate | `docs/01_SETUP_PC_AND_HARDWARE.md` |
+| Conditional checkpoints and deadlines | `docs/03_BUILD_PLAN.md`, `DECISIONS.md` |
+| Mobile-data budget (2 GB per SIM per day) | `docs/04_TEST_PLAN.md` §9, `docs/12` §3b |
 | The original brief | `docs/reference/CaseStudy3_brief.pdf` |
 
 ## 2. Planning and docs (done)
@@ -37,12 +39,12 @@
 | `AGENTS.md` | Pointer for any AI tool → steering |
 | `INDEX.md` | This file |
 | `STATUS.md` | Progress checklist |
-| `DECISIONS.md` | Uma's decisions |
+| `DECISIONS.md` | Uma's final decisions D1–D17 (Decision column authoritative) |
 | `HANDOFF.md` | Session notes |
 | `.kiro/steering/` | `product.md` `tech.md` `structure.md` `testing.md` `security.md` `ui-style.md` `workflow.md` |
 | `.kiro/specs/01-foundation/` … `08-deliverables/` | requirements / design / tasks per component group |
 | `docs/00_SOLUTION.md` | Agreed solution |
-| `docs/01_SETUP_PC_AND_HARDWARE.md` | Ubuntu on PC, UTM VM on the Mac, tools, topologies, checks |
+| `docs/01_SETUP_PC_AND_HARDWARE.md` | Ubuntu VM on the PC's Windows (D14) + VM network gate G1–G7, UTM VM on the Mac, tools, topologies, checks |
 | `docs/02_MODULES_AND_INTERFACES.md` | Contracts, config, log, module specs, command recipes, API, data formats |
 | `docs/03_BUILD_PLAN.md` | Phases + AI-time schedule |
 | `docs/04_TEST_PLAN.md` | Scenarios, arms, metrics, protocol, report tables |
@@ -57,31 +59,38 @@
 | `docs/reference/` | Brief PDF, Round-1 slide, research, borrow list (md + xlsx), Wi-Fi settings, judge Q&A, open-source tools |
 | `prompts/` | `NEW_TASK.md`, `FIX_FAILING_TEST.md`, `PHASE_START.md` |
 | `fixtures/` | Synthetic tool outputs + `EXPECTED.md` + `sample_decisions.jsonl` |
-| `configs/lab.json` · `configs/home_pc.json` | Lab and home config (home = placeholders) |
+| `configs/lab.json` · `configs/home_pc.json` | Lab and home config (home = placeholders; real values go in git-ignored `configs/home_pc.local.json`, D16) |
 | `lab/testbed.sh` · `lab/summarize.py` | Existing emulated-home testbed (CAKE arm not yet run on a real kernel) |
 | `tools/split_rtt.py` | Passive split RTT from a pcap (research tool) |
-| `deck/Teliport S4_Submission Template.pptx` | Slide template |
+| `deck/Teliport S4_Submission Template.pptx` | Slide template (Uma designs the slides in it) |
+| `.agents/tasks/task-apply-final-decisions/impact-report.md` | Impact report for the final decisions (changed files, contradictions, blockers) |
 
 ## 3. Code (planned → update as built)
 
 | Path | Spec | Status |
 |---|---|---|
-| `laglens/core/{contracts,config,shell,validate,decisionlog}.py` | 01 | planned |
-| `laglens/metrics/stats.py` | 01 | planned |
-| `laglens/net/commands.py` | 01 | planned |
-| `scripts/test.sh` · `requirements-ml.txt` | 01 | planned |
+| `laglens/{core,parsers,metrics,net,sense,brain,act,ui}/__init__.py` (empty package layout) | 01 | done |
+| `laglens/core/config.py` · `tests/test_config.py` | 01 | done |
+| `laglens/core/decisionlog.py` · `tests/test_decisionlog.py` | 01 | done |
+| `laglens/core/validate.py` · `tests/test_validate.py` | 01 | done |
+| `laglens/core/shell.py` · `tests/test_shell.py` | 01 | done |
+| `laglens/metrics/stats.py` | 01 | done |
+| `laglens/net/commands.py` · `tests/test_commands.py` | 01 | done |
+| `laglens/core/contracts.py` · `tests/test_contracts.py` | 01 | done |
+| `scripts/test.sh` · `requirements-ml.txt` | 01 | done |
 | `laglens/parsers/{tc,ping,iw,conntrack,iperf3,irtt}.py` | 02 | planned |
 | `laglens/sense/collector.py` | 02 | planned |
 | `laglens/brain/{estimator,classifier,locator,report}.py` | 03 | planned |
 | `laglens/act/{probe,enforcer,policy,verify}.py` | 04 | planned |
 | `laglens/daemon.py` · `laglens/__main__.py` | 04 | planned |
-| `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service}` | 04 | planned |
+| `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` | 04 | planned |
 | `laglens/ui/{server.py,index.html,style.css,app.js}` | 05 | planned |
 | `scenarios/{runner.py,S1..S5.json,F.json}` | 06 | planned |
 | `lab/{run_matrix.sh,demo.sh}` (+ testbed extensions) | 06 | planned |
 | `analysis/{summarize_matrix,make_charts,anonymise}.py` | 06 | planned |
+| `scenarios/data_budget.py` (2 GB per SIM per day monitor) | 06 | planned |
 | `clients/` (role scripts sh/ps1, ESP32 sketch) | 06 | planned |
 | `ml/{generators/,record_flows.py,train_classifier.py,evaluate.py,models/}` | 07 | planned |
-| `SETUP.md` · `LICENSES.md` · `docs/architecture.{png,svg}` · `deck/build_deck.py` | 08 | planned |
+| `SETUP.md` · `LICENSES.md` · `docs/architecture.{png,svg}` · `deck/content.md` (slide text + numbers; Uma designs the slides by hand, D9) | 08 | planned |
 | `tests/test_<module>.py` | all | planned |
 | `results/` | runs | empty |

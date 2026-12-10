@@ -1,5 +1,6 @@
 # 10 · Round 2: what changed, new ideas, and a 9-day build plan
 
+> **History note (10 Dec 2026):** this is an early research note. Weekday labels are corrected to the December 2026 calendar (Thu 10, Fri 11, Sat 12, Sun 13). The day-by-day plan in §4 is superseded by `docs/03_BUILD_PLAN.md`. The "submit by 18:00 / portal closes 23:59" figures come from an unclear source and are **UNVERIFIED**; Uma must confirm the official deadline.
 *Written 4 Dec 2026. Round 2 runs **20 Nov 2026, 22:00 to 13 Dec 2026, 23:59 IST** (portal screenshot). The deliverables are a **10-slide PPT**, a **3-minute video**, and a prototype or other supporting multimedia "if any". Shortlisted teams who submit become eligible for PPOs/PPIs.*
 
 Source tags: **[S]** = from search results or summaries (page not opened directly; some sites are blocked from this container); **[K]** = background knowledge, check before relying on it; **[V]** = verified here. Dates are as reported by the sources.
@@ -77,16 +78,16 @@ Very little *major* happened in exactly the last 30 days. The items marked **(30
 
 | Day | Uma (network and safety) | Chenna Kesav (ML and data) | Exit check |
 |---|---|---|---|
-| **Thu 4 Dec** | Ubuntu VM in UTM: `sch_cake`, `netem`, `ifb` load (`modprobe`). Run `testbed.sh` none vs cake | Repo skeleton `laglens/` (collector, locator, policy, verify, api); metrics store (SQLite) | First EMULATED bufferbloat numbers (none vs static CAKE) |
-| **Fri 5** | Policy enforcer: nft DSCP marks + CAKE diffserv4 + IFB ingress; rollback (save/restore qdisc + nft) | Collector: live split RTT per device, tc tin stats, irtt probe → SQLite | Daemon marks a call flow and the call's tin delay drops in S1 |
-| **Sat 6** | Verify loop + watchdog; intent "Boost 60 min" | Capacity estimator (delay-based + change-point) vs pinned cake-autorate in S2 | S2 settle-time numbers for both |
-| **Sun 7** | Scenarios S3 (uploader) and S4 (two WANs, per-flow `ip rule`) | Locator v0 (rules) + fault bench; Lag Report templates | Locator names the right source in S1–S3 |
-| **Mon 8** | Real home: phones tethered to the VM as WAN-1/WAN-2; short real-SIM runs (watch data caps) | Flow capture → features → LightGBM + calibrated abstain; compare with rules | Classifier macro-F1 + abstain rate on held-out sessions |
-| **Tue 9** | Wi-Fi (only if an AP is available): airtime weight check + airtime-hog demo | Dashboard: timeline, tins, per-device latency, Lag Report, RPM | End-to-end demo runs in one click |
-| **Wed 10** | Full matrix: scenarios × arms × 5 seeds (scripted, overnight) | Results tables + charts; "doesn't favour us" section | **Code freeze 22:00** |
-| **Thu 11** | Deck slides 1–5 | Deck slides 6–10 | Deck v1 |
-| **Fri 12** | Record the demo screen capture | Video edit to **3:00** + voice-over | Video v1 |
-| **Sat 13** | Final review, PDF export, **submit by 18:00 IST** (portal closes 23:59) | Push repo, README with exact versions + licence table | Confirmation screenshot |
+| **Fri 4 Dec** | Ubuntu VM in UTM: `sch_cake`, `netem`, `ifb` load (`modprobe`). Run `testbed.sh` none vs cake | Repo skeleton `laglens/` (collector, locator, policy, verify, api); metrics store (SQLite) | First EMULATED bufferbloat numbers (none vs static CAKE) |
+| **Sat 5** | Policy enforcer: nft DSCP marks + CAKE diffserv4 + IFB ingress; rollback (save/restore qdisc + nft) | Collector: live split RTT per device, tc tin stats, irtt probe → SQLite | Daemon marks a call flow and the call's tin delay drops in S1 |
+| **Sun 6** | Verify loop + watchdog; intent "Boost 60 min" | Capacity estimator (delay-based + change-point) vs pinned cake-autorate in S2 | S2 settle-time numbers for both |
+| **Mon 7** | Scenarios S3 (uploader) and S4 (two WANs, per-flow `ip rule`) | Locator v0 (rules) + fault bench; Lag Report templates | Locator names the right source in S1–S3 |
+| **Tue 8** | Real home: phones tethered to the VM as WAN-1/WAN-2; short real-SIM runs (watch data caps) | Flow capture → features → LightGBM + calibrated abstain; compare with rules | Classifier macro-F1 + abstain rate on held-out sessions |
+| **Wed 9** | Wi-Fi (only if an AP is available): airtime weight check + airtime-hog demo | Dashboard: timeline, tins, per-device latency, Lag Report, RPM | End-to-end demo runs in one click |
+| **Thu 10** | Full matrix: scenarios × arms × 5 seeds (scripted, overnight) | Results tables + charts; "doesn't favour us" section | **Code freeze 22:00** (historical; the current freeze is Sat 12 Dec 18:00, `docs/03`) |
+| **Fri 11** | Deck slides 1–5 | Deck slides 6–10 | Deck v1 |
+| **Sat 12** | Record the demo screen capture | Video edit to **3:00** + voice-over | Video v1 |
+| **Sun 13** | Final review, PDF export, **submit by 18:00 IST** (portal closes 23:59) | Push repo, README with exact versions + licence table | Confirmation screenshot |
 
 ## 5. Ten-slide outline (Round 2)
 
@@ -115,7 +116,7 @@ Very little *major* happened in exactly the last 30 days. The items marked **(30
 ## 7. Do first (today)
 
 1. In the UTM Ubuntu VM: `sudo modprobe sch_cake sch_netem ifb`, then `sudo DOWN=100mbit UP=20mbit BASE_DELAY=20ms ./submission/evidence/testbed.sh up` and run `none` vs `cake` (see `submission/evidence/README.md`). These are our first real EMULATED numbers.
-2. Decide hardware *today*: whether the Flint 2 / AX23 / USB Wi-Fi adapter can arrive by **Mon 8 Dec**. If not, Wi-Fi stays a design + limitation, and the demo is lab + real SIM WANs.
+2. Decide hardware *today*: whether the Flint 2 / AX23 / USB Wi-Fi adapter can arrive by **Tue 8 Dec**. If not, Wi-Fi stays a design + limitation, and the demo is lab + real SIM WANs.
 3. Create the `laglens/` package skeleton and agree on the decision-log JSON format. Everything (dashboard, Lag Report, results) reads that log.
 
 ## Sources

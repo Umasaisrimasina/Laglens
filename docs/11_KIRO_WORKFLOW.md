@@ -9,10 +9,11 @@
 
 ## 2. Models: Auto vs manual
 - **Default: Auto** (1.0× credits; Kiro picks the model per request).
+- **Decision D15:** Auto by default; the strongest available model for `[hard]` tasks, architecture, complex debugging, security reviews, or after Auto fails twice on the same task.
 - **Switch to the strongest model** (Opus-class) only when:
   - (a) the task is tagged `[hard]` in `tasks.md` **and** Auto's first attempt fails its tests;
   - (b) Auto failed the same task twice (`prompts/FIX_FAILING_TEST.md`);
-  - (c) a design or security review: P3 enforcer/policy/daemon, P7 final review;
+  - (c) architecture, design or security review: P3 enforcer/policy/daemon, the VM network gate design (D14), the LAN-auth dashboard (D13), P7 final review;
   - (d) debugging real-kernel failures (tc/nft errors from the VM or PC).
 - **Switch back to Auto** right after.
 - With ~9,000 credits there's room to be generous. Don't use the strongest model for routine tasks anyway: it costs about 2× and is slower.
