@@ -7,4 +7,4 @@ Wave A (parallel): 1, 2, 4, 6. Wave B: 3, 5.
 - [ ] 3. MLClassifier wrapper + correction + tests (missing model → rules; correction sticky). Use a tiny fake model object, not real LightGBM. _Req 4, 5_
 - [x] 4. `brain/locator.py` RuleLocator + table-driven tests, one synthetic Sample per verdict kind. _Req 6_
 - [ ] 5. Locator: emit only on change + confidence + evidence + tests. _Req 6_
-- [ ] 6. `brain/report.py` + tests over all verdict × outcome combinations (no "{" left in the output). _Req 7_
+- [x] 6. `brain/report.py` + tests over all verdict × outcome combinations (no "{" left in the output). _Req 7_
