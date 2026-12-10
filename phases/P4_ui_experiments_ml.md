@@ -45,4 +45,5 @@ tasks/STATUS/INDEX/HANDOFF. For VM steps give me commands and wait for output.
 
 ## Exit checklist
 - [ ] R4.1–R4.14 (☆ items optional)
+- [ ] Tune the locator 300 s baseline on real traces: a long congestion episode can be absorbed into the baseline and flip the verdict to NONE (deferred from P2, see HANDOFF.md)
 - [ ] tag `p4-done`

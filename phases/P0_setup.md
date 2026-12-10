@@ -9,7 +9,7 @@
 - The PC is backed up.
 
 ## Requirements (true at the end)
-- R0.1 Kiro opens `laglens-build/` and lists the 7 steering files and 8 specs; Python 3.12 venv active; `git push` works from the Mac.
+- R0.1 Kiro opens `laglens-build/` and lists the 7 steering files and 8 specs; Python 3.15 venv active on the Mac (ML training and recording run in the Ubuntu VM on Python 3.12, D14); `git push` works from the Mac.
 - R0.2 The UTM Ubuntu 24.04 ARM VM prints `MODULES_OK` and `CAKE_OK` (`docs/01` §1b, §3).
 - R0.3 The PC runs Ubuntu 24.04 VM on the PC's Windows (D14; VMware Workstation or VirtualBox, not Hyper-V), prints `MODULES_OK` and `CAKE_OK`, and its versions are in `HANDOFF.md`.
 - R0.4 `DECISIONS.md` D1, D14, D15 and D16 are answered.
@@ -17,8 +17,8 @@
 
 ## Steps (do in this order, with overlap)
 1. **Mac (10 min):**
-   - **Python 3.12:** macOS's built-in `python3` is 3.9, which is too old. Run `brew install python@3.12` (or use the python.org installer). Check with `python3.12 --version`.
-   - In `laglens-build/`: `python3.12 -m venv .venv && source .venv/bin/activate`. Select `.venv` as Kiro's Python interpreter.
+   - **Python 3.15 on the Mac:** macOS's built-in `python3` is 3.9, which is too old. Install Python 3.15 (python.org installer or brew) and check with `python3.15 --version`. ML training and recording run in the Ubuntu VM on Python 3.12 (D14, `.kiro/steering/tech.md`), not on the Mac.
+   - In `laglens-build/`: `python3.15 -m venv .venv && source .venv/bin/activate`. Select `.venv` as Kiro's Python interpreter.
    - **GitHub push works:** `git push` from the Mac succeeds (sign in with `gh auth login` or an SSH key) so Kiro can commit and push.
    - Kiro → Open Folder `laglens-build/`. Check **Steering** (7 files) and **Specs** (8) in the Kiro panel.
 2. **Mac (start, then leave it running):** UTM VM install (`docs/01` §1b).
