@@ -77,6 +77,20 @@ class LocatorTest(unittest.TestCase):
         emitted = [v.kind for v in out if v]
         self.assertEqual(emitted, [VerdictKind.LINE_DOWN])
 
+    def test_change_and_clear_are_emitted_with_confidence_and_evidence(self):
+        loc = RuleLocator(CFG)
+        seq = ([sample(t) for t in range(3)]
+               + [sample(10 + t, wan_rtt=80.0, rx=88e6) for t in range(2)]
+               + [sample(20 + t, wan_rtt=80.0, rx=1e6) for t in range(2)]   # same delay, low load
+               + [sample(400 + t) for t in range(2)])                       # back to normal
+        out = [v for v in (loc.update(s, RATES) for s in seq) if v]
+        self.assertEqual([v.kind for v in out],
+                         [VerdictKind.LINE_DOWN, VerdictKind.ISP_PATH, VerdictKind.NONE])
+        for v in out[:2]:
+            self.assertTrue(0.0 < v.confidence <= 1.0)
+            self.assertIn("excess_ms", v.evidence)
+            self.assertIn("down_util", v.evidence)
+
 
 if __name__ == "__main__":
     unittest.main()
