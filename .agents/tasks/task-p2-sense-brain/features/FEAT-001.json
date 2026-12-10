@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-001",
+  "type": "docs",
+  "description": "Plan updates for D14 VM path and phases pointers (docs only, no code). (1) Add pointers to phases/ in README.md and INDEX.md if missing; add line 'Step-by-step runbooks: phases/P0\u2026P8' to docs/03_BUILD_PLAN.md. (2) D14 = Ubuntu VM on PC's Windows (not dual boot): update docs/01 \u00a71, phases/P0_setup.md (R0.3 and step 3 still say dual boot), phases/P5_lab_matrix.md, phases/P6_test_day.md with: VMware Workstation or VirtualBox (not Hyper-V); USB passthrough for tethered phone / UE300 / ALFA; bridged adapter on the PC Ethernet for the LAN; results labelled 'REAL HOME (gateway in VM)' and VM timing noise listed as a limitation. (3) Note in docs/11_KIRO_WORKFLOW.md and .kiro/steering/tech.md: the Mac venv is Python 3.15; ML training/recording runs in the Ubuntu VM (Python 3.12) because LightGBM/scikit-learn wheels may lack 3.15. (4) git add phases/ and the edited files, commit 'Plan: D14 VM path + phases pointers'.",
+  "status": "completed",
+  "steps": [
+    "Grep README.md, INDEX.md, docs/03_BUILD_PLAN.md for 'phases/'; add pointers where missing (INDEX \u00a72 table and 'find it fast')",
+    "Edit docs/01_SETUP_PC_AND_HARDWARE.md \u00a71 (already D14-aware; replace 'Hyper-V/WSL2 can conflict' guidance with 'not Hyper-V', add USB passthrough list phone/UE300/ALFA, bridged adapter on PC Ethernet, label 'REAL HOME (gateway in VM)' and VM timing-noise limitation)",
+    "Edit phases/P0_setup.md (R0.3, step 3, goal line), phases/P5_lab_matrix.md, phases/P6_test_day.md consistently",
+    "Add Python 3.15 / VM Python 3.12 note to docs/11_KIRO_WORKFLOW.md and .kiro/steering/tech.md",
+    "git add phases/ + edited files; commit 'Plan: D14 VM path + phases pointers' (phases/ is untracked)"
+  ],
+  "acceptance_criteria": [
+    "grep -rn -i 'dual.boot' phases docs/01 returns no stale instructions (except history noting D14 supersedes)",
+    "phases/ tracked in git; commit with exact message exists",
+    "'Step-by-step runbooks: phases/P0\u2026P8' appears in docs/03_BUILD_PLAN.md"
+  ],
+  "verification": [
+    "git log -1 --stat shows the commit",
+    "scripts/test.sh still green (45 tests)"
+  ],
+  "blocked_reason": null,
+  "findings": "Docs only; 45 tests green. phases/P0 Python 3.12 Mac line left as is."
+}

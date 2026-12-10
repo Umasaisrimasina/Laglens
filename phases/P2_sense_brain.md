@@ -33,5 +33,5 @@ task), basic tests, review only on failure, commit per task, update tasks/STATUS
 ```
 
 ## Exit checklist
-- [ ] R2.1–R2.8
-- [ ] tag `p2-done`
+- [x] R2.1–R2.8 (R2.1 on synthetic fixtures only)
+- [x] tag `p2-done`

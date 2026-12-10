@@ -1,0 +1,20 @@
+{
+  "id": "FEAT-005",
+  "type": "chore",
+  "description": "Bookkeeping and wrap-up: update STATUS.md (P2 ticked, spec counts 02: 7/7, 03: 6/6, Last update), INDEX.md (new files planned->done), HANDOFF.md (3-6 lines top entry incl. that fixtures/real_* absent so synthetic only, if true), confirm spec tasks.md all ticked, verify R2.1-R2.8, commit 'P2: sense + brain done', tag p2-done locally. No push.",
+  "status": "completed",
+  "steps": [
+    "Edit STATUS.md, INDEX.md, HANDOFF.md",
+    "Run scripts/test.sh and report the count",
+    "git commit and git tag p2-done"
+  ],
+  "acceptance_criteria": [
+    "All P2 exit checklist items true",
+    "git tag -l p2-done exists"
+  ],
+  "verification": [
+    "scripts/test.sh passes"
+  ],
+  "blocked_reason": null,
+  "findings": "95 tests pass, 5 skipped. Bookkeeping done; tag p2-done created locally, not pushed."
+}

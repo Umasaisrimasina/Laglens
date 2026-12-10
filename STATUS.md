@@ -2,12 +2,12 @@
 
 Tick `[x]` when done. Kiro updates this at the end of every task. Details per task live in `.kiro/specs/*/tasks.md`.
 
-**Now:** Phase 0 · **Blocked:** — · **Credits used / left:** — / ~9000 · **Last update:** Thu 10 Dec 2026 ~23:00 IST (final decisions D1–D17 applied to docs)
+**Now:** Phase 3 · **Blocked:** — · **Credits used / left:** — / ~9000 · **Last update:** Fri 11 Dec 2026 (P2 sense + brain done, tag `p2-done`)
 
 ## Phases (`docs/03_BUILD_PLAN.md`)
 - [ ] **P0** Setup (Thu 10 Dec): Kiro opens the repo; UTM Ubuntu VM on the Mac; **Ubuntu VM on the PC's Windows (D14)** + VM network gate G1–G7; tool checks; first lab baseline in the PC VM
 - [x] **P1** Spec 01 Foundation
-- [ ] **P2** Specs 02 Sense + 03 Brain (parallel)
+- [x] **P2** Specs 02 Sense + 03 Brain (parallel)
 - [ ] **P3** Spec 04 Act & safety (+ VM smoke test)
 - [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel)
 - [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
@@ -19,8 +19,8 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | Spec | Tasks done |
 |---|---|
 | 01-foundation | 8 / 8 |
-| 02-sense | 0 / 7 |
-| 03-brain | 0 / 6 |
+| 02-sense | 7 / 7 |
+| 03-brain | 6 / 6 |
 | 04-act-safety | 0 / 9 |
 | 05-ui-api | 0 / 5 |
 | 06-experiments | 0 / 10 |

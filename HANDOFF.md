@@ -13,6 +13,13 @@ Next: …
 
 ---
 
+## Fri 11 Dec 2026 · P2 wrap-up (specs 02 + 03) · Auto
+- **Done:** all 13 tasks of specs 02 and 03; 95 tests pass, 5 skipped (4 `real_*` fixture tests, 1 Linux-only collector smoke test). Local tag `p2-done`, not pushed.
+- **Note:** `fixtures/real_*` are absent, so R2.1 is verified on synthetic fixtures only. The estimator test uses `min_frac=0.1` because lab `min_frac` 0.2 on a 100 Mbps line floors at 20 Mbps, so 18 Mbps is unreachable.
+- **Next:** P3 (spec 04 Act and safety). Push `main` and tags from a networked shell.
+
+---
+
 ## Fri 11 Dec 2026 · P0/P1 wrap-up · Auto
 - **Done:** `.venv` created (Python 3.15.2), 45 tests green; `docs/08` §1 lists the extra optional args of `net/commands.py`; secrets scan clean (only token-handling hits, placeholder MACs/IPs); local commit `61d6487` and tag `p1-done`.
 - **Blocked:** `git push` failed (`Could not resolve host: github.com`); retry from a networked shell, then `git push --tags`. Brew install of python@3.12 failed (no write permission on /opt/homebrew).
