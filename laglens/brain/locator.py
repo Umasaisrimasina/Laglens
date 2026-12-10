@@ -117,8 +117,8 @@ class RuleLocator:
             w = sample.wans[best_wan]
             down_k = self._line_kbit(best_wan, "down", rates)
             up_k = self._line_kbit(best_wan, "up", rates)
-            down_util = w.rx_bps / (down_k * 1000) if down_k else 0.0
-            up_util = w.tx_bps / (up_k * 1000) if up_k else 0.0
+            down_util = (w.rx_bps or 0.0) / (down_k * 1000) if down_k else 0.0
+            up_util = (w.tx_bps or 0.0) / (up_k * 1000) if up_k else 0.0
             ev = {"excess_ms": round(best_ex, 1), "down_util": round(down_util, 2),
                   "up_util": round(up_util, 2)}
             conf = self._conf(best_ex, L.internet_excess_ms)
