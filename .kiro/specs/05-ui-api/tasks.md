@@ -1,0 +1,9 @@
+# 05 UI and intent API: tasks (depends on 01; uses 04's State when integrated)
+
+Wave A (parallel): 1, 3. Wave B: 2, 4. Wave C: 5.
+
+- [ ] 1. `ui/server.py` endpoints + token + rate limit + validation + tests (no token → 401 when not localhost; bad IP → 422; third boost → 409). _Req 1, 2_
+- [ ] 2. Replay mode (`--replay fixtures/sample_decisions.jsonl`) building State from log events + test. _Req 5_
+- [ ] 3. `ui/style.css` + `ui/index.html` skeleton per `docs/10_UI_STYLE.md` (header, grid, tables, feed, forms). _Req 4_
+- [ ] 4. `ui/app.js`: polling, canvas line charts (black line, grey grid), countdowns, form posts with the token. _Req 3_
+- [ ] 5. Wire into the daemon (state snapshot + intent queue) + a test that a boost via the API produces `intent` + `action` events. _Req 1, 6_

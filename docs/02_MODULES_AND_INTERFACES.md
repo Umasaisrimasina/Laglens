@@ -1,0 +1,527 @@
+# 02 · Modules and interfaces (the contract the code follows)
+
+The brief asks for "independently testable modules" with "inputs, outputs, state transitions, failure handling and success conditions for each module". This file is that specification. The code must match it. If the code needs to differ, change this file in the same commit.
+
+## 1. Code layout (built in phases P1–P4 by Kiro; reusable groups per `.kiro/steering/structure.md`)
+
+```
+laglens-build/
+├── laglens/
+│   ├── __init__.py · __main__.py      CLI entry: python -m laglens ...
+│   ├── core/       contracts.py (§2, FIXED) · config.py (§3) · shell.py · validate.py · decisionlog.py (§4)
+│   ├── parsers/    tc.py · ping.py · iw.py · conntrack.py · iperf3.py · irtt.py      (pure)
+│   ├── metrics/    stats.py (percentiles, jitter, loss, Jain, settle time, RPM, MAPE)  (pure)
+│   ├── net/        commands.py (every tc/nft/iw/ip command + undo, §6)               (pure)
+│   ├── sense/      collector.py                     MONITOR
+│   ├── brain/      estimator.py · classifier.py · locator.py · report.py   ESTIMATE / UNDERSTAND / LOCATE / EXPLAIN
+│   ├── act/        probe.py · enforcer.py · policy.py · verify.py         PROBE / ADAPT / DECIDE / VERIFY
+│   ├── daemon.py                                    the loop, signals, safe mode
+│   └── ui/         server.py · index.html · style.css · app.js   (§7, style: docs/10)
+├── scenarios/  runner.py · S1–S5.json · F.json   (one runner for lab and real home)
+├── lab/        testbed.sh · run_matrix.sh · demo.sh · summarize.py
+├── clients/    role scripts (sh + ps1) · esp32_slow_station/
+├── ml/         generators/ · record_flows.py · train_classifier.py · evaluate.py · models/ · data/
+├── analysis/   summarize_matrix.py · make_charts.py · anonymise.py
+├── deploy/     pc_gateway_setup.sh · reset.sh · laglens.service
+├── scripts/    test.sh
+├── tests/      test_<module>.py (unittest, no root; Linux-only tests skipped elsewhere)
+├── configs/    lab.json · home_pc.json (placeholders) · home_pc.local.json (git-ignored)
+├── results/    run outputs (commit summaries, not pcaps)
+└── SETUP.md · LICENSES.md (spec 08)
+```
+In §5 below, a module named like `collector.py` lives in the subpackage shown here (e.g. `laglens/sense/collector.py`).
+
+## 2. Data contracts: `laglens/core/contracts.py` (copy exactly in spec 01, task 2)
+
+```python
+"""Shared data types for LagLens. FIXED interface: change only together with docs/02."""
+from __future__ import annotations
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Optional
+
+
+class Level(str, Enum):
+    FULL = "FULL"          # line + Wi-Fi airtime + path
+    PARTIAL = "PARTIAL"    # line; Wi-Fi only via DSCP->WMM tags + advice
+    ADDON = "ADDON"        # separate box between ISP router and home: line only
+    DIAGNOSE = "DIAGNOSE"  # observe, locate, explain; no changes
+
+
+class TrafficClass(str, Enum):
+    VOICE = "voice"; GAME = "game"; VIDEO = "video"; BULK = "bulk"; BEST_EFFORT = "best_effort"
+
+
+# DSCP code points per class (CAKE diffserv4: EF/CS4 -> Voice tin, AF41 -> Video, CS1 -> Bulk, CS0 -> Best Effort)
+DSCP = {"voice": 46, "game": 32, "video": 34, "bulk": 8, "best_effort": 0}
+DSCP_NAME = {46: "ef", 32: "cs4", 34: "af41", 8: "cs1", 0: "cs0"}
+CTMARK_FLAG = 0x80        # ct mark low byte = DSCP | 0x80 (restored on ingress by tc ctinfo "dscp 63 128")
+CTMARK_PATH2 = 0x200      # ct mark bit: route this connection via WAN-2
+CAKE_TINS_DIFFSERV4 = ["Bulk", "Best Effort", "Video", "Voice"]  # order of "tins" in tc JSON
+
+
+class VerdictKind(str, Enum):
+    NONE = "NONE"
+    LINE_DOWN = "LINE_DOWN"          # download direction of a WAN is the bottleneck (bufferbloat)
+    LINE_UP = "LINE_UP"              # upload direction is the bottleneck
+    HOME_UPLOADER = "HOME_UPLOADER"  # one LAN host's upload fills the uplink
+    WIFI_STATION = "WIFI_STATION"    # Wi-Fi is the bottleneck; target = culprit station MAC
+    ISP_PATH = "ISP_PATH"            # internet-side delay with low load: outside the home (report only)
+
+
+class ActionKind(str, Enum):
+    RATE_CUT = "rate_cut"      # lower shaped rate on one WAN direction
+    HOST_BULK = "host_bulk"    # put one LAN host's traffic in the Bulk tin
+    AIRTIME = "airtime"        # set a Wi-Fi station's airtime weight
+    PATH = "path"              # send new connections of a host via WAN-2
+    BOOST = "boost"            # user intent: a device's traffic -> Voice tin, with TTL
+    MARK = "mark"              # classifier mark for one flow (continuous, not verified individually)
+
+
+@dataclass
+class Capabilities:
+    level: Level
+    cake: bool; ifb: bool; ctinfo: bool; nft: bool; conntrack: bool
+    airtime: bool; aql: bool
+    wifi_iface: str = ""
+    notes: list[str] = field(default_factory=list)
+
+
+@dataclass
+class WanStats:
+    name: str
+    rx_bps: float              # bits/s received on the WAN (download)
+    tx_bps: float              # bits/s sent on the WAN (upload)
+    rtt_ms: Optional[float]    # probe RTT to the WAN's probe_target; None = lost
+    loss: float = 0.0          # 0..1 over the last 10 probes
+
+
+@dataclass
+class DeviceStats:
+    name: str
+    ip: str
+    rtt_ms: Optional[float]    # "home leg" RTT: gateway -> device
+    loss: float = 0.0
+    mac: str = ""
+
+
+@dataclass
+class Tin:
+    name: str
+    sent_bytes: int; backlog_bytes: int
+    peak_delay_us: int; avg_delay_us: int; base_delay_us: int
+    drops: int; ecn_mark: int
+    sparse_flows: int = 0; bulk_flows: int = 0
+
+
+@dataclass
+class Station:
+    mac: str
+    signal_dbm: Optional[int]
+    tx_bitrate_mbps: Optional[float]
+    tx_packets: int; tx_retries: int; tx_failed: int
+    tx_duration_us: Optional[int]      # cumulative airtime used for TX (if the driver reports it)
+    airtime_weight: Optional[int]
+
+
+@dataclass
+class Flow:
+    key: str                  # "udp|10.0.1.2|51820|142.250.82.10|19305"  (proto|lan_ip|lan_port|remote_ip|remote_port)
+    proto: str                # "tcp" | "udp"
+    family: int               # 4 | 6
+    lan_ip: str; lan_port: int; remote_ip: str; remote_port: int
+    kbps_up: float = 0.0; kbps_down: float = 0.0
+    pps_up: float = 0.0; pps_down: float = 0.0
+    size_up: float = 0.0; size_down: float = 0.0     # mean bytes/packet over the last interval
+    duration_s: float = 0.0
+    busy_frac: float = 0.0    # share of seen seconds with > 1 Mbps (burstiness)
+    cls: Optional[str] = None
+    confidence: float = 0.0
+    abstained: bool = False
+    corrected: bool = False   # class set by the user
+
+
+@dataclass
+class Sample:
+    ts: float
+    wans: dict[str, WanStats]
+    devices: dict[str, DeviceStats]
+    tins: dict[str, list[Tin]]        # key: interface (WAN egress or its IFB)
+    stations: dict[str, Station]      # key: MAC; empty without Wi-Fi control
+    flows: list[Flow]
+    cpu_percent: float = 0.0          # LagLens process CPU (brief: CPU overhead)
+
+
+@dataclass
+class Verdict:
+    kind: VerdictKind
+    wan: str = ""
+    target: str = ""                  # LAN IP (uploader) or station MAC (Wi-Fi culprit)
+    confidence: float = 0.0           # 0..1
+    metric_ms: float = 0.0            # the delay excess this verdict is about; Verify re-measures it
+    evidence: dict = field(default_factory=dict)
+
+
+@dataclass
+class Action:
+    id: str
+    kind: ActionKind
+    params: dict                      # what to apply
+    undo: dict                        # how to revert exactly
+    ttl_s: float = 0.0                # 0 = until verified/rolled back
+    reason: str = ""
+    verdict: Optional[Verdict] = None
+    created_ts: float = 0.0
+
+
+@dataclass
+class VerifyResult:
+    action_id: str
+    outcome: str                      # "keep" | "rollback" | "expired"
+    before_ms: float
+    after_ms: float
+    guard: str = ""                   # e.g. "bulk throughput fell below 50%"
+```
+
+## 3. Config (JSON): `configs/*.json`
+
+```json
+{
+  "dry_run": false,
+  "level_override": null,
+  "interval_s": 1.0,
+  "lan_iface": "r0",
+  "lan_cidr4": "10.0.1.0/24",
+  "lan_cidr6": "fd00:1::/64",
+  "wans": [
+    {"name": "wan1", "iface": "r1", "ifb": "ifb-r1", "down_kbit": 100000, "up_kbit": 20000,
+     "shape_frac": 0.9, "min_frac": 0.2, "probe_target": "10.0.3.2", "gateway": "", "masquerade": false}
+  ],
+  "devices": [{"name": "call-laptop", "ip": "10.0.1.2", "mac": ""}],
+  "wifi": {"iface": "", "ssh": "", "hog_weight": 64, "default_weight": 256, "protect_weight": 512},
+  "classifier": {"mode": "rules", "model_path": "ml/models/flow_lgbm.txt", "abstain_below": 0.6},
+  "estimator": {"enabled": true, "delay_thr_ms": 15, "load_thr": 0.75, "dec": 0.9, "inc": 1.03},
+  "locator": {"internet_excess_ms": 20, "home_excess_ms": 15, "util": 0.8, "uploader_share": 0.6},
+  "verify": {"after_s": 10, "improve_frac": 0.2, "ok_ms": 10, "bulk_guard_frac": 0.5, "max_rollbacks_5min": 3},
+  "safety": {"max_boosts": 2, "boost_max_min": 60, "action_ttl_s": 120},
+  "log_path": "results/live/decisions.jsonl",
+  "dashboard": {"enabled": true, "host": "0.0.0.0", "port": 8080}
+}
+```
+**Rules**
+- `config.load(path)` validates required keys and types, and fills defaults.
+- An unknown key → warning, not crash. Keys starting with `_` (e.g. `_comment`) are ignored silently.
+- `wifi.ssh` (e.g. `root@192.168.29.3`) means Wi-Fi commands run on a remote AP over SSH, with a key; never store passwords.
+
+## 4. Decision log: JSON lines (`decisionlog.py`)
+
+One event per line: `{"ts": <unix float>, "type": "<type>", ...}`. The dashboard, the Lag Report and the analysis all read this. Types:
+
+| type | fields |
+|---|---|
+| `start` | `version, level, caps{…}, config_name` |
+| `sample` | every 5 s: `wans{name:{rx_mbps,tx_mbps,rtt_ms,loss}}, queues{iface:{tin:avg_delay_ms}}, classes{voice:n,…}, cpu` |
+| `rate` | `wan, dir("down"/"up"), old_kbit, new_kbit, reason` |
+| `classify` | `flow, cls, confidence, abstained, method("rules"/"ml")` (only on first class or a change) |
+| `verdict` | `kind, wan, target, confidence, metric_ms, evidence` (only on change) |
+| `action` | `id, kind, params, ttl_s, reason` |
+| `verify` | `action_id, outcome, before_ms, after_ms, guard, report` (← the Lag Report sentence) |
+| `intent` | `kind("boost"/"correct"/"cancel"), ip or flow, cls, minutes` |
+| `safe_mode` | `reason` |
+| `error` | `where, message` |
+
+Example: `fixtures/sample_decisions.jsonl`.
+
+## 5. Module specifications
+
+Each row = **Inputs → Outputs · States · Failure handling · Success condition (the test)**.
+
+### 5.1 `shell.py`
+- **Inputs:** a command as a list, `dry_run`, optional `netns`.
+- **Outputs:**
+  - `run()` returns stdout and records the command in `history`;
+  - `read()` always executes (reads are safe, even in dry-run) and returns `""` on failure.
+- **Failure:** 10 s timeout; non-zero exit → `ShellError` (for `run(check=True)`) and an `error` event.
+- **Success:** in dry-run, `history` holds the exact commands and nothing is executed.
+
+### 5.2 `config.py`
+- **Inputs:** JSON path.
+- **Outputs:** a `Config` object.
+- **Failure:** missing required key → clear error message naming the key.
+- **Success:** `configs/lab.json` and `configs/home_pc.json` load; a broken file gives a readable error.
+
+### 5.3 `decisionlog.py`
+- **Inputs:** events (dict).
+- **Outputs:** appends to JSONL; keeps the last 500 events in memory; `since(ts)` returns newer events.
+- **Failure:** disk error → keep in memory, emit a warning, don't crash the loop.
+- **Success:** round-trip write/read of `fixtures/sample_decisions.jsonl`.
+
+### 5.4 `collector.py`: MONITOR
+- **Inputs:** config, shell. Sources:
+  - `/sys/class/net/<if>/statistics/{rx,tx}_bytes` (via `cat`, works inside netns);
+  - `ping -n -c 1 -W 1 [-I wan] <target>`;
+  - `tc -s -j qdisc show dev <if>`;
+  - `iw dev <wlan> station dump` (local or over SSH);
+  - `conntrack -L -o extended` (needs `nf_conntrack_acct=1`);
+  - own process CPU (`/proc/self/stat`).
+- **Outputs:** a `Sample` each interval. Pure parser functions:
+  - `parse_cake_json(text) -> list[Tin]` (only `kind=="cake"` qdiscs);
+  - `parse_ping(text) -> float|None`;
+  - `parse_iw_station_dump(text) -> dict[mac, Station]`;
+  - `parse_conntrack(text) -> list[dict]`.
+- **Flow rates:** the difference of counters between samples, keyed by `Flow.key`. "Up" = original direction from a LAN address. Only LAN-originated flows are kept.
+- **States:** keeps previous counters and per-flow history (duration, busy seconds).
+- **Failure:** any single source failing → that field is empty or `None`, plus one `error` event per minute at most. Pings run concurrently (thread pool) so a lost probe can't stall the loop.
+- **Success:** parsers return the expected values for every file in `fixtures/` (see `fixtures/EXPECTED.md`). `sample()` with a fake shell yields correct rates.
+
+### 5.5 `estimator.py`: ESTIMATE (baseline: cake-autorate)
+- **Inputs per call:** `achieved_kbit` (measured throughput in that direction), `rtt_ms` (the WAN probe).
+- **Output:** new shaped rate (kbit/s), clamped to `[min_frac, 1.0] × line rate`.
+- **Algorithm:**
+  - **Baseline RTT:** moves down fast, `b = 0.5b + 0.5rtt` when rtt < b; up slowly, `b += 0.002(rtt − b)`.
+  - **Rate rules** (`delta = rtt − b`, `load = achieved/rate`):
+    - `delta > delay_thr` → `rate *= dec` (bufferbloat: cut);
+    - `load > load_thr` and `delta ≤ delay_thr` → `rate *= inc` (room: grow);
+    - low load → drift 10% per step back toward the base rate.
+  - **Change-point:** CUSUM on `delta`. A sustained jump (e.g. the line dropped 100→20) → snap `rate = max(min, achieved × 0.9)` in one step. This is our addition beyond cake-autorate.
+- **States:** `HOLD | DECREASE | INCREASE`, baseline RTT, CUSUM sums.
+- **Failure:** `rtt_ms is None` (probe lost) → treat as high delay for one step, then hold.
+- **Success:**
+  - synthetic trace "100→20 Mbps step with rising RTT" → rate converges within 5 steps;
+  - steady low delay with high load → rises but never above the line rate;
+  - no oscillation > ±10% on a flat trace.
+
+### 5.6 `classifier.py`: UNDERSTAND (AI vs baseline)
+- **Inputs:** `Flow` features: proto, ports, kbps/pps/size up and down, duration, busy_frac. **No payload.**
+- **Outputs:** `(cls, confidence, abstained)`; class ∈ voice/game/video/bulk/best_effort.
+- **Baseline rules (`RuleClassifier`):**
+  - UDP with remote port in RTC ranges **3478–3481, 8801–8810 (Zoom), 19302–19309 (Meet), 50000–50059 (Teams)** → voice (0.9);
+  - UDP, 15–200 pps, mean size < 400 B, < 1.5 Mbps → game (0.6);
+  - remote port 443 (TCP/QUIC), 0.5–25 Mbps down, busy_frac < 0.7 → video (0.6);
+  - > 5 Mbps sustained, busy_frac ≥ 0.9, duration > 15 s → bulk (0.7);
+  - else best_effort (0.5).
+- **ML (`MLClassifier`):** LightGBM on the same features; abstain if max probability < `abstain_below`. The model file and its feature order come from `ml/models/flow_lgbm.json`.
+- **Corrections:** `correct(flow_key or lan_ip, cls)` → sticky override, `corrected=True`, applied on the next loop (and to live flows).
+- **States per flow:** `UNKNOWN →` (≥ 3 samples) `CLASSIFIED | ABSTAINED`; `CORRECTED` is sticky until the flow ends.
+- **Failure:** model file missing or corrupt → fall back to rules plus a `start` note.
+- **Success:**
+  - rules give the expected classes on `fixtures/real_conntrack.txt` / the synthetic flows;
+  - ML vs rules macro-F1 on held-out **sessions** reported in `results/ml/`.
+
+### 5.7 `locator.py`: LOCATE (baseline rules; learned attribution = stretch)
+- **Inputs:** `Sample`, current shaped rates per WAN direction, rolling baselines (min RTT over a 300 s window per WAN and per device).
+- **Output:** `Verdict`.
+- **Rules (`RuleLocator`)**, in order:
+  1. A device's home excess > `home_excess_ms`, **and** stations show a culprit (highest airtime share with low bitrate or high retries) → `WIFI_STATION(target=culprit MAC)`. Without station data → `WIFI_STATION(target="")` with lower confidence.
+  2. WAN internet excess > `internet_excess_ms` and download utilisation ≥ `util` → `LINE_DOWN`.
+  3. Same with upload utilisation ≥ `util` → `LINE_UP`. If one LAN host makes ≥ `uploader_share` of upload bytes → `HOME_UPLOADER(target=host IP)`.
+  4. Internet excess high with low utilisation → `ISP_PATH` (report only).
+  5. Else `NONE`.
+  - Confidence = `min(1, excess / (2 × threshold))`.
+  - `metric_ms` = the excess that triggered it.
+- **States:** baselines, last verdict (verdict events are emitted only on change).
+- **Failure:** missing RTTs → `NONE` with `evidence.missing=[…]`.
+- **Success:** on scripted fault injection (S1–S4), the correct verdict appears within 3 s; F1 over injected events is reported.
+
+### 5.8 `report.py`: EXPLAIN
+- **Inputs:** a verdict, its action and its `VerifyResult`.
+- **Output:** one plain-English sentence, e.g. *"21:04 · Your call lagged (+180 ms). Cause: the laptop's download filled the Jio download. Action: call traffic moved to the Voice lane and the download shaped. Result: +22 ms (was +180 ms), kept."*
+- **Rules:** templates only (no LLM needed). An optional local LLM may *rephrase* the text but never sees controls.
+- **Success:** every verdict × outcome combination produces a sentence with numbers and no placeholders left.
+
+### 5.9 `probe.py`: capability check
+- **Inputs:** config, shell. Checks:
+  - `modinfo sch_cake`, `ifb`, `act_ctinfo`;
+  - `nft --version`, `conntrack --version`;
+  - `iw phy` (local or over SSH) contains `AIRTIME_FAIRNESS` / `AQL`.
+- **Output:** `Capabilities`, with `level`:
+  - **FULL** = cake + nft + airtime;
+  - **PARTIAL** = cake + nft + a Wi-Fi iface without airtime;
+  - **ADDON** = cake + nft, no Wi-Fi iface;
+  - else **DIAGNOSE**.
+  - `level_override` in the config wins.
+- **Success:** fake command outputs for each case give the right level.
+
+### 5.10 `enforcer.py`: ADAPT
+- **Inputs:** config, shell, `Action`.
+- **Outputs:** commands executed (§6), and an `undo` filled in on every action.
+- Methods: `setup()`, `set_rate(wan, dir, kbit)`, `mark_flows(flows)`, `apply(action)`, `undo(action)`, `safe_mode()`, `reset()`.
+- **States:** the set of active actions; applied rates.
+- **Failure:**
+  - a command fails during `apply` → run that action's undo and raise; Policy logs it;
+  - `act_ctinfo` missing → ingress without DSCP restore (CAKE flow fairness still protects calls), noted in caps;
+  - nft syntax rejected → use the fallback rules (§6 note).
+- **Success:** in dry-run, the exact command lists match the recipes in §6 (golden tests). On the PC, `setup()` then `reset()` leaves no trace (`tc qdisc show`, `nft list ruleset`, `ip rule` back to the original).
+
+### 5.11 `policy.py`: DECIDE
+- **Inputs:** verdict, sample, rates, active intents, capability level.
+- **Output:** a list of `Action`. Mapping:
+
+  | Verdict | Action (if the level allows it) | TTL |
+  |---|---|---|
+  | `LINE_DOWN` / `LINE_UP` | `RATE_CUT`: rate × 0.85 on that direction (the estimator continues from there) | until verified |
+  | `HOME_UPLOADER(ip)` | `HOST_BULK(ip)` | 120 s, renewable |
+  | `WIFI_STATION(mac)` | FULL: `AIRTIME(mac, hog_weight)`; PARTIAL/ADDON: none, advice in the Lag Report | 120 s |
+  | `ISP_PATH` | if 2 WANs: `PATH(bulk hosts → WAN-2)`; else report only | 300 s |
+
+  Each loop, classifier marks are sent as `MARK` (refreshed, 60 s timeout, not individually verified).
+- **Intents:**
+  - `boost(ip, minutes)` → `BOOST` (≤ `max_boosts` active, ≤ `boost_max_min`);
+  - `correct(flow|ip, cls)` → the classifier override;
+  - `cancel(id)`.
+- **Guardrails:**
+  - one intervention per WAN at a time;
+  - none while one is being verified;
+  - back-off 60 s after `max_rollbacks_5min` rollbacks (stability);
+  - DIAGNOSE level → no actions, only reports.
+- **Success:** a table-driven test over every verdict × level gives the right actions; guardrails are respected.
+
+### 5.12 `verify.py`: VERIFY
+- **Inputs:** an applied action, `before_ms` (median `metric_ms` over the 5 s before), then samples.
+- **Output:** `VerifyResult` after `verify.after_s`:
+  - **keep** if `after ≤ before × (1 − improve_frac)` or `after ≤ ok_ms`;
+  - otherwise **rollback**.
+  - **Guard:** if bulk throughput falls below `bulk_guard_frac` of before (and no user boost asked for it) → rollback with a guard reason (no starvation).
+- **States per action:** `APPLIED → VERIFYING → KEPT | ROLLED_BACK | EXPIRED`.
+- **Failure:** missing samples → extend the wait once, then roll back (be conservative).
+- **Success:**
+  - synthetic before/after series give keep/rollback exactly as the rules say;
+  - 3 rollbacks in 5 min trigger the back-off.
+
+### 5.13 `daemon.py`: the loop
+- **States:** `INIT → PROBE → SETUP (static CAKE at shape_frac × line) → RUN ⇄ SAFE → EXIT`.
+- **Each loop (interval 1 s):** sample → estimator (log rates on > 2% change) → classify + marks → locate → policy (new interventions) → verify (pending) → expire TTLs and intents → update UI state → log.
+- **Failure:**
+  - any exception inside the loop → log `error`; after 3 within 30 s → `safe_mode()`;
+  - SIGINT/SIGTERM → `safe_mode()` (or `reset()` with `--reset-on-exit`);
+  - systemd `Restart=on-failure` + `ExecStopPost=python3 -m laglens --safe-mode`.
+- **CLI:**
+  ```
+  python -m laglens --config configs/lab.json [--dry-run] [--level ADDON] [--no-dashboard]
+                    [--once] [--seconds N] [--safe-mode] [--reset]
+  ```
+- **Success:**
+  - `--dry-run --seconds 5` on the lab config produces a valid log;
+  - with a fake collector replaying a scripted fault, the log shows verdict → action → verify(keep) → report.
+
+### 5.14 `ui/server.py` + `ui/index.html`: dashboard and intent API
+- **Inputs:** shared state from the daemon, decision-log tail.
+- **Outputs:** HTTP on `dashboard.port` (stdlib `http.server`, threaded). Endpoints in §7.
+- **Dashboard must show (brief):**
+  - **latency, jitter, loss, throughput, queue depth, fairness**;
+  - plus level, current verdict, active actions and boosts with countdown, and Lag Reports;
+  - a **"Boost my call for N min"** form and a **"correct class"** control.
+- **Failure:** UI errors never stop the daemon (separate thread).
+- **Success:** `GET /api/state` returns the schema in §7. A boost via the API shows up as an `intent` + `action` in the log.
+
+## 6. Enforcement recipes (with undo)
+
+**Verify the syntax in the Linux VM (spec 04, task 6)** and update here if anything differs.
+
+**Setup per WAN** (upload on WAN egress, download on the IFB, with DSCP restore):
+```bash
+tc qdisc replace dev $WAN root cake bandwidth ${UP}kbit diffserv4 dual-srchost nat
+ip link add $IFB type ifb 2>/dev/null; ip link set $IFB up
+tc qdisc del dev $WAN ingress 2>/dev/null; tc qdisc add dev $WAN handle ffff: ingress
+tc filter add dev $WAN parent ffff: protocol all prio 10 matchall \
+   action ctinfo dscp 63 128 action mirred egress redirect dev $IFB
+# fallback if act_ctinfo is missing:  ... matchall action mirred egress redirect dev $IFB
+tc qdisc replace dev $IFB root cake bandwidth ${DOWN}kbit diffserv4 dual-dsthost nat ingress
+# undo: tc qdisc del dev $WAN root; tc qdisc del dev $WAN ingress; ip link del $IFB
+```
+**Rate:** `tc qdisc change dev $WAN root cake bandwidth ${K}kbit` (upload), same on `$IFB` (download).
+
+**nftables** (`nft -f` from a generated file; one table, IPv4 + IPv6):
+```
+table inet laglens {
+  set voice4 { type ipv4_addr . inet_proto . inet_service; flags timeout; timeout 60s; }
+  set voice6 { type ipv6_addr . inet_proto . inet_service; flags timeout; timeout 60s; }
+  # same pairs for: game4/6, video4/6, bulk4/6
+  set bulkhost4 { type ipv4_addr; flags timeout; }   set bulkhost6 { type ipv6_addr; flags timeout; }
+  set boost4    { type ipv4_addr; flags timeout; }   set boost6    { type ipv6_addr; flags timeout; }
+  set path2_4   { type ipv4_addr; flags timeout; }   set path2_6   { type ipv6_addr; flags timeout; }
+  chain fwd {
+    type filter hook forward priority mangle; policy accept;
+    iifname "$LAN" ip  saddr . meta l4proto . th sport @voice4 ip  dscp set ef  ct mark set ct mark and 0xffffff00 or 0xae
+    iifname "$LAN" ip6 saddr . meta l4proto . th sport @voice6 ip6 dscp set ef  ct mark set ct mark and 0xffffff00 or 0xae
+    # game: cs4 / 0xa0 · video: af41 / 0xa2 · bulk: cs1 / 0x88   (ct mark low byte = DSCP | 0x80)
+    iifname "$LAN" ip  saddr @bulkhost4 ip  dscp set cs1 ct mark set ct mark and 0xffffff00 or 0x88
+    iifname "$LAN" ip  saddr @boost4    ip  dscp set ef  ct mark set ct mark and 0xffffff00 or 0xae   # last = wins
+    # + ip6 twins of the two host rules
+  }
+  chain pre {
+    type filter hook prerouting priority mangle; policy accept;
+    iifname "$LAN" ct state new ip  saddr @path2_4 ct mark set ct mark or 0x200
+    iifname "$LAN" ct state new ip6 saddr @path2_6 ct mark set ct mark or 0x200
+    ct mark and 0x200 == 0x200 meta mark set meta mark or 0x200
+  }
+}
+```
+**Fallback** if nft rejects the `ct mark … and … or …` form: mark DSCP in the class rules, then add one last rule `iifname "$LAN" ct mark set ip dscp or 0x80` (v4) and the v6 twin, and disable PATH.
+
+- **Element add/remove:**
+  ```
+  nft add element inet laglens voice4 { 10.0.1.2 . udp . 51820 timeout 60s }
+  nft delete element inet laglens voice4 { 10.0.1.2 . udp . 51820 }
+  ```
+- **PATH (WAN-2):**
+  ```
+  ip route replace default via $GW2 dev $WAN2 table 200
+  ip rule add fwmark 0x200/0x200 lookup 200 priority 100
+  sysctl -w net.ipv4.conf.$WAN2.rp_filter=2
+  ```
+  Undo: `ip rule del fwmark 0x200/0x200 lookup 200; ip route flush table 200`. Only *new* connections move, so existing flows aren't broken by NAT.
+- **AIRTIME:** `[ssh $AP] iw dev $WLAN station set $MAC airtime_weight $W`. Undo: weight `default_weight` (256).
+- **Safe mode:**
+  - delete the `inet laglens` table and the ip rules;
+  - CAKE stays at static `shape_frac × line`;
+  - Wi-Fi weights back to 256.
+- **Reset:** safe mode plus removing all qdiscs and IFBs.
+- **NAT for the home** (made by `deploy/pc_gateway_setup.sh`, not the daemon): a `table ip laglens_nat` with postrouting `masquerade` on each WAN. If the WAN has IPv6, add `table ip6 laglens_nat6` masquerade too. The lab covers IPv6 fully.
+
+## 7. HTTP API (`ui/server.py`)
+
+| Method | Path | Body / returns |
+|---|---|---|
+| GET | `/` | dashboard HTML |
+| GET | `/api/state` | JSON below |
+| GET | `/api/events?since=<ts>` | decision-log events newer than ts |
+| POST | `/api/intent/boost` | `{"ip":"192.168.29.120","minutes":30}` → `{"action_id":…}` or 409 if limits exceeded |
+| POST | `/api/intent/correct` | `{"flow":"udp|…"}` or `{"ip":…}`, `"cls":"voice"` |
+| POST | `/api/intent/cancel` | `{"action_id":…}` |
+
+```json
+{"ts": 0, "level": "ADDON",
+ "wans": [{"name":"wan1","rx_mbps":0,"tx_mbps":0,"rtt_ms":0,"jitter_ms":0,"loss_pct":0,"down_kbit":0,"up_kbit":0}],
+ "devices": [{"name":"call-laptop","ip":"10.0.1.2","rtt_ms":0,"jitter_ms":0,"loss_pct":0,"classes":{"voice":1}}],
+ "queues": [{"iface":"ifb-r1","tin":"Voice","avg_delay_ms":0,"peak_delay_ms":0,"backlog_kb":0,"drops":0}],
+ "fairness": {"jain_hosts_down": 1.0},
+ "verdict": {"kind":"NONE","target":"","confidence":0,"metric_ms":0},
+ "actions_active": [], "boosts": [{"ip":"…","expires_in_s":0}],
+ "reports": ["…"], "cpu_percent": 0}
+```
+- **Jitter** = mean absolute difference of consecutive probe RTTs over the last 10 s.
+- **Fairness** = Jain's index over per-LAN-host download throughput (hosts > 100 kbit/s): `(Σx)² / (n·Σx²)`.
+
+## 8. ML data formats
+
+- `ml/record_flows.py --config … --label <class> --session <id> --minutes N` appends flow feature rows each second to `ml/data/flows.csv`.
+- **Columns:**
+  ```
+  session_id, ts, label, label_source(generator|app|manual), proto_udp, family, remote_port,
+  rport_rtc, rport_443, kbps_up, kbps_down, pps_up, pps_down, size_up, size_down, duration_s, busy_frac
+  ```
+- `ml/train_classifier.py` makes a **train/test split by `session_id`** (no leakage), trains LightGBM and picks the abstain threshold on validation. It writes:
+  - `ml/models/flow_lgbm.txt`;
+  - `ml/models/flow_lgbm.json` (features, labels, threshold, metrics);
+  - `results/ml/report.md` (macro-F1 and confusion matrix for **rules vs ML**, abstain rate).
+
+## 9. Results format
+
+```
+results/<YYYYMMDD>/<scenario>/<arm>/run<k>/
+   summary.json  manifest.txt  idle_rtt.txt  load_rtt.txt  download.json  decisions.jsonl (LagLens arm)
+results/<YYYYMMDD>/REPORT.md  charts/*.png
+```
+- `summary.json` = the `lab/summarize.py` fields, plus `loss_pct`, `settle_time_s` (S2), `jain` (S3), `cpu_percent`, `label` (EMULATED / REAL HOME).
+- `manifest.txt` holds the kernel, versions, impairment settings and seed: this is the reproducibility evidence.

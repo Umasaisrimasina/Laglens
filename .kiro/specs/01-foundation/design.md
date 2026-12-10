@@ -1,0 +1,21 @@
+# 01 Foundation: design
+
+- `laglens/core/contracts.py`: copy `docs/02` §2 exactly.
+- `laglens/core/config.py`: `load(path) -> Config` (dataclass mirroring `docs/02` §3, nested dataclasses for wans/devices/wifi/...). Raises `ConfigError("missing key: wans[0].iface")`.
+- `laglens/core/shell.py`:
+  - `Shell(dry_run: bool, netns: str = "", ssh: str = "")`;
+  - `run(argv, check=False) -> str`;
+  - `read(argv) -> str` (always executes; `""` on failure);
+  - `ok(argv) -> bool`;
+  - `history: list[str]`.
+  - `ShellError` on non-zero exit with `check=True`.
+- `laglens/core/validate.py`: `ip(s) -> str` (normalised, v4/v6), `mac(s)`, `iface(s)`, `cls(s)`, `minutes(n)`, `flow_key(s)`. All raise `ValueError`.
+- `laglens/core/decisionlog.py`: `DecisionLog(path)`, `.write(type, **fields)`, `.tail(n)`, `.since(ts)`, rotation.
+- `laglens/metrics/stats.py`: `pct(values, p)`, `added_latency(load, idle, p)`, `jitter(values)`, `loss_pct(sent, received)`, `jain(xs)`, `settle_time(series, t_step, limit_ms, hold_s)`, `rpm(median_rtt_ms)`, `mape(est, truth)`. Pure, no numpy.
+- `laglens/net/commands.py`: pure builders, each returning `(cmds, undo)` as `list[list[str]]`:
+  - `cake_setup(wan, lan_iface, ctinfo: bool)`, `cake_rate(iface, kbit)`;
+  - `nft_table(lan_iface) -> str` (an nft script), `nft_add(set, elem, timeout)`, `nft_del(set, elem)`;
+  - `path_setup(wan2, gw2)`, `airtime(wlan, mac, weight)`;
+  - `safe_mode(cfg)`, `reset(cfg)`.
+  - Strings exactly as in `docs/02` §6.
+- `scripts/test.sh`: `python3 -m unittest discover -s tests -q`.

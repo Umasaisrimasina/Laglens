@@ -1,0 +1,107 @@
+# 04 · Test plan: scenarios, arms, metrics, protocol, report
+
+This covers two brief deliverables:
+- **"automated baseline-versus-optimized experiments"**;
+- **"scripted demonstration that can reset the environment, introduce the selected condition, collect evidence and generate a result report"**.
+
+It also covers every evaluation criterion: classification and link-estimation accuracy, latency/jitter/loss reduction, fairness and no starvation, adaptation speed and stability, CPU overhead, reproducibility.
+
+## 1. Environments
+
+| Label | Where | Used for |
+|---|---|---|
+| **EMULATED** | PC, network namespaces (`lab/testbed.sh`), line impairments by `tbf` + `netem` | S1–S3 (+S5 ☆), locator fault bench, ML data |
+| **REAL HOME** | PC as gateway, Jio fibre and/or phone mobile data, real laptops/phones | S1 (short), S4 (Wi-Fi), S5 if Topology B |
+
+Every run writes a `manifest.txt` with the kernel, tool versions, the exact impairment commands, seed, date and label.
+
+## 2. Arms (what we compare)
+
+| Arm | What runs on the router |
+|---|---|
+| `none` | Plain forwarding (bloated ISP FIFO): the "today" baseline |
+| `static` | CAKE diffserv4 at 90% of the line (testbed `cake` mode): best static open QoS |
+| `autorate` ☆ | `static` + **cake-autorate** (lynxthecat/cake-autorate; record the commit hash in the manifest), the deterministic adaptive baseline |
+| `laglens` | LagLens daemon (`configs/lab.json`), level ADDON (lab) or FULL/PARTIAL (home) |
+| `none-AA` | `none` run twice back to back: measures the noise floor |
+
+## 3. Scenarios
+
+| # | Name | Setup and condition | Primary metrics |
+|---|---|---|---|
+| **S1** | ISO download during a call | Line 100/20 Mbps, base RTT 20 ms. Call probe = `irtt` (UDP, 20 ms interval, 160 B) or `ping -i 0.02` fallback. Load = `iperf3 -R -P 4 -t 30` | Probe added latency p50/p95/p99, jitter, loss; download goodput |
+| **S2** | Line drops 100 → 20 Mbps | Probe + load running; at t = 10 s `testbed.sh step 20mbit`; at t = 40 s back to 100 | **Settle time**, overshoot, added latency after the drop; estimator error vs the true rate |
+| **S3** | 3 TVs + a game | Extend the testbed with client namespaces `tv1–tv3`, `game` on a LAN bridge (spec 06, task 2). TVs: DASH-like chunks (`iperf3 -R -n 4M` every 4 s, ~8 Mbps each). Game: UDP 60 pps, 100 B, both ways | Game added latency p95, TV goodput each, **Jain** over TVs, starvation check |
+| **S4** | Wi-Fi airtime hog (REAL HOME) | Fast client (5 GHz) runs the call probe + a download; ESP32 forced to 802.11b runs a continuous download | Fast client's home-leg RTT and throughput, before/after the `AIRTIME` action (FULL) or locate + advice (PARTIAL) |
+| **S5** ☆ | Second connection | Topology B (real) or a 2nd ISP namespace (lab). WAN-1 delay rises with bulk on it; WAN-2 idle | Bulk moved to WAN-2 (new connections), call latency on WAN-1 |
+| **F** | Locator fault bench | One script injects in sequence, with ground-truth timestamps: download bulk → LINE_DOWN; host upload → HOME_UPLOADER; rate drop → LINE_DOWN; `netem` +80 ms with no load → ISP_PATH; (real) Wi-Fi hog → WIFI_STATION | **Locator precision/recall/F1** (match within 3 s), time to the right verdict |
+
+## 4. Run protocol (`lab/run_matrix.sh`)
+
+For each scenario × arm × run k = 1…5:
+1. **Reset:** `testbed.sh down && up`, then set the arm.
+2. **Idle** 10 s probe.
+3. **Condition** 30 s (S2: 50 s).
+4. **Collect:** probe file, iperf3 JSON, `tc -s qdisc`, plus `decisions.jsonl` (laglens arm).
+5. **Summarise:** `summarize.py`.
+
+- Fixed seeds for any randomised start offsets. Runs are interleaved by arm (none, static, laglens, none, …) so slow drift hits all arms equally.
+- Total ≈ 3 scenarios × 4 arms × 5 runs × ~1 min ≈ **60–75 min**, scripted.
+- `lab/demo.sh` = one short S1 + S2 with the dashboard open: **reset → condition → collect → report** (a brief deliverable).
+
+## 5. ML data generators (EMULATED sessions, `label_source=generator`)
+
+| Class | Generator (in the lab) | Note |
+|---|---|---|
+| voice | `irtt client -i 20ms -l 160` (UDP), **half the sessions on random ports** | So port rules can't trivially win; ML must use timing and size |
+| game | UDP 50–70 pps, 80–120 B both ways (`iperf3 -u -b 50K -l 100` or a small Python sender), random ports | |
+| video | DASH-like: loop `iperf3 -R -n 3M` then `sleep 2–4` (bursty), port 443 and random | |
+| bulk | `iperf3 -R -P 2 -t 60` | |
+| best_effort | Short bursts `iperf3 -n 200K` with random gaps | |
+
+- At least **6 sessions per class**, 2–5 min each.
+- Real-app sessions (`label_source=app`, REAL HOME: Meet/Zoom call, YouTube, a game, a big download) are added if time allows.
+- **Split by session**, never by row.
+
+## 6. Metrics: exact definitions
+
+| Metric | Definition |
+|---|---|
+| Added latency (p50/p95/p99) | Probe RTT percentile under load − **median idle RTT** of the same run |
+| Jitter | Mean absolute difference of consecutive probe RTTs (under load) |
+| Loss | Lost probes / sent probes (%) |
+| Goodput | iperf3 `end.sum_received.bits_per_second` (Mbps) |
+| Settle time (S2) | Seconds from the rate step until the rolling-1 s p95 probe RTT ≤ idle median + 30 ms **and stays there 5 s** |
+| Estimator error (S2) | Mean absolute % error of the shaped rate vs the true line rate × 0.9, after settling; time to within 10% |
+| Jain fairness (S3) | `(Σx)² / (n·Σx²)` over TV goodputs (1.0 = perfectly fair) |
+| Starvation | Any backlogged tin or host with < 5% of its fair share for > 5 s → **fail** |
+| Stability | Rate changes per minute; rollbacks per minute; verdict flaps (changes within 10 s) |
+| CPU overhead | LagLens process CPU % (mean, p95) during runs, on the i7-8700 (1 core = 100%) |
+| Classifier | Macro-F1, per-class F1, abstain rate, rules vs LightGBM, held-out sessions |
+| Locator | Precision/recall/F1 per verdict kind on the fault bench; median time to the right verdict |
+| Responsiveness (RPM) | `60000 / median loaded RTT` (simplified, labelled as such); optional `goresponsiveness` run |
+
+## 7. REPORT.md tables (filled by `analysis/summarize_matrix.py`)
+
+```
+S1 · ISO download during a call (EMULATED, 100/20 Mbps, base RTT 20 ms, N=5, median [min–max])
+| Arm | Added latency p95 (ms) | p99 | Jitter (ms) | Loss % | Goodput (Mbps) | RPM |
+S2 · 100→20 Mbps drop (N=5)
+| Arm | Settle time (s) | Added latency p95 after drop | Estimator error % | Rate changes/min |
+S3 · 3 TVs + game (N=5)
+| Arm | Game added latency p95 | TV goodput each | Jain | Starvation? |
+Locator fault bench (N=…): | Verdict | Precision | Recall | F1 | Median time to verdict |
+Classifier (held-out sessions): | Method | Macro-F1 | Abstain % | ms/prediction |
+CPU: | Scenario | LagLens CPU % mean / p95 |
+REAL HOME: | Scenario | Arm | Added latency p95 | Goodput | N | Notes (data used) |
+Results that don't favour us: …
+```
+
+## 8. Pass/fail targets (targets, not claims, until measured)
+
+- S1: laglens added latency p95 **< 30 ms**, goodput ≥ 90% of `none`.
+- S2: settle **< 5 s**, better than `static` (which can't follow a drop).
+- S3: game p95 < 30 ms, Jain ≥ 0.9, no starvation.
+- Locator F1 ≥ 0.8.
+- ML macro-F1 > rules on port-agnostic sessions. If not, we say so.
+- CPU < 5% of one core.

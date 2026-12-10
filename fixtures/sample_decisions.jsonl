@@ -1,0 +1,10 @@
+{"ts": 1765537440.0, "type": "start", "version": "0.1.0", "level": "ADDON", "caps": {"cake": true, "ifb": true, "ctinfo": true, "nft": true, "conntrack": true, "airtime": false, "aql": false, "wifi_iface": ""}, "config_name": "lab.json"}
+{"ts": 1765537445.0, "type": "sample", "wans": {"wan1": {"rx_mbps": 3.1, "tx_mbps": 0.4, "rtt_ms": 21.2, "loss": 0.0}}, "queues": {"ifb-r1": {"Voice": 0.1, "Video": 0.2, "Best Effort": 0.3, "Bulk": 0.1}}, "classes": {"voice": 1}, "cpu": 0.8}
+{"ts": 1765537446.0, "type": "classify", "flow": "udp|10.0.1.2|51820|192.0.2.10|19305", "cls": "voice", "confidence": 0.9, "abstained": false, "method": "rules"}
+{"ts": 1765537452.0, "type": "verdict", "kind": "LINE_DOWN", "wan": "wan1", "target": "", "confidence": 0.95, "metric_ms": 182.0, "evidence": {"internet_excess_ms": 182.0, "util_down": 0.97, "util_up": 0.08, "top_flow": "tcp|10.0.1.3|40312|203.0.113.50|443"}}
+{"ts": 1765537452.1, "type": "action", "id": "a1", "kind": "rate_cut", "params": {"wan": "wan1", "dir": "down", "from_kbit": 90000, "to_kbit": 76500}, "ttl_s": 0, "reason": "LINE_DOWN on wan1: queue added 182 ms at 97% download use"}
+{"ts": 1765537453.0, "type": "rate", "wan": "wan1", "dir": "down", "old_kbit": 76500, "new_kbit": 72675, "reason": "delay above threshold"}
+{"ts": 1765537462.2, "type": "verify", "action_id": "a1", "outcome": "keep", "before_ms": 182.0, "after_ms": 22.0, "guard": "", "report": "SYNTHETIC EXAMPLE \u00b7 Your call lagged (+182 ms). Cause: a download filled the wan1 download queue. Action: download shaped to 76.5 Mbps; call stays in the Voice lane. Result: +22 ms (was +182 ms), kept."}
+{"ts": 1765537480.0, "type": "intent", "kind": "boost", "ip": "10.0.1.2", "minutes": 30}
+{"ts": 1765537480.1, "type": "action", "id": "a2", "kind": "boost", "params": {"ip": "10.0.1.2", "family": 4}, "ttl_s": 1800, "reason": "user intent: boost 30 min"}
+{"ts": 1765537740.0, "type": "safe_mode", "reason": "SIGINT"}

@@ -1,0 +1,18 @@
+# local/real configs and secrets
+configs/*.local.json
+*.pem
+*.key
+.env
+# python
+__pycache__/
+*.pyc
+.venv/
+# large or raw data
+ml/data/raw/
+*.pcap
+*.pcapng
+video/raw/
+results/live/
+lab/results/
+# ESP32 Wi-Fi credentials
+clients/esp32_slow_station/secrets.h
