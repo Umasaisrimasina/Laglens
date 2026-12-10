@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-001",
+  "type": "chore",
+  "description": "Spec 04 task 1: act/probe.py capability probe (R3.1). Wave A.",
+  "status": "completed",
+  "steps": [
+    "Read docs/02 5.9; write laglens/act/probe.py detecting cake, ifb, act_ctinfo, nft, conntrack, airtime, AQL via injected Shell, level FULL/PARTIAL/ADDON/DIAGNOSE, level_override wins",
+    "tests/test_probe.py with fake command outputs for every level and override",
+    "Follow .kiro/steering/*.md; no em dashes; do only this task",
+    "Run scripts/test.sh and python3 -m compileall -q laglens",
+    "Tick the task in .kiro/specs/04-act-safety/tasks.md and STATUS.md, add a 3-6 line top entry to HANDOFF.md, update INDEX.md if files changed",
+    "Commit with explicit paths: '04-act-safety/<n>: ...'; do not push"
+  ],
+  "acceptance_criteria": [
+    "tests/test_probe.py passes; each fake capability set gives the documented level",
+    "scripts/test.sh fully green"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "python3 -m compileall -q laglens"
+  ],
+  "blocked_reason": null,
+  "findings": "probe.py done; int level_override maps 0..3 to FULL..DIAGNOSE (also accepts level name). FULL requires wifi iface + airtime. ssh iw via shell.read(['ssh',...]) validated with shell._SSH_RE. Full suite 116 pass, 5 skip. Committed with shared docs."
+}

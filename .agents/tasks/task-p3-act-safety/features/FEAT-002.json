@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Spec 04 task 2 [hard]: act/enforcer.py (R3.2). Wave A, independent of 1 and 4.",
+  "status": "completed",
+  "steps": [
+    "Read docs/02 5.10 and 6, docs/08 2-5, docs/09 T2-T5; write laglens/act/enforcer.py using only laglens/net/commands.py builders; setup, rate, mark v4+v6, apply/undo per action kind, failed apply runs that action's undo then raises, ctinfo ingress fallback without DSCP restore, nft fallback=True, safe_mode, reset touching only our objects",
+    "tests/test_enforcer.py with Shell(dry_run=True) golden command sequences for each case",
+    "Follow .kiro/steering/*.md; no em dashes; do only this task",
+    "Run scripts/test.sh and python3 -m compileall -q laglens",
+    "Tick the task in .kiro/specs/04-act-safety/tasks.md and STATUS.md, add a 3-6 line top entry to HANDOFF.md, update INDEX.md if files changed",
+    "Commit with explicit paths: '04-act-safety/<n>: ...'; do not push"
+  ],
+  "acceptance_criteria": [
+    "tests/test_enforcer.py passes incl. failure->undo, ctinfo fallback, nft fallback, reset only LagLens objects",
+    "Enforcer issues no command not produced by net/commands.py",
+    "scripts/test.sh fully green"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "python3 -m compileall -q laglens"
+  ],
+  "blocked_reason": null,
+  "findings": "24 tests pass first run; scripts/test.sh 140 pass 5 skip. Enforcer adds optional caps kwarg. Params contract in enforcer docstring: RATE_CUT{wan,dir,kbit}, HOST_BULK{ip}, BOOST{ip,minutes}, AIRTIME{mac,weight}, PATH{ip}, MARK{cls,ip,proto,port,family}. nft applied via temp file (nft -f <path>) since Shell has no stdin; rate bounded by min_frac floor and line rate (EnforcerError). Not verified on Linux."
+}

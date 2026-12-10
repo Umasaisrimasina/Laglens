@@ -1,0 +1,27 @@
+{
+  "project_type": "Python 3 package 'laglens' (Linux gateway tool: sense/brain/act/ui), built with Kiro specs",
+  "language": "Python (Mac venv is 3.15.2 at .venv; ML training/recording runs in Ubuntu VM Python 3.12)",
+  "build_system": "none (pure Python, PYTHONPATH=repo root)",
+  "test_framework": "pytest if installed else unittest; tests/test_*.py",
+  "build_command": "python3 -m compileall -q laglens",
+  "test_command": "scripts/test.sh",
+  "verification_instructions": "Run scripts/test.sh from repo root (laglens-build/); all tests green (45 baseline from P1). Linux-only tests must skip on macOS.",
+  "snapshot_or_generated_files": null,
+  "setup_instructions": "Use .venv (source .venv/bin/activate) or system python3; no installs needed beyond pytest if present",
+  "environment_constraints": "Mac venv Python 3.15 (macOS): no Linux netns/tc/nft, so all enforcer/daemon tests use Shell(dry_run=True) or fakes. Never push. Parallel/sequential coders: commit with explicit paths. Linux VM tasks (spec 04 tasks 6 and 8) are manual by the user and out of scope for coders.",
+  "contribution_requirements": ".kiro/steering/*.md (workflow.md: commit after every task, tick tasks.md, never fabricate data, do only the task, no em dashes). Commit message format '<spec>/<task>: ...'. Do not push.",
+  "key_patterns": "Contracts in laglens/core/contracts.py (docs/02 \u00a72); shell injectable via laglens/core/shell.py; decision log laglens/core/decisionlog.py; command recipes laglens/net/commands.py; parsers take text and return dataclasses; fixtures in fixtures/ with expected values in fixtures/EXPECTED.md; tests also run on fixtures/real_* when present, else skip (use pytest.skip / unittest.skipUnless with glob); act/ modules take an injectable Shell and DecisionLog; all kernel changes only via laglens/net/commands.py builders returning (cmds, undo)",
+  "relevant_files": [
+    "phases/P3_act_safety.md",
+    ".kiro/specs/04-act-safety/{requirements,design,tasks}.md",
+    "docs/02_MODULES_AND_INTERFACES.md (5.9-5.13, 6)",
+    "docs/08_LLD.md (2-5)",
+    "docs/09_SECURITY.md (3 T2-T5,T9; 5)",
+    "docs/01 (1 gate G1-G7, 5)",
+    "laglens/net/commands.py",
+    "laglens/core/{contracts,shell,config,decisionlog,validate}.py",
+    "laglens/brain/*.py",
+    "tests/test_commands.py"
+  ],
+  "directory_structure": "laglens/{core,net,parsers,sense,brain,act,metrics,ui}, tests/, fixtures/, scripts/, .kiro/{steering,specs}, docs/, phases/"
+}

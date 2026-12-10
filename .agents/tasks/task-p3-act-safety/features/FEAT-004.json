@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Spec 04 task 3 [hard]: act/policy.py (R3.3). Wave B, needs 2.",
+  "status": "completed",
+  "steps": [
+    "Read docs/02 5.11; write laglens/act/policy.py: verdict x level mapping, one intervention per WAN, 60 s back-off after 3 rollbacks in 5 min, user boosts max 2 active, each <=60 min, auto-expiry (injectable clock)",
+    "tests/test_policy.py table-driven",
+    "Follow .kiro/steering/*.md; no em dashes; do only this task",
+    "Run scripts/test.sh and python3 -m compileall -q laglens",
+    "Tick the task in .kiro/specs/04-act-safety/tasks.md and STATUS.md, add a 3-6 line top entry to HANDOFF.md, update INDEX.md if files changed",
+    "Commit with explicit paths: '04-act-safety/<n>: ...'; do not push"
+  ],
+  "acceptance_criteria": [
+    "tests/test_policy.py passes: verdict x level table, one per WAN, back-off, boost limits/TTL/expiry",
+    "scripts/test.sh fully green"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "python3 -m compileall -q laglens"
+  ],
+  "blocked_reason": null,
+  "findings": "policy.py + tests/test_policy.py (20 tests); scripts/test.sh 160 pass, 5 skip. API: Policy(cfg,caps,clock), intervene/marks/boost/cancel/expire/record_result. Daemon must feed VerifyResults to record_result and undo expire() results. Kept ttl>0 actions hold the WAN slot until ttl expiry."
+}
