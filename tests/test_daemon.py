@@ -1,0 +1,215 @@
+"""Daemon tests with a fake collector replaying a scripted fault (docs/02 5.13)."""
+import json
+import os
+import signal
+import tempfile
+import unittest
+
+from laglens import daemon
+from laglens.__main__ import LEVELS, is_loopback, main
+from laglens.core.config import Config, Device, Wan, VerifyCfg
+from laglens.core.contracts import DeviceStats, Flow, Level, Sample, WanStats
+from laglens.core.decisionlog import DecisionLog
+from laglens.core.shell import Shell
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+UP_BPS = 17_000_000          # 94% of the 18000 kbit shaped uplink
+
+
+def cfg(**kw):
+    w = Wan(name="wan1", iface="r1", ifb="ifb-r1", down_kbit=100000, up_kbit=20000,
+            probe_target="10.0.3.2")
+    return Config(lan_iface="r0", wans=[w], dry_run=True, level_override=2, interval_s=0.0,
+                  devices=[Device("call-laptop", "10.0.1.2")], verify=VerifyCfg(after_s=10), **kw)
+
+
+def sample(ts, rtt, tx_bps=0.0):
+    flow = Flow("tcp|10.0.1.2|5000|1.1.1.1|443", "tcp", 4, "10.0.1.2", 5000, "1.1.1.1", 443,
+                kbps_up=tx_bps / 1000.0, kbps_down=100.0)
+    return Sample(ts, {"wan1": WanStats("wan1", 1e6, tx_bps, rtt)},
+                  {"call-laptop": DeviceStats("call-laptop", "10.0.1.2", 2.0)}, {}, {}, [flow])
+
+
+def lab():
+    with open(os.path.join(ROOT, "configs", "lab.json")) as f:
+        return json.load(f)
+
+
+def write(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f)
+
+
+def read(path):
+    with open(path) as f:
+        return f.read()
+
+
+class Fake:
+    """Replays scripted samples; `hook(i)` runs before sample i is returned."""
+
+    def __init__(self, samples, hook=None):
+        self.samples, self.hook, self.i = samples, hook, 0
+        self.closed = False
+
+    def sample(self):
+        if self.hook:
+            self.hook(self.i)
+        s = self.samples[min(self.i, len(self.samples) - 1)]
+        self.i += 1
+        if isinstance(s, Exception):
+            raise s
+        return s
+
+    def close(self):
+        self.closed = True
+
+
+def scripted_fault():
+    out = [sample(t, 10.0) for t in range(5)]                          # baseline
+    out += [sample(t, 60.0, UP_BPS) for t in range(5, 8)]              # uplink bufferbloat
+    out += [sample(t, 12.0, UP_BPS) for t in range(8, 25)]             # fixed after the action
+    return out
+
+
+class DaemonTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.log = DecisionLog(os.path.join(self.tmp.name, "d.jsonl"))
+        self.shell = Shell(dry_run=True)
+
+    def run_daemon(self, collector, **kw):
+        return daemon.run(cfg(), collector=collector, shell=self.shell, log=self.log,
+                          sleep=lambda s: None, **kw)
+
+    def types(self):
+        return [e["type"] for e in self.log.tail(500)]
+
+    def test_fault_chain_verdict_action_verify_keep_report(self):
+        code = self.run_daemon(Fake(scripted_fault()), loops=22)
+        self.assertEqual(code, 0)
+        ev = self.log.tail(500)
+        order = [e["type"] for e in ev if e["type"] in ("verdict", "action", "verify")]
+        self.assertLess(order.index("verdict"), order.index("action"))
+        self.assertLess(order.index("action"), order.index("verify"))
+        verdict = next(e for e in ev if e["type"] == "verdict")
+        self.assertEqual(verdict["kind"], "HOME_UPLOADER")
+        self.assertEqual(verdict["target"], "10.0.1.2")
+        action = next(e for e in ev if e["type"] == "action")
+        self.assertEqual(action["kind"], "host_bulk")
+        verify = next(e for e in ev if e["type"] == "verify")
+        self.assertEqual(verify["outcome"], "keep")
+        self.assertIn("Your connection lagged", verify["report"])
+        self.assertIn("kept", verify["report"])
+        self.assertNotIn("safe_mode", self.types())
+        self.assertTrue(any("bulkhost4" in c for c in self.shell.history))
+
+    def test_rollback_undoes_action(self):
+        samples = scripted_fault()[:8] + [sample(t, 60.0, UP_BPS) for t in range(8, 25)]
+        self.run_daemon(Fake(samples), loops=22)
+        v = next(e for e in self.log.tail(500) if e["type"] == "verify")
+        self.assertEqual(v["outcome"], "rollback")
+        self.assertIn("rolled back", v["report"])
+
+    def test_sigint_goes_to_safe_mode(self):
+        fake = Fake(scripted_fault(), hook=lambda i: signal.raise_signal(signal.SIGINT) if i == 3 else None)
+        prev = signal.getsignal(signal.SIGINT)
+        code = self.run_daemon(fake)
+        self.assertEqual(code, 0)
+        self.assertIs(signal.getsignal(signal.SIGINT), prev)
+        sm = [e for e in self.log.tail(500) if e["type"] == "safe_mode"]
+        self.assertEqual(len(sm), 1)
+        self.assertIn("SIGINT", sm[0]["reason"])
+        self.assertTrue(fake.closed)
+
+    def test_sigterm_goes_to_safe_mode(self):
+        fake = Fake(scripted_fault(), hook=lambda i: signal.raise_signal(signal.SIGTERM) if i == 2 else None)
+        self.run_daemon(fake)
+        sm = [e for e in self.log.tail(500) if e["type"] == "safe_mode"]
+        self.assertIn("SIGTERM", sm[0]["reason"])
+
+    def test_three_errors_in_30s_enter_safe_mode(self):
+        boom = RuntimeError("boom")
+        fake = Fake([sample(0, 10.0), boom, boom, boom, sample(5, 10.0)])
+        code = self.run_daemon(fake)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.types().count("error"), 3)
+        self.assertEqual(self.types().count("safe_mode"), 1)
+
+    def test_two_errors_keep_running(self):
+        boom = RuntimeError("boom")
+        fake = Fake([sample(0, 10.0), boom, boom, sample(3, 10.0)])
+        code = self.run_daemon(fake, loops=4)
+        self.assertEqual(code, 0)
+        self.assertNotIn("safe_mode", self.types())
+
+    def test_boost_intent_and_expiry(self):
+        import queue
+        q = queue.Queue()
+        q.put({"kind": "boost", "ip": "10.0.1.2", "minutes": 1})
+        samples = [sample(t, 10.0) for t in range(0, 70)]
+        self.run_daemon(Fake(samples), loops=70, intents=q)
+        t = self.types()
+        self.assertIn("intent", t)
+        self.assertIn("expire", t)
+        self.assertLess(t.index("intent"), t.index("action"))
+
+    def test_diagnose_changes_nothing(self):
+        c = cfg()
+        c.level_override = 3
+        daemon.run(c, collector=Fake(scripted_fault()), shell=self.shell, log=self.log,
+                   loops=15, sleep=lambda s: None)
+        self.assertNotIn("action", self.types())
+        self.assertEqual(self.shell.history, [])
+
+
+class CliTest(unittest.TestCase):
+    def test_level_names_map_to_override_ints(self):
+        self.assertEqual([l.value for l in LEVELS], ["FULL", "PARTIAL", "ADDON", "DIAGNOSE"])
+        self.assertEqual(LEVELS[2], Level.ADDON)
+
+    def test_loopback(self):
+        self.assertTrue(is_loopback("127.0.0.1"))
+        self.assertTrue(is_loopback("::1"))
+        self.assertFalse(is_loopback("0.0.0.0"))
+        self.assertFalse(is_loopback("192.168.1.1"))
+
+    def test_refuses_non_loopback_without_token(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = lab()
+            data["dashboard"]["host"] = "10.0.1.1"
+            data["log_path"] = os.path.join(d, "x.jsonl")
+            p = os.path.join(d, "c.json")
+            write(p, data)
+            old = os.environ.pop("LAGLENS_TOKEN", None)
+            try:
+                self.assertEqual(main(["--config", p, "--dry-run", "--once"]), 2)
+            finally:
+                if old is not None:
+                    os.environ["LAGLENS_TOKEN"] = old
+
+    def test_once_dry_run_lab_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = lab()
+            data["log_path"] = os.path.join(d, "x.jsonl")
+            p = os.path.join(d, "c.json")
+            write(p, data)
+            self.assertEqual(main(["--config", p, "--dry-run", "--once", "--no-dashboard"]), 0)
+            self.assertIn('"type": "start"', read(data["log_path"]))
+
+    def test_reset_and_safe_mode_flags(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = lab()
+            data["log_path"] = os.path.join(d, "x.jsonl")
+            p = os.path.join(d, "c.json")
+            write(p, data)
+            self.assertEqual(main(["--config", p, "--dry-run", "--safe-mode"]), 0)
+            self.assertEqual(main(["--config", p, "--dry-run", "--reset"]), 0)
+            log = read(data["log_path"])
+            self.assertIn("safe_mode", log)
+            self.assertIn('"op": "reset"', log)
+
+
+if __name__ == "__main__":
+    unittest.main()

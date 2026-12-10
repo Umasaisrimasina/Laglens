@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 04-act-safety/5 · Auto
+Done: `laglens/daemon.py` (`run(cfg, collector, shell, seconds, loops, log, intents, state)`, states INIT-PROBE-SETUP-RUN-SAFE-EXIT; undoes `policy.expire()` and rolled-back actions, feeds `policy.record_result`; 3 errors in 30 s, SIGINT, SIGTERM -> `safe_mode` event; DIAGNOSE skips setup, rate control and marks) and `laglens/__main__.py` (`--config --dry-run --level NAME --no-dashboard --once --seconds --safe-mode --reset --reset-on-exit`). Non-loopback `dashboard.host` without env `LAGLENS_TOKEN` exits 2. The verify event carries the Lag Report text.
+Dashboard: `ui.server.serve(state, log, intents, host, port, token)` is called in a thread if present (spec 05); intents are dicts `{kind: boost|cancel|correct, ...}` on the queue.
+Results: tests/test_daemon.py; scripts/test.sh 176 pass, 5 skip. `--dry-run --once` on configs/lab.json runs on macOS (level DIAGNOSE there). Not run on Linux.
+
 ## 2026-12-11 · 04-act-safety/7 · Auto
 Done: `deploy/pc_gateway_setup.sh [up|down]` (LAN IP, forwarding, NAT in own `ip laglens_nat`, dnsmasq, dashboard port dropped off the LAN iface in own `inet laglens_ui`), `deploy/reset.sh [--all]` (removes `inet laglens`, fwmark rule/table 200, per-WAN cake+ingress+IFB, airtime weights; reads ifaces from config via jq or `WANS`), hardened `deploy/laglens.service` (docs/09 5), `deploy/vm_gate.sh` (G1-G7 PASS/FAIL, nonzero on fail).
 Not run on Linux: user runs them in the VM. G5 needs a client traceroute first; G6 needs a client iperf3 during the 20 s window.

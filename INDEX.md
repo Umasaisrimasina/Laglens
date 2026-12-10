@@ -83,8 +83,8 @@
 | `laglens/parsers/{tc,ping,iw,conntrack,iperf3,irtt}.py` · `tests/test_parser_{tc,ping,iw,conntrack,iperf3_irtt}.py` · `tests/_fx.py` | 02 | done |
 | `laglens/sense/collector.py` · `tests/test_collector.py` · `tests/test_collector_linux.py` (Linux lab only, skipped elsewhere) | 02 | done |
 | `laglens/brain/{estimator,classifier,locator,report}.py` · `tests/test_{estimator,classifier,locator,report}.py` | 03 | done |
-| `laglens/act/{probe,enforcer,policy,verify}.py` · `tests/test_{probe,enforcer,policy,verify}.py` | 04 | probe, enforcer, policy, verify done; rest planned |
-| `laglens/daemon.py` · `laglens/__main__.py` | 04 | planned |
+| `laglens/act/{probe,enforcer,policy,verify}.py` · `tests/test_{probe,enforcer,policy,verify}.py` | 04 | done |
+| `laglens/daemon.py` · `laglens/__main__.py` · `tests/test_daemon.py` | 04 | done |
 | `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` · `tests/test_deploy.py` | 04 | done (not yet run on Linux, tasks 6/8) |
 | `laglens/ui/{server.py,index.html,style.css,app.js}` | 05 | planned |
 | `scenarios/{runner.py,S1..S5.json,F.json}` | 06 | planned |
