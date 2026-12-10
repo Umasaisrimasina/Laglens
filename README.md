@@ -25,6 +25,7 @@ Team Freaks · TELIPORT Season 4 · Case Study 3 (MCV).
 | `STATUS.md` | Checklist of phases, specs and tasks; current blockers |
 | `DECISIONS.md` | Uma's final decisions D1–D17 (authoritative), execution notes, open items |
 | `HANDOFF.md` | Short notes from the last chat/session for the next one |
+| `phases/` | Step-by-step runbooks P0 to P8 (`phases/README.md`) |
 | `docs/03_BUILD_PLAN.md` | Phases, AI-time schedule, what runs in parallel |
 | `docs/11_KIRO_WORKFLOW.md` | Models (Auto vs manual), sub-agents and memory, context clearing, credits |
 | `.kiro/specs/01…08` | Requirements → design → tasks for each reusable component group |

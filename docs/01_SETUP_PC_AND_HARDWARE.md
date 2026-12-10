@@ -21,7 +21,11 @@ This setup guide doubles as a brief deliverable: "prerequisites, exact versions,
 
 1. **Back up** anything important on the PC.
 2. Install a hypervisor that supports **bridged networking** and **USB passthrough**: VMware Workstation Player or VirtualBox (+ Extension Pack for USB 2/3). Note the choice and version in `HANDOFF.md`.
-   - Hyper-V/WSL2 can conflict with these; if the hypervisor refuses to start, turn the Windows "Virtual Machine Platform"/Hyper-V features off, or pick the hypervisor that works alongside them.
+   - **Use VMware Workstation or VirtualBox, not Hyper-V.** Hyper-V/WSL2 conflict with them and give no USB passthrough or reliable bridging. If the hypervisor refuses to start, turn the Windows "Virtual Machine Platform"/Hyper-V features off.
+   - **USB passthrough** to the VM: the tethered phone, the TP-Link UE300 and the ALFA AWUS036ACM (when used).
+   - **Bridged adapter** on the PC's Ethernet port for the LAN.
+   - **Labelling:** results from this setup are labelled **"REAL HOME (gateway in VM)"**.
+   - **Limitation (list it in REPORT and the deck notes):** VM scheduling and virtual NIC/USB paths add timing noise to latency and jitter, so absolute numbers can differ from bare metal.
    - Enable CPU virtualisation (VT-x) in the BIOS if it is off.
 3. Download **Ubuntu 24.04 LTS Server or Desktop (amd64)**. Create the VM: **4 vCPU, 8 GB RAM, 40 GB disk**, with **two virtual NICs**:
    - **NIC-LAN:** *Bridged* to the PC's physical Ethernet port (promiscuous mode: Allow All). This carries the client side.

@@ -6,6 +6,7 @@
 3. Check that **Steering** shows: `product`, `tech`, `structure`, `testing`, `security`, `workflow` (always), and `ui-style` (only when UI files are open).
 4. Check that **Specs** shows `01-foundation … 08-deliverables`. Each has Requirements / Design / Tasks.
 5. In a terminal: `python3 --version` (≥ 3.10). Then `python3 -m venv .venv` and use it as Kiro's interpreter.
+   - **Python versions:** the Mac venv is Python 3.15. LightGBM/scikit-learn wheels may lack 3.15, so ML training and recording run in the Ubuntu VM (Python 3.12).
 
 ## 2. Models: Auto vs manual
 - **Default: Auto** (1.0× credits; Kiro picks the model per request).

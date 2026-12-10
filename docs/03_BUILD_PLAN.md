@@ -12,6 +12,8 @@
   - basic tests only;
   - review only on failure.
 
+Step-by-step runbooks: phases/P0…P8
+
 ## Schedule (IST, December 2026: Thu 10, Fri 11, Sat 12, Sun 13)
 
 The calendar is tight. P0 starts tonight (Thu 10 Dec). The official submission deadline is **UNVERIFIED** (see "Deadlines" below); the code freeze and decide-by times are internal checkpoints.

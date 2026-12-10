@@ -4,6 +4,7 @@ inclusion: always
 # Tech stack and environments
 
 - **Language:** Python ≥ 3.10.
+  - The Mac venv is Python 3.15. ML training/recording runs in the Ubuntu VM (Python 3.12) because LightGBM/scikit-learn wheels may lack 3.15.
   - The **core daemon uses the standard library only**.
   - Extras are allowed only in `ml/` and `analysis/`: `lightgbm`, `scikit-learn`, `numpy`, `pandas`, `matplotlib`.
 - **Enforcement tools:** `tc` (iproute2, CAKE, IFB, ctinfo, mirred), `nft`, `conntrack`, `iw`, `ip`. Measurement: `ping`, `irtt` (if installed), `iperf3`.

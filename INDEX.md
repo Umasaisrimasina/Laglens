@@ -8,6 +8,7 @@
 |---|---|
 | What LagLens is | `docs/00_SOLUTION.md` |
 | Rules for AI work | `.kiro/steering/*.md` |
+| Step-by-step runbook for a phase | `phases/P0…P8` (`phases/README.md`) |
 | What to do next | `STATUS.md` → the first unticked item; then that spec's `tasks.md` |
 | Notes from the last session | `HANDOFF.md` (top entry) |
 | A module's inputs/outputs/states/failure/success | `docs/02_MODULES_AND_INTERFACES.md` §5.x |
@@ -43,6 +44,7 @@
 | `HANDOFF.md` | Session notes |
 | `.kiro/steering/` | `product.md` `tech.md` `structure.md` `testing.md` `security.md` `ui-style.md` `workflow.md` |
 | `.kiro/specs/01-foundation/` … `08-deliverables/` | requirements / design / tasks per component group |
+| `phases/` | Step-by-step runbooks P0 to P8 (requirements, steps, exit checklist per phase) |
 | `docs/00_SOLUTION.md` | Agreed solution |
 | `docs/01_SETUP_PC_AND_HARDWARE.md` | Ubuntu VM on the PC's Windows (D14) + VM network gate G1–G7, UTM VM on the Mac, tools, topologies, checks |
 | `docs/02_MODULES_AND_INTERFACES.md` | Contracts, config, log, module specs, command recipes, API, data formats |
