@@ -27,7 +27,7 @@ class RateController:
     always clamped to [min_frac, 1.0] * line.
     """
 
-    def __init__(self, line_kbit: float, shape_frac: float = 0.9, min_frac: float = 0.2,
+    def __init__(self, line_kbit: float, shape_frac: float = 0.9, min_frac: float = 0.1,
                  delay_thr_ms: float = 15, load_thr: float = 0.75,
                  dec: float = 0.9, inc: float = 1.03):
         self.line = float(line_kbit)

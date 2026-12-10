@@ -52,7 +52,9 @@ class Collector:
             from laglens.core.shell import Shell
             wifi_shell = Shell(dry_run=False, ssh=cfg.wifi.ssh)
         self.wifi_shell = wifi_shell or shell
-        self._pool = ThreadPoolExecutor(max_workers=MAX_WORKERS)
+        # Room for two intervals of jobs, so one hung read can't starve the next sample.
+        n_jobs = 4 * len(cfg.wans) + len(cfg.devices) + 2
+        self._pool = ThreadPoolExecutor(max_workers=max(MAX_WORKERS, 2 * n_jobs))
         self._prev_ts: Optional[float] = None
         self._prev_if: dict[str, tuple[int, int]] = {}
         self._prev_flows: dict[str, tuple[int, int, int, int]] = {}
@@ -144,6 +146,8 @@ class Collector:
                 rx = tx = None
             ptext = res.get(f"ping:{w.name}")
             rtt = parse_ping(ptext) if ptext else None
+            if rtt is None and not ptext:
+                self._error(f"ping:{w.name}", "no ping output", now)
             wans[w.name] = WanStats(w.name, rx, tx, rtt, self._probe("wan:" + w.name, rtt))
             for iface in (w.iface, w.ifb or f"ifb-{w.iface}"):
                 t = res.get(f"tc:{iface}")
@@ -158,6 +162,8 @@ class Collector:
         for d in self.cfg.devices:
             ptext = res.get(f"dev:{d.name}")
             rtt = parse_ping(ptext) if ptext else None
+            if rtt is None and not ptext:
+                self._error(f"dev:{d.name}", "no ping output", now)
             devices[d.name] = DeviceStats(d.name, d.ip, rtt, self._probe("dev:" + d.name, rtt),
                                           d.mac)
 
@@ -192,7 +198,7 @@ class Collector:
     def _flows(self, text: Optional[str], dt: float, now: float) -> list[Flow]:
         if text is None:  # exception or timeout; '' is an empty table (Shell.read maps failure to '')
             self._error("conntrack", "cannot read conntrack table", now)
-            return []
+            return []  # keep _prev_flows so rates resume cleanly
         out: list[Flow] = []
         cur: dict[str, tuple[int, int, int, int]] = {}
         for e in parse_conntrack(text):

@@ -25,7 +25,7 @@ class Wan:
     probe_target: str
     ifb: str = ""
     shape_frac: float = 0.9
-    min_frac: float = 0.2
+    min_frac: float = 0.1
     gateway: str = ""
     masquerade: bool = False
 

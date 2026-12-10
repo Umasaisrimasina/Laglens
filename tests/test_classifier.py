@@ -101,7 +101,7 @@ class MLFacadeTest(unittest.TestCase):
         for _ in range(4):
             c.classify([f])
             self.assertEqual((f.cls, f.corrected), ("bulk", True))
-        c.classify([])                       # flow ended
+        c.classify([self._flow(40000)])      # flow ended (others remain)
         g = self._flow()
         for _ in range(3):
             c.classify([g])
@@ -111,3 +111,16 @@ class MLFacadeTest(unittest.TestCase):
         self.assertEqual((g.cls, g.corrected), ("video", True))
         with self.assertRaises(ValueError):
             c.correct(g, "nope")
+
+
+class EmptyReadKeepsCorrectionsTest(unittest.TestCase):
+    def test_empty_flow_list_keeps_corrections(self):
+        from laglens.brain.classifier import Classifier
+        from laglens.core import config
+        c = Classifier(config.load("configs/lab.json"))
+        key = "tcp|10.0.1.2|1|203.0.113.5|443"
+        c.correct(key, "voice")
+        f = Flow(key=key, proto="tcp", family=4, lan_ip="10.0.1.2", lan_port=1,
+                 remote_ip="203.0.113.5", remote_port=443)
+        c.classify([])
+        self.assertEqual(c.classify([f])[0].cls, "voice")

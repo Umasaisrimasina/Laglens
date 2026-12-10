@@ -38,6 +38,20 @@ class EstimatorTest(unittest.TestCase):
         for r in rates:
             self.assertLessEqual(abs(r - start), 0.1 * start)
 
+    def test_flat_trace_below_base_drifts_up_without_oscillation(self):
+        rc = make()
+        rc.rate = 50000
+        rates = [rc.update(30000, 20.0 + (i % 3)) for i in range(60)]  # light load, tiny jitter
+        self.assertEqual(rates, sorted(rates))        # never cut
+        self.assertLessEqual(rates[-1], rc.base_rate)
+
+    def test_shipped_configs_can_reach_18_mbps_floor(self):
+        from laglens.core import config
+        for name in ("lab", "home_pc"):
+            w = config.load(f"configs/{name}.json").wans[0]
+            rc = RateController(100000, w.shape_frac, w.min_frac, 15, 0.75, 0.9, 1.03)
+            self.assertLessEqual(rc.min_rate, 18000)
+
     def test_grows_under_load_never_above_line(self):
         rc = make()
         for _ in range(200):

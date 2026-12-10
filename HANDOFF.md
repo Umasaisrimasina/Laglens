@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · P2 review fixes · Auto
+Done: `min_frac` 0.2 -> 0.1 in configs/lab.json, home_pc.json, config and estimator defaults, docs/02 example (0.2 floored a 100 Mbps line above the 18 Mbps R2.5 target). Classifier keeps corrections on an empty flow list. Ping and device probe failures now log throttled error events. Collector pool sized to 2x job count. Wi-Fi airtime deltas tracked every locate() call (first sight counts 0). Added tests (real-config floor, below-base flat trace, empty-read corrections, ping error).
+Not fixed: conntrack '' vs real failure (Shell.read cannot tell them apart; corrections now survive anyway). Locator 300 s baseline absorbing long congestion: needs real traces, noted for P4 tuning.
+Results: scripts/test.sh 99 pass, 5 skip.
+
 ---
 
 ## Fri 11 Dec 2026 · P2 wrap-up (specs 02 + 03) · Auto

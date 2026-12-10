@@ -195,7 +195,7 @@ class VerifyResult:
   "lan_cidr6": "fd00:1::/64",
   "wans": [
     {"name": "wan1", "iface": "r1", "ifb": "ifb-r1", "down_kbit": 100000, "up_kbit": 20000,
-     "shape_frac": 0.9, "min_frac": 0.2, "probe_target": "10.0.3.2", "gateway": "", "masquerade": false}
+     "shape_frac": 0.9, "min_frac": 0.1, "probe_target": "10.0.3.2", "gateway": "", "masquerade": false}
   ],
   "devices": [{"name": "call-laptop", "ip": "10.0.1.2", "mac": ""}],
   "wifi": {"iface": "", "ssh": "", "hog_weight": 64, "default_weight": 256, "protect_weight": 512},

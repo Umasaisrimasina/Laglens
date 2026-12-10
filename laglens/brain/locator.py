@@ -38,6 +38,7 @@ class RuleLocator:
         self.baselines = Baselines()
         self.last: Optional[Verdict] = None
         self._prev_dur: dict[str, int] = {}
+        self._delta: dict[str, int] = {}
 
     # --- helpers -----------------------------------------------------------
     def _line_kbit(self, wan_name: str, direction: str, rates: dict) -> float:
@@ -49,13 +50,17 @@ class RuleLocator:
                 return float((w.down_kbit if direction == "down" else w.up_kbit) * w.shape_frac)
         return 0.0
 
-    def _culprit(self, stations: dict[str, Station]) -> str:
-        """Station with the largest airtime share that is slow or retrying a lot."""
-        delta = {}
+    def _track_airtime(self, stations: dict[str, Station]) -> None:
+        """Airtime used per station since the previous sample (0 on first sight)."""
+        self._delta = {}
         for mac, st in stations.items():
             cur = st.tx_duration_us or 0
-            delta[mac] = max(0, cur - self._prev_dur.get(mac, 0)) if mac in self._prev_dur else cur
+            self._delta[mac] = max(0, cur - self._prev_dur[mac]) if mac in self._prev_dur else 0
             self._prev_dur[mac] = cur
+
+    def _culprit(self, stations: dict[str, Station]) -> str:
+        """Station with the largest airtime share that is slow or retrying a lot."""
+        delta = self._delta
         total = sum(delta.values()) or 1
         best, best_share = "", -1.0
         for mac, st in stations.items():
@@ -78,6 +83,7 @@ class RuleLocator:
         for name, d in sample.devices.items():
             self.baselines.update("dev:" + name, sample.ts, d.rtt_ms)
 
+        self._track_airtime(sample.stations)
         missing = [f"wan:{n}" for n, w in sample.wans.items() if w.rtt_ms is None]
         if sample.wans and len(missing) == len(sample.wans) and not any(
                 d.rtt_ms is not None for d in sample.devices.values()):

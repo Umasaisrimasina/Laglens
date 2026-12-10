@@ -132,8 +132,9 @@ class Classifier:
 
     def classify(self, flows: list[Flow]) -> list[Flow]:
         keys = {f.key for f in flows}
-        self._seen = {k: n for k, n in self._seen.items() if k in keys}
-        self._flow_fix = {k: c for k, c in self._flow_fix.items() if k in keys}
+        if keys:  # an empty list may be a failed read: keep state instead of wiping corrections
+            self._seen = {k: n for k, n in self._seen.items() if k in keys}
+            self._flow_fix = {k: c for k, c in self._flow_fix.items() if k in keys}
         for f in flows:
             n = self._seen[f.key] = self._seen.get(f.key, 0) + 1
             fix = self._flow_fix.get(f.key) or self._host_fix.get(f.lan_ip)

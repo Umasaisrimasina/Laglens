@@ -8,7 +8,7 @@
   "lan_cidr6": "",
   "wans": [
     {"name": "phone-sim", "iface": "usb0", "ifb": "ifb-usb0", "down_kbit": 40000, "up_kbit": 10000,
-     "shape_frac": 0.9, "min_frac": 0.2, "probe_target": "1.1.1.1", "gateway": "", "masquerade": true}
+     "shape_frac": 0.9, "min_frac": 0.1, "probe_target": "1.1.1.1", "gateway": "", "masquerade": true}
   ],
   "devices": [
     {"name": "mac-call", "ip": "192.168.29.120", "mac": "00:00:5e:00:53:01"},

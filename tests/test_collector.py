@@ -69,6 +69,16 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(voice.busy_frac, 1.0)
         c.close()
 
+    def test_ping_failure_logs_error_event(self):
+        f = FakeShell()
+        c, t = make(f, None)
+        f.out["ping"] = ""
+        t[0] += 10
+        c.sample()
+        errs = [e for e in c.dlog.tail() if e["type"] == "error" and e["source"].startswith(("ping:", "dev:"))]
+        self.assertTrue(errs)
+        c.close()
+
     def test_loss_window(self):
         f = FakeShell()
         c, t = make(f, None)
