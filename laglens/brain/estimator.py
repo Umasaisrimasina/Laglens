@@ -1,0 +1,90 @@
+"""ESTIMATE: adaptive shaped rate for one WAN direction (docs/02 5.5). Pure, stdlib only."""
+from __future__ import annotations
+
+HOLD, DECREASE, INCREASE = "HOLD", "DECREASE", "INCREASE"
+
+
+class Cusum:
+    """One-sided CUSUM: S = max(0, S + x - k); a change is flagged when S > h."""
+
+    def __init__(self, k: float, h: float):
+        self.k = k
+        self.h = h
+        self.s = 0.0
+
+    def update(self, x: float) -> bool:
+        self.s = max(0.0, self.s + x - self.k)
+        return self.s > self.h
+
+    def reset(self) -> None:
+        self.s = 0.0
+
+
+class RateController:
+    """Shaped-rate controller for one direction of one WAN.
+
+    line_kbit is the nominal line rate. The rate starts at line * shape_frac and is
+    always clamped to [min_frac, 1.0] * line.
+    """
+
+    def __init__(self, line_kbit: float, shape_frac: float = 0.9, min_frac: float = 0.2,
+                 delay_thr_ms: float = 15, load_thr: float = 0.75,
+                 dec: float = 0.9, inc: float = 1.03):
+        self.line = float(line_kbit)
+        self.base_rate = self.line * shape_frac
+        self.min_rate = self.line * min_frac
+        self.delay_thr = delay_thr_ms
+        self.load_thr = load_thr
+        self.dec = dec
+        self.inc = inc
+        self.rate = self.base_rate
+        self.state = HOLD
+        self.baseline_rtt: float | None = None
+        self.cusum = Cusum(k=delay_thr_ms / 2, h=4 * delay_thr_ms)
+        self._lost_prev = False
+
+    def _clamp(self, rate: float) -> float:
+        return max(self.min_rate, min(self.line, rate))
+
+    def update(self, achieved_kbit: float, rtt_ms: float | None) -> int:
+        """Feed one measurement; return the new shaped rate in kbit/s."""
+        if rtt_ms is None:
+            # Probe lost: treat as high delay for one step, then hold.
+            if self._lost_prev:
+                self.state = HOLD
+            else:
+                self.rate = self._clamp(self.rate * self.dec)
+                self.state = DECREASE
+            self._lost_prev = True
+            return int(self.rate)
+        self._lost_prev = False
+
+        b = self.baseline_rtt
+        if b is None:
+            b = self.baseline_rtt = rtt_ms
+        elif rtt_ms < b:
+            b = self.baseline_rtt = 0.5 * b + 0.5 * rtt_ms
+        else:
+            b = self.baseline_rtt = b + 0.002 * (rtt_ms - b)
+        delta = rtt_ms - b
+        load = achieved_kbit / self.rate if self.rate > 0 else 0.0
+
+        if self.cusum.update(delta):
+            # Sustained jump: the line itself changed. Snap to what is actually achieved.
+            self.cusum.reset()
+            snap = max(self.min_rate, achieved_kbit * 0.9)
+            if snap < self.rate:
+                self.rate = self._clamp(snap)
+                self.state = DECREASE
+                return int(self.rate)
+
+        if delta > self.delay_thr:
+            self.rate = self._clamp(self.rate * self.dec)
+            self.state = DECREASE
+        elif load > self.load_thr:
+            self.rate = self._clamp(self.rate * self.inc)
+            self.state = INCREASE
+        else:
+            self.rate = self._clamp(self.rate + 0.1 * (self.base_rate - self.rate))
+            self.state = HOLD
+        return int(self.rate)

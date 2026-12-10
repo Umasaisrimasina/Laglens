@@ -2,7 +2,7 @@
 
 Wave A (parallel): 1, 2, 4, 6. Wave B: 3, 5.
 
-- [ ] 1. [hard] `brain/estimator.py` + tests (synthetic step trace, flat trace, lost probe). _Req 1, 2_
+- [x] 1. [hard] `brain/estimator.py` + tests (synthetic step trace, flat trace, lost probe). _Req 1, 2_
 - [ ] 2. `brain/classifier.py`: `features()` + RuleClassifier + tests (fixture conntrack flow → voice; bulk; video; abstain path). _Req 3_
 - [ ] 3. MLClassifier wrapper + correction + tests (missing model → rules; correction sticky). Use a tiny fake model object, not real LightGBM. _Req 4, 5_
 - [ ] 4. `brain/locator.py` RuleLocator + table-driven tests, one synthetic Sample per verdict kind. _Req 6_
