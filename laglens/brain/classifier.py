@@ -45,3 +45,103 @@ class RuleClassifier:
         if max(f.kbps_up, f.kbps_down) > 5000 and f.busy_frac >= 0.9 and f.duration_s > 15:
             return "bulk", 0.7
         return "best_effort", 0.5
+
+
+CLASSES = ["voice", "game", "video", "bulk", "best_effort"]
+MIN_SAMPLES = 3
+
+
+class MLClassifier:
+    """Wraps a trained model. Falls back to RuleClassifier when no model is available.
+
+    The model needs `predict_proba([vector]) -> [[p, ...]]` (or `predict` returning the same
+    shape, as a LightGBM Booster does) and optionally `classes` (default CLASSES order).
+    Vectors follow FEATURE_NAMES. Pass `model=` to inject one (tests); otherwise the file at
+    model_path is loaded with lightgbm if both exist. `note` says why rules are used.
+    """
+
+    def __init__(self, model_path: str = "", abstain_below: float = 0.6, model=None):
+        self.abstain_below = abstain_below
+        self.rules = RuleClassifier(abstain_below)
+        self.model = model
+        self.note = ""
+        if self.model is None:
+            self.model, self.note = self._load(model_path)
+
+    @staticmethod
+    def _load(path: str):
+        import os
+        if not path or not os.path.exists(path):
+            return None, f"model not found ({path or 'no path'}): using rules"
+        try:
+            import lightgbm  # only in ml/ environments
+            return lightgbm.Booster(model_file=path), ""
+        except Exception as e:  # missing package or unreadable file
+            return None, f"cannot load model ({e.__class__.__name__}): using rules"
+
+    @property
+    def using_rules(self) -> bool:
+        return self.model is None
+
+    def predict(self, flow: Flow) -> tuple[str, float, bool]:
+        if self.model is None:
+            return self.rules.predict(flow)
+        vec = [features(flow)[n] for n in FEATURE_NAMES]
+        try:
+            fn = getattr(self.model, "predict_proba", None) or self.model.predict
+            probs = list(fn([vec])[0])
+            classes = list(getattr(self.model, "classes", None) or CLASSES)
+            best = max(range(len(probs)), key=probs.__getitem__)
+        except Exception as e:
+            self.note = f"model failed ({e.__class__.__name__}): using rules"
+            return self.rules.predict(flow)
+        conf = float(probs[best])
+        return classes[best], conf, conf < self.abstain_below
+
+
+class Classifier:
+    """Facade: UNKNOWN until 3 samples, sticky user corrections, ML or rules."""
+
+    def __init__(self, cfg, model=None):
+        c = cfg.classifier
+        if c.mode == "ml":
+            self.impl = MLClassifier(c.model_path, c.abstain_below, model)
+        else:
+            self.impl = RuleClassifier(c.abstain_below)
+        self._seen: dict[str, int] = {}
+        self._flow_fix: dict[str, str] = {}
+        self._host_fix: dict[str, str] = {}
+
+    @property
+    def note(self) -> str:
+        return getattr(self.impl, "note", "")
+
+    def correct(self, flow_or_ip, cls: str) -> None:
+        """Pin a class on a flow (Flow or key) until it ends, or on a host IP until cleared."""
+        if cls not in CLASSES:
+            raise ValueError(f"invalid class: {cls!r}")
+        if isinstance(flow_or_ip, Flow):
+            self._flow_fix[flow_or_ip.key] = cls
+        elif "|" in str(flow_or_ip):
+            self._flow_fix[str(flow_or_ip)] = cls
+        else:
+            self._host_fix[str(flow_or_ip)] = cls
+
+    def clear_host(self, ip: str) -> None:
+        self._host_fix.pop(ip, None)
+
+    def classify(self, flows: list[Flow]) -> list[Flow]:
+        keys = {f.key for f in flows}
+        self._seen = {k: n for k, n in self._seen.items() if k in keys}
+        self._flow_fix = {k: c for k, c in self._flow_fix.items() if k in keys}
+        for f in flows:
+            n = self._seen[f.key] = self._seen.get(f.key, 0) + 1
+            fix = self._flow_fix.get(f.key) or self._host_fix.get(f.lan_ip)
+            if fix:
+                f.cls, f.confidence, f.abstained, f.corrected = fix, 1.0, False, True
+            elif n < MIN_SAMPLES:
+                f.cls, f.confidence, f.abstained, f.corrected = "UNKNOWN", 0.0, True, False
+            else:
+                f.cls, f.confidence, f.abstained = self.impl.predict(f)
+                f.corrected = False
+        return flows

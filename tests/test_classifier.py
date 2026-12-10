@@ -46,3 +46,68 @@ class RuleClassifierTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeModel:
+    classes = ["voice", "game", "video", "bulk", "best_effort"]
+
+    def __init__(self, probs):
+        self.probs = probs
+
+    def predict_proba(self, rows):
+        return [self.probs for _ in rows]
+
+
+class MLFacadeTest(unittest.TestCase):
+    def setUp(self):
+        from laglens.core import config
+        self.cfg = config.load("configs/lab.json")
+        self.cfg.classifier.mode = "ml"
+
+    @staticmethod
+    def _flow(port=19305):
+        return Flow(key=f"udp|10.0.1.2|1|1.2.3.4|{port}", proto="udp", family=4, lan_ip="10.0.1.2",
+                    lan_port=1, remote_ip="1.2.3.4", remote_port=port)
+
+    def test_missing_model_falls_back_to_rules(self):
+        from laglens.brain.classifier import Classifier
+        c = Classifier(self.cfg)
+        self.assertIn("using rules", c.note)
+        f = self._flow()
+        for _ in range(3):
+            c.classify([f])
+        self.assertEqual(f.cls, "voice")
+
+    def test_unknown_until_three_samples_then_model_and_abstain(self):
+        from laglens.brain.classifier import Classifier
+        c = Classifier(self.cfg, model=FakeModel([0.1, 0.1, 0.1, 0.6, 0.1]))
+        f = self._flow()
+        c.classify([f]); c.classify([f])
+        self.assertEqual((f.cls, f.abstained), ("UNKNOWN", True))
+        c.classify([f])
+        self.assertEqual((f.cls, f.abstained), ("bulk", False))
+        c2 = Classifier(self.cfg, model=FakeModel([0.3, 0.2, 0.2, 0.2, 0.1]))
+        g = self._flow()
+        for _ in range(3):
+            c2.classify([g])
+        self.assertTrue(g.abstained)
+
+    def test_correction_is_sticky_until_flow_ends(self):
+        from laglens.brain.classifier import Classifier
+        c = Classifier(self.cfg, model=FakeModel([0.9, 0.025, 0.025, 0.025, 0.025]))
+        f = self._flow()
+        c.classify([f])
+        c.correct(f, "bulk")
+        for _ in range(4):
+            c.classify([f])
+            self.assertEqual((f.cls, f.corrected), ("bulk", True))
+        c.classify([])                       # flow ended
+        g = self._flow()
+        for _ in range(3):
+            c.classify([g])
+        self.assertEqual((g.cls, g.corrected), ("voice", False))
+        c.correct("10.0.1.2", "video")       # host correction
+        c.classify([g])
+        self.assertEqual((g.cls, g.corrected), ("video", True))
+        with self.assertRaises(ValueError):
+            c.correct(g, "nope")
