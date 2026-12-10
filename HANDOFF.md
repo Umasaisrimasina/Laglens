@@ -11,6 +11,10 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 04-act-safety/1 · Auto
+Done: `laglens/act/probe.py` `probe(cfg, shell) -> Capabilities` (modinfo sch_cake/ifb/act_ctinfo, nft/conntrack --version, `iw phy` local or via ssh for AIRTIME_FAIRNESS/AQL). FULL = cake+nft+wifi iface+airtime, PARTIAL = no airtime, ADDON = no wifi iface, else DIAGNOSE. `level_override` (int 0..3 = FULL..DIAGNOSE, or level name) wins and is noted in caps.notes.
+Results: tests/test_probe.py 8 tests; scripts/test.sh green.
+
 ## 2026-12-11 · 04-act-safety/4 · Auto
 Done: `laglens/act/verify.py` (`Verifier.start/tick/pending`): keep if after <= before*(1-improve_frac) or <= ok_ms, else rollback; bulk guard (median bulk kbps of cls=bulk flows < bulk_guard_frac*before, skipped for BOOST); no samples at deadline extends once, then rollback. `tick(sample, metric_fn, bulk_fn=bulk_kbps)`, metric_fn(sample)->ms or None; `start(..., now=None)` defaults to action.created_ts.
 Results: tests/test_verify.py 9 tests; scripts/test.sh green.

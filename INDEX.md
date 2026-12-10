@@ -83,7 +83,7 @@
 | `laglens/parsers/{tc,ping,iw,conntrack,iperf3,irtt}.py` · `tests/test_parser_{tc,ping,iw,conntrack,iperf3_irtt}.py` · `tests/_fx.py` | 02 | done |
 | `laglens/sense/collector.py` · `tests/test_collector.py` · `tests/test_collector_linux.py` (Linux lab only, skipped elsewhere) | 02 | done |
 | `laglens/brain/{estimator,classifier,locator,report}.py` · `tests/test_{estimator,classifier,locator,report}.py` | 03 | done |
-| `laglens/act/{probe,enforcer,policy,verify}.py` | 04 | planned |
+| `laglens/act/{probe,enforcer,policy,verify}.py` · `tests/test_{probe,verify}.py` | 04 | probe, verify done; rest planned |
 | `laglens/daemon.py` · `laglens/__main__.py` | 04 | planned |
 | `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` | 04 | planned |
 | `laglens/ui/{server.py,index.html,style.css,app.js}` | 05 | planned |
