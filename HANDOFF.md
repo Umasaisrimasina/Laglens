@@ -13,6 +13,13 @@ Next: …
 
 ---
 
+## Fri 11 Dec 2026 · P0/P1 wrap-up · Auto
+- **Done:** `.venv` created (Python 3.15.2), 45 tests green; `docs/08` §1 lists the extra optional args of `net/commands.py`; secrets scan clean (only token-handling hits, placeholder MACs/IPs); local commit `61d6487` and tag `p1-done`.
+- **Blocked:** `git push` failed (`Could not resolve host: github.com`); retry from a networked shell, then `git push --tags`. Brew install of python@3.12 failed (no write permission on /opt/homebrew).
+- **Open (user):** UTM VM + checks, PC VM gate G1-G7, lab baseline, `fixtures/real_*`, ask lender for the Wi-Fi device (D3). P2 not started.
+
+---
+
 ## Fri 11 Dec 2026 00:40 IST · 01-foundation/8 · strongest model ([hard], D15)
 - **Done:** `laglens/net/commands.py` (pure builders returning `(cmds, undo)`: `cake_setup`, `cake_rate`, `nft_table` (+ `fallback=True`), `nft_add/nft_del`, `path_setup`, `airtime`, `safe_mode`, `reset`; constants `NFT_APPLY`, `NFT_DELETE_TABLE`) and `tests/test_commands.py` (13 golden tests vs `docs/02` §6). Suite 45 tests green: **P1 exit check holds**.
 - **Note:** `wan` args are config `Wan` objects (IFB defaults to `ifb-<iface>`); the CAKE rate is `int(line x shape_frac)`. Elements and set names are validated. Only the generated recipe strings are tested; real syntax is checked in spec 04 task 6 on Linux.

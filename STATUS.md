@@ -28,12 +28,14 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | 08-deliverables | 0 / 6 |
 
 ## Environment checks (P0)
+- [x] Python venv: `.venv` (Python 3.15.2, system python; 3.12 not installed, brew not writable), 45 tests pass
+- [ ] Git push to `origin/main` (local commit and tag `p1-done` done; push blocked by no network from the agent sandbox)
 - [ ] Kiro opens `laglens-build/`, steering loaded
 - [ ] UTM VM: `MODULES_OK` + `CAKE_OK` (`docs/01` §3)
 - [ ] PC: Ubuntu **VM** installed (no repartitioning), `MODULES_OK` + `CAKE_OK`, versions in HANDOFF
 - [ ] PC VM network gate G1–G7 passed (`docs/01` §1) or blocker reported to Uma
 - [ ] PC: lab baseline 5 × none + 5 × cake → `results/lab-baseline/`
-- [ ] Real fixtures captured (`fixtures/real_*`)
+- [ ] Real fixtures captured (`fixtures/real_*`). P2 exit R2.1 = synthetic fixtures only until fixtures/real_* exist
 
 ## Decisions (`DECISIONS.md`)
 - [x] All decisions D1–D17 answered (10 Dec 2026); conditional ones below
