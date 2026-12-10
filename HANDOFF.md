@@ -11,6 +11,10 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 04-act-safety/2 · Auto
+Done: `laglens/act/enforcer.py` `Enforcer(cfg, shell, log, caps=None)`: setup (CAKE per WAN, ctinfo ingress with retry without DSCP restore, nft script via temp file, fallback rules + PATH off on rejection, PATH setup with 2 WANs), set_rate (bounded by min_frac floor and line), mark_flows (v4+v6, 60 s), apply/undo for all 6 kinds (fills `action.undo["cmds"]`), failed apply runs undo then re-raises, safe_mode, reset (builders only). Params contract is in the module docstring for policy.
+Results: tests/test_enforcer.py 24 tests (dry-run, FailShell for failures); scripts/test.sh green. Not run on Linux (task 6 manual).
+
 ## 2026-12-11 · 04-act-safety/1 · Auto
 Done: `laglens/act/probe.py` `probe(cfg, shell) -> Capabilities` (modinfo sch_cake/ifb/act_ctinfo, nft/conntrack --version, `iw phy` local or via ssh for AIRTIME_FAIRNESS/AQL). FULL = cake+nft+wifi iface+airtime, PARTIAL = no airtime, ADDON = no wifi iface, else DIAGNOSE. `level_override` (int 0..3 = FULL..DIAGNOSE, or level name) wins and is noted in caps.notes.
 Results: tests/test_probe.py 8 tests; scripts/test.sh green.
