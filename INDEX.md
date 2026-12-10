@@ -85,7 +85,7 @@
 | `laglens/brain/{estimator,classifier,locator,report}.py` · `tests/test_{estimator,classifier,locator,report}.py` | 03 | done |
 | `laglens/act/{probe,enforcer,policy,verify}.py` · `tests/test_{probe,enforcer,policy,verify}.py` | 04 | probe, enforcer, policy, verify done; rest planned |
 | `laglens/daemon.py` · `laglens/__main__.py` | 04 | planned |
-| `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` | 04 | planned |
+| `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` · `tests/test_deploy.py` | 04 | done (not yet run on Linux, tasks 6/8) |
 | `laglens/ui/{server.py,index.html,style.css,app.js}` | 05 | planned |
 | `scenarios/{runner.py,S1..S5.json,F.json}` | 06 | planned |
 | `lab/{run_matrix.sh,demo.sh}` (+ testbed extensions) | 06 | planned |

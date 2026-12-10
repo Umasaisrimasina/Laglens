@@ -21,7 +21,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | 01-foundation | 8 / 8 |
 | 02-sense | 7 / 7 |
 | 03-brain | 6 / 6 |
-| 04-act-safety | 4 / 9 |
+| 04-act-safety | 5 / 9 |
 | 05-ui-api | 0 / 5 |
 | 06-experiments | 0 / 10 |
 | 07-ml | 0 / 5 |

@@ -1,0 +1,30 @@
+# LagLens gateway daemon (docs/09 section 5). Install:
+#   sudo install -m 644 deploy/laglens.service /etc/systemd/system/laglens.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now laglens
+# Expects the repo at /opt/laglens and a real config at
+# /opt/laglens/configs/home_pc.local.json (git-ignored).
+[Unit]
+Description=LagLens gateway daemon (sense, decide, act with rollback)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/laglens
+Environment=PYTHONPATH=/opt/laglens
+ExecStart=/usr/bin/python3 -m laglens --config /opt/laglens/configs/home_pc.local.json
+# Always leave the network in safe mode when the daemon stops or crashes.
+ExecStopPost=/usr/bin/python3 -m laglens --config /opt/laglens/configs/home_pc.local.json --safe-mode
+Restart=on-failure
+RestartSec=3
+# tc, nft and ip need CAP_NET_ADMIN; ping needs CAP_NET_RAW.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/laglens/results
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

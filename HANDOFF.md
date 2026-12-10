@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 04-act-safety/7 · Auto
+Done: `deploy/pc_gateway_setup.sh [up|down]` (LAN IP, forwarding, NAT in own `ip laglens_nat`, dnsmasq, dashboard port dropped off the LAN iface in own `inet laglens_ui`), `deploy/reset.sh [--all]` (removes `inet laglens`, fwmark rule/table 200, per-WAN cake+ingress+IFB, airtime weights; reads ifaces from config via jq or `WANS`), hardened `deploy/laglens.service` (docs/09 5), `deploy/vm_gate.sh` (G1-G7 PASS/FAIL, nonzero on fail).
+Not run on Linux: user runs them in the VM. G5 needs a client traceroute first; G6 needs a client iperf3 during the 20 s window.
+Results: bash -n and shellcheck clean (info only); tests/test_deploy.py; scripts/test.sh green.
+
 ## 2026-12-11 · 04-act-safety/3 · Auto
 Done: `laglens/act/policy.py` `Policy(cfg, caps, clock=time.monotonic)`: `intervene(verdict, sample, rates)` (rates `{(wan,dir): kbit}`) returns 0 or 1 Action per verdict per table in docs/02 5.11 (RATE_CUT x0.85 floored at min_frac, PATH picks top bulk host, AIRTIME/PATH FULL only, DIAGNOSE none); `marks(sample)`, `boost(ip, minutes)` (raises PolicyError over limits), `cancel(id)`, `expire(now)` returns actions for the caller to undo, `record_result(VerifyResult)` frees the WAN and drives the 60 s back-off after 3 rollbacks in 5 min.
 Not done: daemon must call enforcer.apply/undo and verifier.start for returned actions.
