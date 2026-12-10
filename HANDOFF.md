@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 04-act-safety/3 · Auto
+Done: `laglens/act/policy.py` `Policy(cfg, caps, clock=time.monotonic)`: `intervene(verdict, sample, rates)` (rates `{(wan,dir): kbit}`) returns 0 or 1 Action per verdict per table in docs/02 5.11 (RATE_CUT x0.85 floored at min_frac, PATH picks top bulk host, AIRTIME/PATH FULL only, DIAGNOSE none); `marks(sample)`, `boost(ip, minutes)` (raises PolicyError over limits), `cancel(id)`, `expire(now)` returns actions for the caller to undo, `record_result(VerifyResult)` frees the WAN and drives the 60 s back-off after 3 rollbacks in 5 min.
+Not done: daemon must call enforcer.apply/undo and verifier.start for returned actions.
+Results: tests/test_policy.py 20 tests; scripts/test.sh green (160, 5 skip).
+
 ## 2026-12-11 · 04-act-safety/2 · Auto
 Done: `laglens/act/enforcer.py` `Enforcer(cfg, shell, log, caps=None)`: setup (CAKE per WAN, ctinfo ingress with retry without DSCP restore, nft script via temp file, fallback rules + PATH off on rejection, PATH setup with 2 WANs), set_rate (bounded by min_frac floor and line), mark_flows (v4+v6, 60 s), apply/undo for all 6 kinds (fills `action.undo["cmds"]`), failed apply runs undo then re-raises, safe_mode, reset (builders only). Params contract is in the module docstring for policy.
 Results: tests/test_enforcer.py 24 tests (dry-run, FailShell for failures); scripts/test.sh green. Not run on Linux (task 6 manual).
