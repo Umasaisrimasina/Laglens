@@ -80,21 +80,22 @@ class StabilityTest(unittest.TestCase):
     def test_old_format_action_only_cuts_are_derived(self):
         tl = stability.effective_rates(
             [rate(1, 90, 80), cut(2, "a1", 50), rate(3, 50, 55)], "down")
-        self.assertEqual(tl, [(1, 90, 80, "estimator"), (2, 80, 50, "policy"), (3, 50, 55, "estimator")])
+        self.assertEqual(tl, [(1, 90, 80, "estimator", "wan1"), (2, 80, 50, "policy", "wan1"),
+                                (3, 50, 55, "estimator", "wan1")])
 
     def test_new_format_rate_events_not_double_counted(self):
         evs = [rate(1, 90, 80), prate(2, 80, 50, "a1"), cut(2, "a1", 50),
                ev(3, "verify", action_id="a1", outcome="keep")]
         tl = stability.effective_rates(evs, "down")
-        self.assertEqual(tl, [(1, 90, 80, "estimator"), (2, 80, 50, "policy")])
+        self.assertEqual(tl, [(1, 90, 80, "estimator", "wan1"), (2, 80, 50, "policy", "wan1")])
 
     def test_rollback_restores_old_rate_derived_and_logged(self):
         old = [rate(1, 90, 80), cut(2, "a1", 50), ev(5, "verify", action_id="a1", outcome="rollback")]
-        self.assertEqual(stability.effective_rates(old, "down")[-1], (5, 50, 80, "rollback"))
+        self.assertEqual(stability.effective_rates(old, "down")[-1], (5, 50, 80, "rollback", "wan1"))
         new = [rate(1, 90, 80), prate(2, 80, 50, "a1"), cut(2, "a1", 50),
                prate(5, 50, 80, "a1", "rollback"), ev(5, "verify", action_id="a1", outcome="rollback")]
         tl = stability.effective_rates(new, "down")
-        self.assertEqual(tl[-1], (5, 50, 80, "rollback"))
+        self.assertEqual(tl[-1], (5, 50, 80, "rollback", "wan1"))
         self.assertEqual(len(tl), 3)
         self.assertEqual(stability._rate_at(tl, 4), 50)
         self.assertEqual(stability._rate_at(tl, 6), 80)
@@ -142,6 +143,106 @@ class StabilityTest(unittest.TestCase):
         r = stability.stability(BASE, 20000, end_ts=100)
         self.assertNotIn("time_to_regain_s", r)
         self.assertEqual(r["label"], "EMULATED, SMOKE ONLY")
+
+    def test_window_is_single_and_totals_are_whole_run(self):
+        evs = BASE + [rate(20, 17000, 22000), rate(30, 22000, 15000),
+                      rate(60, 15000, 30000), rate(70, 30000, 16000)]
+        r = stability.stability(evs, 20000, end_ts=100, step_back_ts=40, back_isp_kbit=100000)
+        self.assertEqual(r["window_end_ts"], 40)
+        self.assertEqual((r["window_s"], r["window_s_total"]), (30.0, 90.0))
+        self.assertEqual((r["rate_events"], r["rate_events_total"]), (2, 4))
+        self.assertEqual((r["max_rate_kbit"], r["max_rate_kbit_total"]), (22000, 30000))
+        self.assertEqual((r["upward_events"], r["upward_events_total"]), (1, 2))
+        self.assertEqual(r["seconds_above_margin"], 0.0)   # 30000 after the window is not counted
+        self.assertEqual(r["rate_sources"]["estimator"], 2)
+        self.assertEqual(r["rate_sources_total"]["estimator"], 4)
+        self.assertEqual(r["final_rate_kbit"], 16000)       # end of run
+        self.assertEqual(r["rate_at_window_end_kbit"], 15000)
+
+    def test_window_end_is_end_without_step_back(self):
+        r = stability.stability(BASE, 20000, end_ts=100)
+        self.assertEqual((r["window_end_ts"], r["window_s"], r["window_s_total"]), (100, 90.0, 90.0))
+
+    def test_policy_cuts_after_estimator_cut(self):
+        def pc(ts, aid, wan="wan1", d="down"):
+            return ev(ts, "rate", wan=wan, dir=d, old_kbit=10000, new_kbit=8000,
+                      source="policy", action_id=aid)
+
+        def est(ts, wan="wan1", d="down"):
+            return ev(ts, "rate", wan=wan, dir=d, old_kbit=12000, new_kbit=10000)
+        evs = BASE + [est(20), pc(22.0, "p1"),            # 2.0 s, same wan/dir: counts
+                      est(30), pc(32.5, "p2"),            # 2.5 s gap: no
+                      est(40, wan="wan2"), pc(41, "p3"),  # other wan: no
+                      est(50, d="up"), pc(51, "p4"),      # other dir: no
+                      pc(60, "p5")]                        # no estimator cut: no
+        r = stability.stability(evs, 20000, end_ts=100)
+        self.assertEqual(r["policy_cuts_after_estimator_cut"], 1)
+        self.assertEqual(r["policy_cuts_after_estimator_cut_total"], 1)
+        r = stability.stability(evs, 20000, end_ts=100, step_back_ts=25, back_isp_kbit=100000)
+        self.assertEqual(r["policy_cuts_after_estimator_cut"], 1)
+        r = stability.stability(evs, 20000, end_ts=100, step_back_ts=21, back_isp_kbit=100000)
+        self.assertEqual(r["policy_cuts_after_estimator_cut"], 0)
+        self.assertEqual(r["policy_cuts_after_estimator_cut_total"], 1)
+
+    def test_boundaries_and_epoch_float_gap(self):
+        evs = BASE + [rate(20, 17000, 22000), rate(40, 22000, 15000)]
+        r = stability.stability(evs, 20000, end_ts=100, step_back_ts=40, back_isp_kbit=100000)
+        self.assertEqual(r["rate_events"], 2)               # event at window_end_ts included
+        evs = BASE + [rate(10, 17000, 30000), rate(20, 30000, 15000)]
+        r = stability.stability(evs, 20000, end_ts=100)
+        self.assertEqual(r["rate_events"], 1)               # event at keep_ts excluded
+        b = 1797021800.1
+        evs = [ev(b - 20, "action", id="a1", kind="rate_cut",
+                  params={"wan": "wan1", "dir": "down", "kbit": 17000}),
+               ev(b - 10, "verify", action_id="a1", outcome="keep"),
+               rate(b, 12000, 10000), prate(b + 2.0, 10000, 8000, "p1")]
+        r = stability.stability(evs, 20000, end_ts=b + 50)
+        self.assertEqual(r["policy_cuts_after_estimator_cut"], 1)
+
+    def test_step_back_zero_and_before_keep_are_clamped(self):
+        r = stability.stability(BASE + [rate(20, 17000, 22000)], 20000, end_ts=100, step_back_ts=0)
+        self.assertEqual(r["window_end_ts"], 10)
+        self.assertEqual(r["rate_events"], 0)
+        self.assertEqual(r["rate_at_window_end_kbit"], 17000)
+
+    def test_old_logs_without_wan_do_not_crash_and_match(self):
+        old = [dict(ts=20, type="rate", dir="down", old_kbit=12000, new_kbit=10000),
+               dict(ts=21, type="rate", dir="down", old_kbit=10000, new_kbit=8000,
+                    source="policy", action_id="p1")]
+        r = stability.stability(BASE + old, 20000, end_ts=100)
+        self.assertEqual(r["policy_cuts_after_estimator_cut"], 1)
+
+    def test_policy_suppressed_counts_window_and_direction(self):
+        sup = lambda ts, d: ev(ts, "suppressed", kind="rate_cut", wan="wan1", dir=d, reason="settle")
+        evs = BASE + [sup(20, "down"), sup(21, "up"), sup(60, "down")]
+        r = stability.stability(evs, 20000, end_ts=100, step_back_ts=40, back_isp_kbit=100000)
+        self.assertEqual(r["policy_suppressed"], 1)
+
+    def test_regain_target_uses_cap(self):
+        evs = BASE + [rate(50, 17000, 72000)]
+        r = stability.stability(evs, 20000, end_ts=100, step_back_ts=40, back_isp_kbit=100000,
+                                regain_frac=0.8, cap_kbit=90000)
+        self.assertEqual((r["regain_target_kbit"], r["cap_kbit"]), (72000, 90000))
+        self.assertEqual(r["time_to_regain_s"], 10.0)
+        self.assertEqual(r["final_rate_vs_cap"], 0.8)
+        self.assertEqual(r["final_rate_vs_back_isp"], 0.72)
+
+    def test_no_cap_keeps_old_target(self):
+        r = stability.stability(BASE, 20000, end_ts=100, step_back_ts=40, back_isp_kbit=100000)
+        self.assertEqual(r["regain_target_kbit"], 80000)
+        self.assertNotIn("cap_kbit", r)
+        self.assertNotIn("final_rate_vs_cap", r)
+
+    def test_cli_cap_flag(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "decisions.jsonl"
+            p.write_text("\n".join(json.dumps(e) for e in BASE) + "\n")
+            r = subprocess.run([sys.executable, str(ROOT / "lab" / "stability.py"), str(p),
+                                "--isp-kbit", "20000", "--end-ts", "100", "--step-back-ts", "40",
+                                "--back-isp-kbit", "100000", "--cap-kbit", "90000"],
+                               capture_output=True, text=True, timeout=20)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(json.loads(r.stdout)["regain_target_kbit"], 72000)
 
     def test_cli_step_back_flags(self):
         with tempfile.TemporaryDirectory() as t:

@@ -16,6 +16,10 @@
 #   OUT=results      a new run dir <OUT>/<stamp>-fault-laglens is created, never reused
 # Writes timeline.txt (epoch and seconds relative to the step), decisions.jsonl,
 # stability.json, summary.json. Upward rate events after load end are reported separately.
+# stability.json: rate stats share one window (keep_ts, window_end_ts] (ends at the step-back if
+# any); *_total fields hold whole-run values; final_rate_kbit is the end-of-run rate. With
+# STEP_BACK_AT the regain target is relative to min(DOWN, cap) where cap = DOWN x shape_frac
+# (configs/lab.json wans[0].shape_frac, the value the daemon enforces), passed as --cap-kbit.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -114,7 +118,16 @@ with open(out, "w") as fh:
         fh.write(f"{name} {t:.3f} {t - step:+.1f} {r2}\n")
 PY
   local sb_args=()
-  [[ -z ${t_back:-} ]] || sb_args=(--step-back-ts "$t_back" --back-isp-kbit "$(rate_kbit "$DOWN")")
+  if [[ -n ${t_back:-} ]]; then
+    local sf cap_kbit   # always the shape_frac the daemon enforces (configs/lab.json, wans[0])
+    sf=$(python3 -I -c '
+import json, sys
+print(json.load(open(sys.argv[1]))["wans"][0]["shape_frac"])' "$here/../configs/lab.json" 2>/dev/null) \
+      || { FAULT_FAIL="cannot read shape_frac from configs/lab.json"; return 1; }
+    cap_kbit=$(python3 -I -c 'import sys; print(round(float(sys.argv[1]) * float(sys.argv[2])))' \
+      "$(rate_kbit "$DOWN")" "$sf") || { FAULT_FAIL="bad shape_frac: $sf"; return 1; }
+    sb_args=(--step-back-ts "$t_back" --back-isp-kbit "$(rate_kbit "$DOWN")" --cap-kbit "$cap_kbit")
+  fi
   python3 -I "$here/stability.py" "$dir/decisions.jsonl" --isp-kbit "$isp_kbit" --dir down \
     --end-ts "$t_end" --load-end-ts "$t_end" ${sb_args[@]+"${sb_args[@]}"} --out "$dir/stability.json" \
     || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }stability.py failed"

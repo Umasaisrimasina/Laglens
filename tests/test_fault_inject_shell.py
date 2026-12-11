@@ -1,6 +1,7 @@
 """Shell-level tests for lab/fault_inject.sh with stubbed tools (no root, no Linux)."""
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,6 +37,10 @@ class FaultInjectShellTest(unittest.TestCase):
         (self.bin / "ip").write_text(STUB.replace(
             "exit 0", 'if [[ "$*" == *--no-dashboard* ]]; then exec /bin/sleep 120; fi\n'
             'if [[ "$*" == *iperf3* && -n ${STUB_IPERF_FAIL:-} ]]; then exit 1; fi\nexit 0'))
+        # records the stability.py argv, then runs the real python
+        (self.bin / "python3").write_text(
+            '#!/usr/bin/env bash\n[[ "$*" == *stability.py* ]] && echo "stability $*" >> "$STUB_LOG"\n'
+            'exec "$REAL_PY" "$@"\n')
         for f in self.bin.iterdir():
             f.chmod(0o755)
         self.log = t / "stub.log"
@@ -46,7 +51,7 @@ class FaultInjectShellTest(unittest.TestCase):
         env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
                "STUB_CLOCK": str(Path(self.tmp.name) / "clock"), "HOME": self.tmp.name,
                "OUT": str(self.out), "IDLE_S": "1", "LOAD_S": "40", "STEP_AT": "5",
-               "ALLOW_NO_NETEM": "1"}  # stubbed tc has no netem
+               "ALLOW_NO_NETEM": "1", "REAL_PY": sys.executable}  # stubbed tc has no netem
         if up:
             env["STUB_UP"] = "1"
         env.update(env_extra)
@@ -70,6 +75,14 @@ class FaultInjectShellTest(unittest.TestCase):
         for name in ("load_start", "isp_step", "isp_step_back", "load_end"):
             self.assertIn(name, tl)
         self.assertTrue((d / "stability.json").exists())
+        line = next(l for l in self.log.read_text().splitlines() if l.startswith("stability "))
+        self.assertIn("--cap-kbit 90000", line)    # DOWN 100mbit x shape_frac 0.9
+        self.assertIn("--back-isp-kbit 100000", line)
+        # SHAPE_FRAC in the environment must not change the cap
+        self.log.write_text("")
+        r = self.call(STEP_BACK_AT="20", SHAPE_FRAC="0.5")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("--cap-kbit 90000", self.log.read_text())
         calls = self.log.read_text()
         tbf = [l for l in calls.splitlines() if "tbf rate" in l and "dev i0" in l]
         self.assertEqual([l.split("rate ")[1].split()[0] for l in tbf],
