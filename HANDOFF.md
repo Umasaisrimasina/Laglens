@@ -16,6 +16,12 @@ Done: `stop` and `tick` (every 10 loops) events; `guard_skipped` event; estimato
 Not done (manual VM): review #1 (fault-injected smoke showing verdict/action/verify on a kernel) and #2 (static-CAKE arm in the same session); also check that re-adding an existing nft element refreshes its 60 s timeout (unverified).
 Notes: `--seconds`/`--once` exits do not call safe mode, run `--reset` after manual runs (docs/02 5.13). Token: daemon passes `token=None` meaning "server generates" (spec 05 task 1); `LAGLENS_TOKEN` is an accepted override.
 
+## 2026-12-11 · 07-ml/1,2,4(code) · Auto
+Done: `ml/generators/*.sh` (5 classes, `fixed|random` port arg), `ml/record_flows.py` (uses `features()`, columns match docs/02 s8, tested), `ml/train_classifier.py` (session split, LightGBM, abstain threshold) and `ml/evaluate.py` (rules vs ML report). Tests in `tests/test_ml_*.py`.
+Not done: 07/3 recording is manual in the VM (>= 6 sessions per class, half of voice/game on random ports). The LightGBM end-to-end test skips on the Mac (numpy/lightgbm/sklearn absent), so train/evaluate with LightGBM is unrun; no `results/ml/report.md` exists (none from synthetic data).
+How to run: `sudo ip netns exec ll-rtr python3 -m ml.record_flows --config configs/lab.json --label voice --session voice-01 --minutes 3` with `ml/generators/voice.sh 180 random` in parallel; then `python3 -m ml.train_classifier` and `python3 -m ml.evaluate`.
+Next: user records in the VM (pip install lightgbm scikit-learn numpy), then train + evaluate produce the real report.
+
 ## 2026-12-11 · P3 VM ownership verification · Auto
 Done: user verified in the UTM VM on commit ab694c7: ownership fix cab55f2 works, the results dir and `summary.json` are owned by `ubuntu` and readable without sudo, testbed shut down cleanly.
 Latest S1 smoke (EMULATED netns, **SMOKE ONLY, NOT A RESULT**): idle p95 11.2 ms (500 samples); load p50 10.1, p95 10.4, p99 14.4 ms (1401 samples); jitter 0.56 ms; download goodput 93.2 Mbps.

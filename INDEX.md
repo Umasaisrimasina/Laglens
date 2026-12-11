@@ -92,7 +92,7 @@
 | `analysis/{summarize_matrix,make_charts,anonymise}.py` | 06 | planned |
 | `scenarios/data_budget.py` (2 GB per SIM per day monitor) | 06 | planned |
 | `clients/` (role scripts sh/ps1, ESP32 sketch) | 06 | planned |
-| `ml/{generators/,record_flows.py,train_classifier.py,evaluate.py,models/}` | 07 | planned |
+| `ml/{generators/,record_flows.py,train_classifier.py,evaluate.py,models/}` | 07 | code done (tasks 1, 2, 4 code); recording (task 3) and real report pending |
 | `SETUP.md` · `LICENSES.md` · `docs/architecture.{png,svg}` · `deck/content.md` (slide text + numbers; Uma designs the slides by hand, D9) | 08 | planned |
 | `tests/test_<module>.py` | all | planned |
 | `results/` | runs | empty |
