@@ -44,6 +44,7 @@ class State:
         self.sample = None
         self.rates = {}
         self.actions = []
+        self.pending = []               # action ids still being verified
         self.ts = 0.0
 
 
@@ -277,6 +278,7 @@ class Daemon:
         st.sample, st.ts = sample, sample.ts
         st.rates = self._rates_flat()
         st.actions = list(self.live.values())
+        st.pending = list(self.verifier.pending())
         self.loops += 1
         if self.loops % TICK_EVERY == 0:
             self.log.write("tick", loops=self.loops, level=self.caps.level.value,

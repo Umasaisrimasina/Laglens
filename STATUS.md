@@ -22,7 +22,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | 02-sense | 7 / 7 |
 | 03-brain | 6 / 6 |
 | 04-act-safety | 8 / 9 |
-| 05-ui-api | 0 / 5 |
+| 05-ui-api | 5 / 5 |
 | 06-experiments | 0 / 10 |
 | 07-ml | 2 / 5 (code for task 4 written, awaits task 3 recording; task 3 manual in the VM) |
 | 08-deliverables | 0 / 6 |

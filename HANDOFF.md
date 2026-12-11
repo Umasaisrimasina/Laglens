@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 05-ui-api/1-5 · Auto
+Done: `laglens/ui/{server,replay}.py`, `index.html`, `style.css`, `app.js` (no CDN; CSP `default-src 'self'`, so no inline styles). Token: `token=None` makes the server generate it (`dashboard.token`, 0600, in the log's directory, path printed once); `LAGLENS_TOKEN` is an explicit override passed by `__main__`; an empty token on a non-loopback bind raises. `main` no longer refuses a LAN host without the env var (the server generates the token); test_daemon updated.
+Differences: `action_id` in the boost reply is null unless the daemon shows it within 2 s (the daemon assigns ids); 429 for the rate limit, 421 for a Host mismatch, 403 for POSTs in replay. `State` gained `pending`.
+How to run: `python -m laglens --replay fixtures/sample_decisions.jsonl [--port 8080 --seconds N]`; tests `tests/test_ui_*.py`. Not checked in a browser (none here): open the dashboard once to eyeball the layout.
+
 ## 2026-12-11 · p3-close-p4-build/FEAT-002 (P3 review fixes) · Auto
 Done: `stop` and `tick` (every 10 loops) events; `guard_skipped` event; estimator frozen during a pending RATE_CUT; expired actions leave the verifier; one `nft -f` per loop for marks; `testbed.sh run laglens` writes `daemon.log` and `decisions.jsonl` into the run dir; one level-int mapping (config).
 Not done (manual VM): review #1 (fault-injected smoke showing verdict/action/verify on a kernel) and #2 (static-CAKE arm in the same session); also check that re-adding an existing nft element refreshes its 60 s timeout (unverified).
