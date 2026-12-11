@@ -169,9 +169,21 @@ class MarkTests(unittest.TestCase):
                           self.flow("10.0.1.3", 4, None),
                           self.flow("10.0.1.4", 4, "video", abstained=True)])
         self.assertEqual(n, 2)
-        self.assertEqual(sh.history, [
-            j(C.nft_add("voice4", "10.0.1.2 . udp . 51820", 60)[0][0]),
-            j(C.nft_add("game6", "2001:db8::2 . tcp . 3074", 60)[0][0])])
+        self.assertEqual(norm(sh.history), ["nft -f <NFT>"])
+        self.assertEqual(e.last_marks_script.splitlines(), [
+            " ".join(C.nft_add("voice4", "10.0.1.2 . udp . 51820", 60)[0][0][1:]),
+            " ".join(C.nft_add("game6", "2001:db8::2 . tcp . 3074", 60)[0][0][1:])])
+
+    def test_no_flows_no_process(self):
+        e, sh, _ = mk()
+        self.assertEqual(e.mark_flows([self.flow("10.0.1.3", 4, None)]), 0)
+        self.assertEqual(sh.history, [])
+
+    def test_good_flows_survive_a_bad_one(self):
+        e, sh, log = mk()
+        n = e.mark_flows([self.flow("10.0.1.2", 4), self.flow("bad; x", 4)])
+        self.assertEqual((n, len(sh.history)), (1, 1))
+        self.assertEqual(log.tail()[-1]["type"], "error")
 
     def test_bad_flow_logged_not_run(self):
         e, sh, log = mk()

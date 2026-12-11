@@ -19,12 +19,14 @@
 #   ./testbed.sh run cake           # scenario with CAKE on the router (needs sch_cake + ifb)
 #   ./testbed.sh step 20mbit        # change the ISP line rate on the fly (100 -> 20 Mbps test)
 #   ./testbed.sh down               # remove everything
+# laglens mode also writes daemon.log and decisions.jsonl (this run's events) into the run dir.
 # Env: DOWN=100mbit UP=20mbit BASE_DELAY=10ms LOAD_S=30 IDLE_S=10 OUT=results
 set -euo pipefail
 
 DOWN=${DOWN:-100mbit}; UP=${UP:-20mbit}; BASE_DELAY=${BASE_DELAY:-10ms}
 LOAD_S=${LOAD_S:-30}; IDLE_S=${IDLE_S:-10}; OUT=${OUT:-results}
 NS=(cli rtr isp srv)
+DLOG0=0
 here=$(cd "$(dirname "$0")" && pwd)
 
 rate_kbit() {  # "100mbit" -> 100000
@@ -89,8 +91,10 @@ router_mode() {
   [[ $mode == none ]] && return
   if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
     local secs=$(( IDLE_S + LOAD_S + 15 ))
+    DLOG0=$(wc -l < "$here/../results/live/decisions.jsonl" 2>/dev/null || echo 0)  # append-only log
     ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
-        --config configs/lab.json --no-dashboard --seconds "$secs" >/dev/null 2>&1 ) &
+        --config configs/lab.json --no-dashboard --seconds "$secs" \
+        >> "$2/daemon.log" 2>&1 ) &
     sleep 5  # let setup finish before measuring
     return
   fi
@@ -125,7 +129,7 @@ run() {
   local mode=$1 dir out_new=0; dir="$OUT/$(date +%Y%m%d-%H%M%S)-$mode"
   [[ -d $OUT ]] || out_new=1
   mkdir -p "$dir"
-  router_mode "$mode"
+  router_mode "$mode" "$dir"
   { echo "mode=$mode DOWN=$DOWN UP=$UP BASE_DELAY=$BASE_DELAY kernel=$(uname -r)"
     tc -n ll-rtr -s qdisc show; tc -n ll-isp qdisc show; } > "$dir/manifest.txt"
   echo "[$mode] idle probe ${IDLE_S}s"; probe "$IDLE_S" > "$dir/idle_rtt.txt"
@@ -136,12 +140,15 @@ run() {
   wait "$ipf" || true
   tc -n ll-rtr -s qdisc show > "$dir/qdisc_after.txt"
   python3 -I "$here/summarize.py" "$dir"
-  give_back "$dir" "$out_new" "$OUT"
   if [[ $mode == laglens ]]; then  # leave the namespace clean for the next run
     wait || true
     ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
-        --config configs/lab.json --reset >/dev/null 2>&1 ) || true
+        --config configs/lab.json --reset >> "$dir/daemon.log" 2>&1 ) || true
+    tail -n +"$(( ${DLOG0:-0} + 1 ))" "$here/../results/live/decisions.jsonl" \
+      > "$dir/decisions.jsonl" 2>/dev/null \
+      || echo "note: no decision log found to copy" >&2
   fi
+  give_back "$dir" "$out_new" "$OUT"
 }
 
 case ${1:-} in

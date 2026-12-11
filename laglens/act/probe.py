@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 from laglens.core.contracts import Capabilities, Level
+from laglens.core.config import _LEVEL_ORDER as _ORDER  # one int mapping (0 = FULL)
 from laglens.core.shell import _SSH_RE
-
-# Integer level_override maps by severity order (0 = most capable).
-_ORDER = [Level.FULL, Level.PARTIAL, Level.ADDON, Level.DIAGNOSE]
 
 
 def _override(value) -> Level | None:

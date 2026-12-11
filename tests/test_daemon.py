@@ -155,6 +155,69 @@ class DaemonTest(unittest.TestCase):
         self.assertIn("expire", t)
         self.assertLess(t.index("intent"), t.index("action"))
 
+    def test_stop_event_on_every_exit_path(self):
+        self.run_daemon(Fake(scripted_fault()), loops=3)
+        stop = [e for e in self.log.tail(500) if e["type"] == "stop"]
+        self.assertEqual((len(stop), stop[0]["reason"], stop[0]["loops"]), (1, "loops", 3))
+
+    def test_stop_event_after_signal_and_errors(self):
+        fake = Fake(scripted_fault(), hook=lambda i: signal.raise_signal(signal.SIGTERM) if i == 2 else None)
+        self.run_daemon(fake)
+        stop = [e for e in self.log.tail(500) if e["type"] == "stop"][-1]
+        self.assertIn("SIGTERM", stop["reason"])
+        boom = RuntimeError("boom")
+        self.run_daemon(Fake([sample(0, 10.0), boom, boom, boom]))
+        stop = [e for e in self.log.tail(500) if e["type"] == "stop"][-1]
+        self.assertEqual((stop["reason"], stop["code"]), ("errors", 1))
+
+    def test_tick_every_ten_loops(self):
+        self.run_daemon(Fake([sample(t, 10.0) for t in range(25)]), loops=25)
+        ticks = [e for e in self.log.tail(500) if e["type"] == "tick"]
+        self.assertEqual([t["loops"] for t in ticks], [10, 20])
+        self.assertIn("wan1", ticks[0]["rates"])
+        self.assertEqual(ticks[0]["level"], "ADDON")
+
+    def test_estimator_frozen_while_rate_cut_pending(self):
+        from laglens.core.contracts import Action, ActionKind
+        d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
+        d.start()
+        a = Action("c1", ActionKind.RATE_CUT, {"wan": "wan1", "dir": "up", "kbit": 10000}, {},
+                   created_ts=0.0)
+        d.live["c1"] = a
+        d.verifier.start(a, 50.0, 0.0, now=0.0)
+        self.assertEqual(d._cut_pending(), {("wan1", "up")})
+        calls = []
+        d.enforcer.set_rate = lambda *x: calls.append(x)
+        d.now = 1.0
+        d._estimate(sample(1, 200.0, UP_BPS))
+        self.assertNotIn(("wan1", "up"), [(c[0], c[1]) for c in calls])
+        d.verifier.cancel("c1")
+        self.assertEqual(d._cut_pending(), set())
+
+    def test_guard_skipped_logged_without_flow_list(self):
+        d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
+        d.start()
+        from laglens.core.contracts import Action, ActionKind
+        a = Action("h1", ActionKind.HOST_BULK, {"ip": "10.0.1.2"}, {}, ttl_s=300, created_ts=0.0)
+        s = sample(1, 10.0)
+        s.flows = []
+        self.assertTrue(d._apply(a, 50.0, s))
+        self.assertIn("guard_skipped", self.types())
+
+    def test_expired_action_does_not_verify_or_back_off(self):
+        c = cfg()
+        c.safety.action_ttl_s = 3                    # shorter than verify.after_s (10)
+        daemon.run(c, collector=Fake(scripted_fault()), shell=self.shell, log=self.log,
+                   loops=22, sleep=lambda s: None)
+        t = self.types()
+        self.assertIn("expire", t)
+        ex = next(i for i, x in enumerate(t) if x == "expire")
+        first_action = t.index("action")
+        self.assertLess(first_action, ex)
+        ids = {e["id"] for e in self.log.tail(500) if e["type"] == "expire"}
+        verified = {e["action_id"] for e in self.log.tail(500) if e["type"] == "verify"}
+        self.assertFalse(ids & verified)
+
     def test_diagnose_changes_nothing(self):
         c = cfg()
         c.level_override = Level.DIAGNOSE

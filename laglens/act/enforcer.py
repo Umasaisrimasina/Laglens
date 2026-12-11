@@ -48,6 +48,7 @@ class Enforcer:
         self.is_setup = False
         self.rates = {}                # (wan name, "up"|"down") -> applied kbit
         self.active = {}               # action id -> Action
+        self.last_marks_script = ""
         self.last_script = ""          # last nft script applied (for tests/debug)
 
     # ---- helpers -------------------------------------------------------
@@ -175,18 +176,36 @@ class Enforcer:
         return C.nft_add(f"{cls}{family}", f"{ip} . {proto} . {port}", MARK_TTL_S)
 
     def mark_flows(self, flows):
-        """Refresh classifier marks (60 s timeout). Returns the number marked."""
-        n = 0
+        """Refresh classifier marks (60 s timeout) with one `nft -f` per call.
+
+        Every element is validated first (a bad flow is logged and skipped); the valid
+        ones go into one temp script. Returns the number of flows marked."""
+        lines = []
         for f in flows:
             if f.cls not in MARK_CLASSES or f.abstained:
                 continue
             try:
                 cmds, _ = self._mark_cmds(f.cls, f.lan_ip, f.proto, f.lan_port, f.family)
-                self._run(cmds)
-                n += 1
-            except (ValueError, EnforcerError, ShellError) as e:
+                lines.append(" ".join(cmds[0][1:]))
+            except (ValueError, EnforcerError) as e:
                 self.log.write("error", where="enforcer.mark_flows", message=f"{f.key}: {e}")
-        return n
+        self.last_marks_script = "\n".join(lines) + "\n" if lines else ""
+        if not lines:
+            return 0
+        fd, path = tempfile.mkstemp(prefix="laglens-", suffix=".nft")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(self.last_marks_script)
+            self.shell.run(C.NFT_APPLY[:2] + [path], check=True)
+        except ShellError as e:
+            self.log.write("error", where="enforcer.mark_flows", message=f"batch of {len(lines)}: {e}")
+            return 0
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        return len(lines)
 
     # ---- apply / undo --------------------------------------------------
     def _build(self, a):

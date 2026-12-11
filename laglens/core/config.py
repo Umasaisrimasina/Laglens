@@ -124,7 +124,7 @@ _LISTS = {"wans": Wan, "devices": Device}
 _NUM = (int, float)
 
 
-_LEVEL_ORDER = [Level.FULL, Level.PARTIAL, Level.ADDON, Level.DIAGNOSE]
+_LEVEL_ORDER = [Level.FULL, Level.PARTIAL, Level.ADDON, Level.DIAGNOSE]  # single int mapping (0 = FULL)
 
 
 def _level_override(value: Any, path: str) -> Optional[Level]:

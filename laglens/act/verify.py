@@ -4,6 +4,11 @@ keep     if after <= before * (1 - improve_frac) or after <= ok_ms
 rollback otherwise, or if bulk throughput fell below bulk_guard_frac of before
          (no starvation; skipped for user boosts), or if no samples arrive
          (the wait is extended once, then roll back).
+
+Fail-open choice (review v1 #6): when the bulk guard cannot run (empty flow list at
+action time, or no bulk samples in the window) the action is judged on latency alone
+and the skip is reported through `drain_skipped()` so the daemon logs `guard_skipped`.
+We do not roll back conservatively, because conntrack hiccups would then undo good cuts.
 """
 from __future__ import annotations
 
@@ -39,6 +44,7 @@ class Verifier:
     def __init__(self, cfg):
         self.cfg = cfg.verify if hasattr(cfg, "verify") else cfg
         self._pending: dict[str, _Pending] = {}
+        self._skipped: list[tuple[str, str]] = []
 
     def start(self, action: Action, before_ms: float, bulk_before: float = 0.0,
               now: Optional[float] = None) -> None:
@@ -50,6 +56,14 @@ class Verifier:
         if action_id is None:
             return list(self._pending)
         return action_id in self._pending
+
+    def cancel(self, action_id: str) -> None:
+        """Forget a pending action (it was expired or cancelled and already undone)."""
+        self._pending.pop(action_id, None)
+
+    def drain_skipped(self) -> list[tuple[str, str]]:
+        out, self._skipped = self._skipped, []
+        return out
 
     def tick(self, sample: Sample, metric_fn: MetricFn,
              bulk_fn: BulkFn = bulk_kbps) -> list[VerifyResult]:
@@ -78,6 +92,8 @@ class Verifier:
             return VerifyResult(p.action.id, "rollback", p.before_ms, float("nan"),
                                 guard="no samples after extended wait")
         after = pct(p.metric, 50)
+        if p.action.kind != ActionKind.BOOST and p.bulk_before > 0 and not p.bulk:
+            self._skipped.append((p.action.id, "bulk guard skipped: no bulk samples in the window"))
         if (p.action.kind != ActionKind.BOOST and p.bulk_before > 0 and p.bulk
                 and pct(p.bulk, 50) < c.bulk_guard_frac * p.bulk_before):
             return VerifyResult(p.action.id, "rollback", p.before_ms, after,

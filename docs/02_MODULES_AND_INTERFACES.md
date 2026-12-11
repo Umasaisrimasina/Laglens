@@ -229,6 +229,9 @@ One event per line: `{"ts": <unix float>, "type": "<type>", ...}`. The dashboard
 | `verify` | `action_id, outcome, before_ms, after_ms, guard, report` (← the Lag Report sentence) |
 | `intent` | `kind("boost"/"correct"/"cancel"), ip or flow, cls, minutes` |
 | `safe_mode` | `reason` |
+| `tick` | every 10 loops: `loops, level, rates{wan:{down,up}}, pending[action ids], live` (proof the loop runs) |
+| `stop` | last event of every run: `reason("loops"/"seconds"/"signal SIGINT"/"errors"/"start failed"/"exception"), loops, code` |
+| `guard_skipped` | `action_id, reason` (the bulk-starvation guard could not run: empty flow list; the action is then judged on latency only) |
 | `error` | `where, message` |
 
 Example: `fixtures/sample_decisions.jsonl`.
@@ -395,6 +398,9 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
 - **Failure:**
   - any exception inside the loop → log `error`; after 3 within 30 s → `safe_mode()`;
   - SIGINT/SIGTERM → `safe_mode()` (or `reset()` with `--reset-on-exit`);
+  - `--seconds`, `--once` and loop-count exits do **not** call `safe_mode()`: rules, a kept RATE_CUT and timed nft entries stay in the kernel. Use `--reset` (or `--reset-on-exit`) after a manual run; the systemd unit's `ExecStopPost --safe-mode` and `lab/testbed.sh` already do;
+  - the estimator is frozen for a (wan, dir) while a RATE_CUT on it is being verified; an action that expires while verifying is dropped from the verifier (no late verdict, no back-off count);
+  - every run ends with a `stop` event; a `tick` event is written every 10 loops;
   - systemd `Restart=on-failure` + `ExecStopPost=python3 -m laglens --safe-mode`.
 - **CLI:**
   ```
@@ -460,6 +466,7 @@ table inet laglens {
 ```
 **Fallback** if nft rejects the `ct mark … and … or …` form: mark DSCP in the class rules, then add one last rule `iifname "$LAN" ct mark set ip dscp or 0x80` (v4) and the v6 twin, and disable PATH.
 
+- **Marks per loop:** `mark_flows` writes one `add element ... timeout 60s` line per classified flow into a temp file and runs a single `nft -f <file>` (v4 and v6 together). **Unverified on a kernel (manual VM check):** that re-adding an existing element refreshes its 60 s timeout; if it does not, marks expire 60 s after first sight.
 - **Element add/remove:**
   ```
   nft add element inet laglens voice4 { 10.0.1.2 . udp . 51820 timeout 60s }

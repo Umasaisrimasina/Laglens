@@ -84,3 +84,23 @@ class VerifyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_cancel_forgets_pending(self):
+        v = self.v()
+        v.cancel("a1")
+        self.assertEqual(v.pending(), [])
+        self.assertEqual(run(v, [(11, 10.0)]), [])
+
+    def test_guard_skipped_reported_when_no_bulk_samples(self):
+        v = self.v(bulk=500.0)
+        empty = Sample(11.0, {}, {}, {}, {}, [])
+        res = v.tick(empty, lambda s: 10.0)
+        self.assertEqual([r.outcome for r in res], ["keep"])
+        skipped = v.drain_skipped()
+        self.assertEqual([a for a, _ in skipped], ["a1"])
+        self.assertEqual(v.drain_skipped(), [])
+
+    def test_no_skip_report_when_guard_ran(self):
+        v = self.v(bulk=500.0)
+        run(v, [(11, 10.0)], bulks=[500.0])
+        self.assertEqual(v.drain_skipped(), [])

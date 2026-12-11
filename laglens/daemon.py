@@ -30,6 +30,7 @@ VERSION = "0.1"
 ERR_LIMIT = 3
 ERR_WINDOW_S = 30.0
 RATE_CHANGE_FRAC = 0.02
+TICK_EVERY = 10                # loops between `tick` events
 STATES = ("INIT", "PROBE", "SETUP", "RUN", "SAFE", "EXIT")
 
 
@@ -66,6 +67,7 @@ class Daemon:
         self.intents = intents if intents is not None else queue.Queue()
         self.state = state if state is not None else State()
         self.now = 0.0
+        self.loops = 0
         self.stop_reason = ""
         self._errors = deque()
         self._last_verdict_key = None
@@ -124,10 +126,20 @@ class Daemon:
             out.setdefault(wan, {})[d] = kbit
         return out
 
+    def _cut_pending(self):
+        """(wan, dir) pairs with a RATE_CUT still being verified."""
+        out = set()
+        for aid in self.verifier.pending():
+            a = self.live.get(aid)
+            if a is not None and a.kind == ActionKind.RATE_CUT:
+                out.add((a.params["wan"], a.params["dir"]))
+        return out
+
     def _estimate(self, sample):
+        frozen = self._cut_pending()       # the estimator must not move a rate under verification
         for (wan, d), rc in self.ctrl.items():
             ws = sample.wans.get(wan)
-            if ws is None:
+            if ws is None or (wan, d) in frozen:
                 continue
             cur = self.enforcer.rates.get((wan, d))
             if cur:
@@ -165,7 +177,11 @@ class Daemon:
                        ttl_s=a.ttl_s, reason=a.reason)
         self.live[a.id] = a
         if verify and _is_action_with_verify(a):
-            self.verifier.start(a, before_ms, bulk_kbps(sample) or 0.0, now=sample.ts)
+            bulk = bulk_kbps(sample)
+            if bulk is None:               # no flow list: the starvation guard cannot run
+                self.log.write("guard_skipped", action_id=a.id, kind=a.kind.value,
+                               reason="no flow list (conntrack empty or failing) at action time")
+            self.verifier.start(a, before_ms, bulk or 0.0, now=sample.ts)
         return True
 
     def _verdict(self, verdict, sample):
@@ -187,7 +203,10 @@ class Daemon:
                 self.reports[a.id] = verdict
 
     def _verify(self, sample):
-        for r in self.verifier.tick(sample, self._metric_fn()):
+        results = self.verifier.tick(sample, self._metric_fn())
+        for aid, why in self.verifier.drain_skipped():
+            self.log.write("guard_skipped", action_id=aid, reason=why)
+        for r in results:
             a = self.live.get(r.action_id)
             if r.outcome == "rollback" and a is not None:
                 u = _call(self.enforcer.undo, a)
@@ -208,6 +227,7 @@ class Daemon:
             if isinstance(u, Exception):
                 self.log.write("error", where="daemon.expire", message=f"{a.id}: {u}")
             self.live.pop(a.id, None)
+            self.verifier.cancel(a.id)     # no late verdict or back-off count for an undone action
             self.log.write("expire", id=a.id, kind=a.kind.value)
 
     def _intents(self, sample):
@@ -257,6 +277,11 @@ class Daemon:
         st.sample, st.ts = sample, sample.ts
         st.rates = self._rates_flat()
         st.actions = list(self.live.values())
+        self.loops += 1
+        if self.loops % TICK_EVERY == 0:
+            self.log.write("tick", loops=self.loops, level=self.caps.level.value,
+                           rates=self._rates_nested(), pending=self.verifier.pending(),
+                           live=len(self.live))
 
     def _error(self, where, exc):
         self.log.write("error", where=where, message=f"{type(exc).__name__}: {exc}")
@@ -287,6 +312,7 @@ def run(cfg, *, collector=None, shell=None, seconds=None, loops=None, log=None,
         for s in (signal.SIGINT, signal.SIGTERM):
             old[s] = signal.signal(s, on_signal)
     code = 0
+    reason = "exception"
     try:
         try:
             d.start()
@@ -294,12 +320,14 @@ def run(cfg, *, collector=None, shell=None, seconds=None, loops=None, log=None,
             log.write("error", where="daemon.start", message=f"{type(e).__name__}: {e}")
             d.enforcer.safe_mode() if hasattr(d, "enforcer") else None
             d._phase("EXIT")
+            reason = "start failed"
             return 1
         deadline = None if seconds is None else time.monotonic() + seconds
         n = 0
         while True:
             if got:
                 d.safe_mode(f"signal {got['sig']}")
+                reason = f"signal {got['sig']}"
                 break
             t0 = time.monotonic()
             try:
@@ -311,12 +339,16 @@ def run(cfg, *, collector=None, shell=None, seconds=None, loops=None, log=None,
                 if d._error("daemon.loop", e):
                     d.safe_mode(f"{ERR_LIMIT} errors in {ERR_WINDOW_S:.0f} s")
                     code = 1
+                    reason = "errors"
                     break
             n += 1
             if got:
                 continue
-            if (loops is not None and n >= loops) or (deadline is not None
-                                                      and time.monotonic() >= deadline):
+            if loops is not None and n >= loops:
+                reason = "loops"
+                break
+            if deadline is not None and time.monotonic() >= deadline:
+                reason = "seconds"
                 break
             sleep(max(0.0, cfg.interval_s - (time.monotonic() - t0)))
         if reset_on_exit:
@@ -324,6 +356,10 @@ def run(cfg, *, collector=None, shell=None, seconds=None, loops=None, log=None,
             log.write("enforce", op="reset")
     finally:
         d._phase("EXIT")
+        try:
+            log.write("stop", reason=reason, loops=d.loops, code=code)
+        except Exception:
+            pass
         for s, h in old.items():
             signal.signal(s, h)
         close = getattr(collector, "close", None)

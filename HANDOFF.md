@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · p3-close-p4-build/FEAT-002 (P3 review fixes) · Auto
+Done: `stop` and `tick` (every 10 loops) events; `guard_skipped` event; estimator frozen during a pending RATE_CUT; expired actions leave the verifier; one `nft -f` per loop for marks; `testbed.sh run laglens` writes `daemon.log` and `decisions.jsonl` into the run dir; one level-int mapping (config).
+Not done (manual VM): review #1 (fault-injected smoke showing verdict/action/verify on a kernel) and #2 (static-CAKE arm in the same session); also check that re-adding an existing nft element refreshes its 60 s timeout (unverified).
+Notes: `--seconds`/`--once` exits do not call safe mode, run `--reset` after manual runs (docs/02 5.13). Token: daemon passes `token=None` meaning "server generates" (spec 05 task 1); `LAGLENS_TOKEN` is an accepted override.
+
 ## 2026-12-11 · P3 VM ownership verification · Auto
 Done: user verified in the UTM VM on commit ab694c7: ownership fix cab55f2 works, the results dir and `summary.json` are owned by `ubuntu` and readable without sudo, testbed shut down cleanly.
 Latest S1 smoke (EMULATED netns, **SMOKE ONLY, NOT A RESULT**): idle p95 11.2 ms (500 samples); load p50 10.1, p95 10.4, p99 14.4 ms (1401 samples); jitter 0.56 ms; download goodput 93.2 Mbps.
