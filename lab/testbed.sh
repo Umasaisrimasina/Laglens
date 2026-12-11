@@ -17,6 +17,7 @@
 #   ./testbed.sh run none           # scenario with no QoS
 #   ./testbed.sh run laglens        # scenario with the LagLens daemon in ll-rtr (needs repo + nft)
 #   ./testbed.sh run cake           # scenario with CAKE on the router (needs sch_cake + ifb)
+#   ./testbed.sh clear              # remove router qdiscs and the IFB (failure cleanup)
 #   ./testbed.sh step 20mbit        # change the ISP line rate on the fly (100 -> 20 Mbps test)
 #   ./testbed.sh down               # remove everything
 # Optional extras (off by default; existing modes behave exactly as before):
@@ -111,7 +112,7 @@ router_mode() {
   fi
   # set -e aborts on the first failing command below; this trap then removes the partial
   # setup and keeps the original exit status. It is dropped once setup succeeded.
-  trap '_rc=$?; router_clear; exit "$_rc"' EXIT
+  trap '_rc=$?; router_clear; run_abort "$_rc"; exit "$_rc"' EXIT
   if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
     local secs=${LAGLENS_SECONDS:-${3:-$(( IDLE_S + LOAD_S + 15 ))}}
     DLOG0=$(wc -l < "$here/../results/live/decisions.jsonl" 2>/dev/null || echo 0)  # append-only log
@@ -229,12 +230,44 @@ give_back() {  # under sudo, hand the run output back to the invoking user
   return 0
 }
 
+RUN_DIR=""   # set while run() owns a result dir; run_abort uses it
+
+run_abort() {  # failure cleanup (EXIT trap): stop background work, undo router config, mark the run
+  local rc=${1:-1} d=$RUN_DIR
+  [[ -n $d ]] || return 0
+  RUN_DIR=""   # idempotent
+  trap - EXIT
+  local pids; pids=$(jobs -p 2>/dev/null) || pids=""
+  [[ -z $pids ]] || kill $pids 2>/dev/null || true   # load generators / probes of this run
+  disarm "$d" || true
+  router_clear
+  # evidence stays: only a status line is appended, nothing under $d is removed
+  echo "status=failed exit=$rc" >> "$d/manifest.txt" 2>/dev/null || true
+  echo "run failed (exit $rc); partial router config cleared, evidence kept in $d" >&2
+  return 0
+}
+
+new_run_dir() {  # print a fresh result dir; never reuses one (two runs in one second get -2, -3 ...)
+  local base="$OUT/$(date +%Y%m%d-%H%M%S)-$1" d n=1
+  mkdir -p "$OUT"
+  d=$base
+  until mkdir "$d" 2>/dev/null; do
+    n=$(( n + 1 ))
+    [[ $n -le 99 ]] || { echo "cannot create a unique run dir under $OUT" >&2; return 1; }
+    d="$base-$n"
+  done
+  echo "$d"
+}
+
 run() {
   need_tools
-  local mode=$1 dir out_new=0; dir="$OUT/$(date +%Y%m%d-%H%M%S)-$mode"
+  local mode=$1 dir out_new=0 fail=""
   [[ -d $OUT ]] || out_new=1
-  mkdir -p "$dir"
+  dir=$(new_run_dir "$mode") || exit 1
+  RUN_DIR=$dir
+  trap '_rc=$?; if [[ $_rc -ne 0 ]]; then run_abort "$_rc"; fi' EXIT
   router_mode "$mode" "$dir"
+  trap '_rc=$?; if [[ $_rc -ne 0 ]]; then run_abort "$_rc"; fi' EXIT   # router_mode clears its own trap
   { echo "mode=$mode DOWN=$DOWN UP=$UP BASE_DELAY=$BASE_DELAY kernel=$(uname -r)"
     tc -n ll-rtr -s qdisc show; tc -n ll-isp qdisc show; } > "$dir/manifest.txt"
   echo "[$mode] idle probe ${IDLE_S}s"; probe "$IDLE_S" > "$dir/idle_rtt.txt"
@@ -242,18 +275,36 @@ run() {
   ip netns exec ll-cli iperf3 -c 10.0.3.2 -R -P 4 -t "$LOAD_S" -J > "$dir/download.json" &
   local ipf=$!; sleep 1
   probe "$((LOAD_S - 2))" > "$dir/load_rtt.txt"
-  wait "$ipf" || true
+  local irc=0; wait "$ipf" || irc=$?
+  [[ $irc -eq 0 ]] || fail="iperf3 load exited $irc (see $dir/download.json)"
   tc -n ll-rtr -s qdisc show > "$dir/qdisc_after.txt"
+  if [[ $mode == laglens ]]; then  # the daemon must outlive the load and must not fail
+    local dpid; dpid=$(cat "$dir/daemon.pid" 2>/dev/null || true)
+    if ! daemon_alive "$dir"; then
+      fail="${fail:+$fail; }laglens daemon exited before the load ended (see $dir/daemon.log)"
+    fi
+    if [[ -n $dpid ]]; then
+      local drc=0; wait "$dpid" || drc=$?   # daemon ends by --seconds; its exit status counts
+      [[ $drc -eq 0 ]] || fail="${fail:+$fail; }laglens daemon exited $drc (see $dir/daemon.log)"
+    fi
+  fi
+  if [[ -n $fail ]]; then
+    echo "$fail" >&2
+    echo "failure=$fail" >> "$dir/manifest.txt"
+    return 1   # the EXIT trap (run_abort) disarms, clears the router and records status=failed
+  fi
   python3 -I "$here/summarize.py" "$dir"
   if [[ $mode == laglens ]]; then  # leave the namespace clean for the next run
     wait || true
-    disarm "$dir"   # daemon has exited by --seconds; drop its pid file so the pid is never reused
+    disarm "$dir"   # drop its pid file so the pid is never reused
     ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
         --config configs/lab.json --reset >> "$dir/daemon.log" 2>&1 ) || true
     tail -n +"$(( ${DLOG0:-0} + 1 ))" "$here/../results/live/decisions.jsonl" \
       > "$dir/decisions.jsonl" 2>/dev/null \
       || echo "note: no decision log found to copy" >&2
   fi
+  echo "status=ok" >> "$dir/manifest.txt"
+  RUN_DIR=""; trap - EXIT
   give_back "$dir" "$out_new" "$OUT"
 }
 
@@ -264,11 +315,12 @@ main() {
     step) isp_line "${2:?rate}" "$UP"; DOWN=$2; echo "ISP download rate now $2" ;;
     clients) up_clients ;;
     isp2) up_isp2 ;;
+    clear) router_clear ;;
     disarm) disarm "${2:?run dir}" ;;
     alive) daemon_alive "${2:?run dir}" ;;
     arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" "${4:-}" ;;
     down) for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
-    *) sed -n '2,32p' "$0"; exit 1 ;;
+    *) sed -n '2,33p' "$0"; exit 1 ;;
   esac
 }
 

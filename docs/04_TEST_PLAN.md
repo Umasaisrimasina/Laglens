@@ -49,6 +49,7 @@ For each scenario × arm × run k = 1…5:
 
 - Fixed seeds for any randomised start offsets. Runs are interleaved by arm (none, static, laglens, none, …) so slow drift hits all arms equally.
 - Total ≈ 3 scenarios × 4 arms × 5 runs × ~1 min ≈ **60–75 min**, scripted.
+- **Reliability:** a failed run is retried (`--retries N`, default 1, max 5; none for a skipped arm or a usage error). Every failed attempt is kept as `<run>.failed-HHMMSS`; result dirs are never overwritten. A non-zero iperf3 or a laglens daemon that exits early or non-zero marks the run `status=failed`, and the failure path clears router qdiscs/IFB and stops the daemon and loads (Linux behaviour UNVERIFIED on the VM).
 - `lab/demo.sh` = one short S1 + S2 with the dashboard open: **reset → condition → collect → report** (a brief deliverable).
 
 ## 5. ML data generators (EMULATED sessions, `label_source=generator`)

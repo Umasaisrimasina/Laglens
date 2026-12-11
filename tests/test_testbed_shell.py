@@ -107,5 +107,116 @@ class RouterModeShellTest(unittest.TestCase):
         self.assertIn("unknown mode", r.stderr)
 
 
+IP_STUB = """#!/usr/bin/env bash
+echo "ip $*" >> "$STUB_LOG"
+case "$*" in
+  *" iperf3 "*) exit "${STUB_IPERF_RC:-0}";;
+  *"--reset"*) exit 0;;
+  *" laglens"*)
+    [[ -n ${STUB_DAEMON_EARLY:-} ]] && exit "${STUB_DAEMON_RC:-0}"
+    /bin/sleep 3; exit "${STUB_DAEMON_RC:-0}";;
+esac
+exit 0
+"""
+
+
+class RunShellTest(unittest.TestCase):
+    """run(): background failures must fail the run, clean up, and never reuse a result dir."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        self.bin = t / "bin"
+        self.bin.mkdir()
+        for name in ("tc", "modprobe", "nft", "conntrack", "jq", "iperf3", "sleep", "python3"):
+            (self.bin / name).write_text(STUB)
+            (self.bin / name).chmod(0o755)
+        (self.bin / "ip").write_text(IP_STUB)
+        (self.bin / "ip").chmod(0o755)
+        (self.bin / "date").write_text(
+            '#!/usr/bin/env bash\n[[ "$1" == +%Y%m%d-%H%M%S ]] && { echo 20260101-000000; exit 0; }\n'
+            'exec /bin/date "$@"\n')
+        (self.bin / "date").chmod(0o755)
+        self.log = t / "stub.log"
+        self.log.write_text("")
+        self.out = t / "out"
+
+    def call(self, *modes, **env_extra):
+        env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+               "HOME": self.tmp.name, "OUT": str(self.out), "LOAD_S": "4", "IDLE_S": "1"}
+        env.update({k: str(v) for k, v in env_extra.items()})
+        script = f'source "{TESTBED}"; ' + "; ".join(f"run {m}" for m in modes)
+        try:
+            return subprocess.run(["bash", "-c", script], env=env, capture_output=True,
+                                  text=True, timeout=60)
+        except subprocess.TimeoutExpired as e:
+            self.fail(f"run hung for 60 s: {e.stderr}")
+
+    def dirs(self):
+        return sorted(p for p in self.out.iterdir())
+
+    def manifest(self, d):
+        return (d / "manifest.txt").read_text()
+
+    def lines(self):
+        return self.log.read_text().splitlines()
+
+    def test_success_records_status_ok(self):
+        r = self.call("none")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        (d,) = self.dirs()
+        self.assertIn("status=ok", self.manifest(d))
+
+    def test_iperf3_failure_fails_run_and_cleans_up(self):
+        r = self.call("cake", STUB_IPERF_RC=9)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("iperf3 load exited 9", r.stderr)
+        (d,) = self.dirs()
+        m = self.manifest(d)
+        self.assertIn("status=failed", m)
+        self.assertNotIn("status=ok", m)
+        self.assertTrue((d / "idle_rtt.txt").exists())     # evidence is kept
+        after = self.lines()[-6:]
+        self.assertTrue(any("link del ifb-wan" in ln for ln in after), after)
+        self.assertTrue(any("qdisc del dev r1 root" in ln for ln in after), after)
+
+    def test_laglens_daemon_ok(self):
+        r = self.call("laglens")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        (d,) = self.dirs()
+        self.assertIn("status=ok", self.manifest(d))
+        self.assertFalse((d / "daemon.pid").exists())
+
+    def test_laglens_daemon_early_exit_fails_run(self):
+        r = self.call("laglens", STUB_DAEMON_EARLY=1)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("daemon exited before the load ended", r.stderr)
+        (d,) = self.dirs()
+        self.assertIn("status=failed", self.manifest(d))
+        self.assertTrue(any("link del ifb-wan" in ln for ln in self.lines()[-6:]))
+
+    def test_laglens_daemon_nonzero_exit_fails_run(self):
+        r = self.call("laglens", STUB_DAEMON_RC=5)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("daemon exited 5", r.stderr)
+        (d,) = self.dirs()
+        self.assertIn("status=failed", self.manifest(d))
+
+    def test_same_second_runs_do_not_collide(self):
+        r = self.call("none", "none")      # the date stub returns one timestamp for both
+        self.assertEqual(r.returncode, 0, r.stderr)
+        names = [d.name for d in self.dirs()]
+        self.assertEqual(names, ["20260101-000000-none", "20260101-000000-none-2"])
+        for d in self.dirs():
+            self.assertEqual(self.manifest(d).count("status=ok"), 1)
+
+    def test_router_mode_failure_marks_run_failed(self):
+        r = self.call("cake", STUB_FAIL="filter add")
+        self.assertEqual(r.returncode, 7)
+        (d,) = self.dirs()
+        self.assertIn("status=failed", self.manifest(d))
+
+
 if __name__ == "__main__":
     unittest.main()

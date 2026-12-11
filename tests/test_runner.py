@@ -262,5 +262,67 @@ class TestLabExecutorS3F(unittest.TestCase):
         self.assertTrue(s5.get("star"))
 
 
+class TestRunReliability(unittest.TestCase):
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        self.root = Path(self._td.name)
+        self.runs, self.terminated = [], []
+
+    def executor(self, rc):
+        terminated = self.terminated
+
+        class P:
+            def wait(s, timeout=None): return rc
+            def terminate(s): terminated.append(1)
+
+        return runner.LabExecutor(repo=self.root, run=lambda a, **k: self.runs.append(a),
+                                  popen=lambda a, **k: P(), sleep=lambda s: None)
+
+    def ctx(self, name="S1"):
+        return runner.Context(name, "lab", "none", 1, self.root, 0, "EMULATED", {})
+
+    def test_failed_load_generator_fails_stop(self):
+        ex = self.executor(rc=1)
+        ctx = self.ctx()
+        ex.start_load(ctx, {"seconds": 5})
+        with self.assertRaises(runner.RunnerError) as cm:
+            ex.stop(ctx, {})
+        self.assertIn("exited 1", str(cm.exception))
+
+    def test_load_failure_marks_run_failed_and_cleans_router(self):
+        ex = self.executor(rc=1)
+        sc = {"name": "S1", "steps": [{"op": "start_load", "seconds": 5}, {"op": "stop"}]}
+        out = self.root / "run"
+        with self.assertRaises(runner.RunnerError):
+            runner.run(sc, "lab", "none", 1, out, executor=ex, date="20261212")
+        self.assertIn("status=failed", (out / "manifest.txt").read_text())
+        self.assertTrue(any(a[1:] == ["clear"] for a in self.runs), self.runs)
+
+    def test_success_does_not_clear_router(self):
+        ex = self.executor(rc=0)
+        sc = {"name": "S1", "steps": [{"op": "start_load", "seconds": 5}, {"op": "stop"}]}
+        runner.run(sc, "lab", "none", 1, self.root / "run", executor=ex, date="20261212")
+        self.assertFalse(any(a[1:] == ["clear"] for a in self.runs), self.runs)
+
+    def test_failure_terminates_leftover_loads(self):
+        ex = self.executor(rc=0)
+        ctx = self.ctx()
+        ex.start_load(ctx, {"seconds": 5})
+        ctx.failed = True
+        ex.cleanup(ctx)
+        self.assertEqual(self.terminated, [1])
+        self.assertTrue(any(a[1:] == ["clear"] for a in self.runs))
+
+    def test_existing_run_dir_is_never_reused(self):
+        out = self.root / "run"
+        out.mkdir()
+        (out / "download.json").write_text("evidence")     # a crashed run left files, no manifest
+        sc = {"name": "S1", "steps": [{"op": "stop"}]}
+        with self.assertRaises(runner.RunnerError):
+            runner.run(sc, "lab", "none", 1, out, executor=runner.Executor(), date="20261212")
+        self.assertEqual((out / "download.json").read_text(), "evidence")
+
+
 if __name__ == "__main__":
     unittest.main()

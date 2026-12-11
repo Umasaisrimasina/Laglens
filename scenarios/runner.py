@@ -128,6 +128,7 @@ class Context:
     def __init__(self, scenario, env, arm, run_k, outdir, seed, label, params):
         self.scenario, self.env, self.arm, self.run_k = scenario, env, arm, run_k
         self.outdir, self.seed, self.label, self.params = Path(outdir), seed, label, params
+        self.failed = False     # set by run() before cleanup() when the run failed
 
 
 class Executor:
@@ -329,11 +330,15 @@ class LabExecutor(Executor):
             self._loads.append((self.popen(argv, stdout=out, stderr=subprocess.DEVNULL), out))
 
     def stop(self, ctx, step):
+        bad = []
         for proc, fh in self._loads:
             try:
-                proc.wait(timeout=float(step.get("grace_s", 15)) if step else 15)
+                rc = proc.wait(timeout=float(step.get("grace_s", 15)) if step else 15)
+                if rc not in (0, None):
+                    bad.append(f"load {getattr(fh, 'name', '?')} exited {rc}")
             except Exception:
                 proc.terminate()
+                bad.append(f"load {getattr(fh, 'name', '?')} did not finish in time")
             fh.close()
         self._loads = []
         for srv in self._servers:
@@ -345,6 +350,8 @@ class LabExecutor(Executor):
         finish, self._finish = self._finish, []
         for f in finish:
             f()
+        if bad:     # a failed load generator invalidates the run; do not swallow it
+            raise RunnerError("background load failed: " + "; ".join(bad))
 
     def collect(self, ctx, step):
         (ctx.outdir / "qdisc_after.txt").write_text(
@@ -365,7 +372,28 @@ class LabExecutor(Executor):
                               "(see daemon.log); the arm is not valid") from e
 
     def cleanup(self, ctx):
+        for proc, fh in self._loads:        # loads/servers still running after a failure
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+            try:
+                fh.close()
+            except Exception:
+                pass
+        self._loads = []
+        for srv in self._servers:
+            try:
+                srv.terminate()
+            except Exception:
+                pass
+        self._servers = []
         self._disarm(ctx)
+        if ctx.failed:      # undo partial router config; result dirs are never touched
+            try:
+                self.run([self.testbed, "clear"])
+            except (OSError, subprocess.CalledProcessError):
+                pass
 
     def _disarm(self, ctx):
         """Stop the daemon so it cannot touch the next cell. Best effort."""
@@ -576,8 +604,9 @@ def run(scenario, env, arm, run_k, outdir, seed=0, executor=None, day_dir=None,
             raise RunnerError(str(e)) from e
 
     out = Path(outdir)
-    if (out / "manifest.txt").exists():
-        raise RunnerError(f"{out} already holds a run (manifest.txt); move it aside to re-run")
+    if (out / "manifest.txt").exists() or (out.is_dir() and any(out.iterdir())):
+        raise RunnerError(f"{out} already holds a run; move it aside to re-run "
+                          "(results are never overwritten)")
     out.mkdir(parents=True, exist_ok=True)
     ctx = Context(sc["name"], env, arm, run_k, out, seed, label,
                   dict(params or {}, steps=sc["steps"]))
@@ -661,6 +690,7 @@ def run(scenario, env, arm, run_k, outdir, seed=0, executor=None, day_dir=None,
         watcher_stop.set()
         if watcher is not None:
             watcher.join(timeout=3)
+        ctx.failed = status == "failed"
         try:
             executor.cleanup(ctx)
         except Exception:
