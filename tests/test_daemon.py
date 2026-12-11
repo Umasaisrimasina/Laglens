@@ -7,6 +7,7 @@ import unittest
 
 from laglens import daemon
 from laglens.__main__ import LEVELS, is_loopback, main
+from laglens.act.enforcer import EnforcerError
 from laglens.core.config import Config, Device, Wan, VerifyCfg
 from laglens.core.contracts import DeviceStats, Flow, Level, Sample, WanStats
 from laglens.core.decisionlog import DecisionLog
@@ -263,6 +264,132 @@ class DaemonTest(unittest.TestCase):
         idle = self._drive(d, 20000, 120, demand_kbit=1500, t0=345)   # traffic ends
         self.assertLessEqual(max(idle), max(after[-1], idle[0]))
         self.assertEqual(len(set(idle)), 1)                   # held, no drift to nominal 90%
+
+    def _line_daemon(self):
+        d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
+        d.start()
+        d.enforcer.set_rate = lambda w, dr, k: d.enforcer.rates.__setitem__((w, dr), k)
+        d.enforcer.rates[("wan1", "down")] = 90000
+        d.enforcer.rates[("wan1", "up")] = 18000
+        return d
+
+    def _line_verdict(self, d, kind, ts):
+        from laglens.core.contracts import Verdict
+        d.now = float(ts)
+        d._verdict(Verdict(kind, wan="wan1", confidence=0.9, metric_ms=50.0), sample(ts, 60.0))
+
+    def events(self, t):
+        return [e for e in self.log.tail(500) if e["type"] == t]
+
+    def test_estimator_cut_is_recorded_per_wan_dir(self):
+        d = self._line_daemon()
+        self._drive(d, 100000, 15, t0=0)
+        self.assertEqual(d._est_cut, {})
+        self._drive(d, 20000, 20, t0=15)
+        self.assertIn(("wan1", "down"), d._est_cut)
+        self.assertNotIn(("wan1", "up"), d._est_cut)
+        self.assertGreaterEqual(d._est_cut[("wan1", "down")], 15)
+
+    def test_policy_line_cut_suppressed_after_estimator_cut_then_allowed(self):
+        from laglens.core.contracts import VerdictKind
+        d = self._line_daemon()
+        d._est_cut[("wan1", "down")] = 10.0
+        self._line_verdict(d, VerdictKind.LINE_DOWN, 10.0)         # same pass
+        self._line_verdict(d, VerdictKind.LINE_DOWN, 12.0)         # still settling
+        self.assertEqual(self.events("action"), [])
+        sup = self.events("suppressed")
+        self.assertEqual([s["age_s"] for s in sup], [0.0, 2.0])
+        self.assertEqual(sup[0]["reason"], "estimator_cut_within_settle")
+        self.assertEqual((sup[0]["kind"], sup[0]["wan"], sup[0]["dir"]), ("LINE_DOWN", "wan1", "down"))
+        self.assertEqual(d.enforcer.rates[("wan1", "down")], 90000)
+        self._line_verdict(d, VerdictKind.LINE_DOWN, 15.0)         # settle_s 5 passed
+        (act,) = self.events("action")
+        self.assertEqual(act["kind"], "rate_cut")
+        self.assertEqual(len(self.events("suppressed")), 2)
+
+    def _toy(self, d, cap_kbit, fail_set_rate=False):
+        class Toy:
+            t = -1
+
+            def sample(_):
+                _.t += 1
+                rate = d.enforcer.rates[("wan1", "down")]
+                rtt = 20.0 + 300.0 * max(0.0, rate / cap_kbit[0] - 1.0)
+                return Sample(float(_.t), {"wan1": WanStats(
+                    "wan1", min(rate, cap_kbit[0]) * 1000.0, 1.5e6, rtt)}, {}, {}, {}, [])
+
+            def close(_):
+                pass
+        d.collector = Toy()
+        if fail_set_rate:
+            def boom(w, dr, k):
+                raise EnforcerError("tc failed")
+            d.enforcer.set_rate = boom
+
+    def test_step_suppresses_policy_cut_in_the_pass_of_a_real_estimator_cut(self):
+        from laglens.core.contracts import Verdict, VerdictKind
+        d = self._line_daemon()
+        cap = [100000]
+        self._toy(d, cap)
+        d.locator.locate = lambda s, r: (
+            Verdict(VerdictKind.LINE_DOWN, wan="wan1", confidence=0.9, metric_ms=50.0)
+            if d._est_cut else Verdict(VerdictKind.NONE))
+        for _ in range(15):
+            d.step()
+        cap[0] = 20000
+        for _ in range(8):
+            d.step()
+            if d._est_cut:
+                break
+        self.assertIn(("wan1", "down"), d._est_cut)
+        sup = self.events("suppressed")
+        self.assertEqual(sup[0]["age_s"], 0.0)
+        self.assertEqual(self.events("action"), [])
+        self.assertEqual(d.policy.active, {})
+
+    def test_failed_set_rate_leaves_no_estimator_stamp(self):
+        d = self._line_daemon()
+        self._toy(d, [100000], fail_set_rate=True)
+        for _ in range(15):
+            d.step()
+        self._toy(d, [20000], fail_set_rate=True)
+        d.collector.t = 14
+        for _ in range(10):
+            d.step()
+        self.assertEqual(d._est_cut, {})
+        self.assertTrue(self.events("error"))
+
+    def test_est_in_window_dropped_on_expire_cancel_and_safe_mode(self):
+        d = self._line_daemon()
+        d._est_in_window.update({"a": 1, "b": 2})
+        d.safe_mode("test")
+        self.assertEqual(d._est_in_window, {})
+
+    def test_line_up_not_suppressed_by_down_estimator_cut(self):
+        from laglens.core.contracts import VerdictKind
+        d = self._line_daemon()
+        d._est_cut[("wan1", "down")] = 10.0
+        self._line_verdict(d, VerdictKind.LINE_UP, 10.0)
+        self.assertEqual(len(self.events("action")), 1)
+        self.assertEqual(self.events("suppressed"), [])
+
+    def test_verify_event_counts_estimator_cuts_on_other_direction(self):
+        from laglens.core.contracts import Action, ActionKind, VerifyResult
+        d = self._line_daemon()
+        a = Action("c1", ActionKind.RATE_CUT, {"wan": "wan1", "dir": "up", "kbit": 15000}, {},
+                   created_ts=0.0)
+        d.live["c1"] = a
+        d.verifier.start(a, 50.0, 0.0, now=0.0)
+        d._note_est_cut("wan1", "down", 3.0)
+        d._note_est_cut("wan1", "down", 4.0)
+        d.verifier.tick = lambda s, m: [VerifyResult("c1", "keep", 50.0, 20.0)]
+        d._verify(sample(10, 12.0))
+        (v,) = self.events("verify")
+        self.assertEqual(v["estimator_cuts_in_window"], 2)
+        d.verifier.start(a, 50.0, 0.0, now=11.0)
+        d.verifier.tick = lambda s, m: [VerifyResult("c1", "keep", 50.0, 20.0)]
+        d._verify(sample(21, 12.0))
+        self.assertNotIn("estimator_cuts_in_window", self.events("verify")[-1])
 
     def test_guard_skipped_logged_without_flow_list(self):
         d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)

@@ -73,6 +73,8 @@ class Daemon:
         self._errors = deque()
         self._last_verdict_key = None
         self.live = {}                       # action id -> Action (verifying or kept)
+        self._est_cut = {}                   # (wan, dir) -> ts of the last estimator decrease
+        self._est_in_window = {}             # RATE_CUT id -> estimator cuts on its WAN meanwhile
         self.reports = {}                    # action id -> Verdict
         self.names = {d.ip: d.name for d in cfg.devices}
         self.names.update({d.mac: d.name for d in cfg.devices if d.mac})
@@ -117,6 +119,7 @@ class Daemon:
         except Exception as e:       # safe mode must never raise out of the daemon
             self.log.write("error", where="daemon.safe_mode", message=str(e))
         self.live.clear()
+        self._est_in_window.clear()
         self.state.actions = []
 
     # ---- one iteration -------------------------------------------------
@@ -157,6 +160,15 @@ class Daemon:
                 r = _call(self.enforcer.set_rate, wan, d, int(new))
                 if isinstance(r, Exception):
                     self.log.write("error", where="daemon.estimate", message=str(r))
+                elif new < cur:
+                    self._note_est_cut(wan, d, sample.ts)
+
+    def _note_est_cut(self, wan, d, ts):
+        self._est_cut[(wan, d)] = ts
+        for aid in self.verifier.pending():       # a pending cut on this WAN (other direction)
+            a = self.live.get(aid)
+            if a is not None and a.kind == ActionKind.RATE_CUT and a.params["wan"] == wan:
+                self._est_in_window[aid] = self._est_in_window.get(aid, 0) + 1
 
     def _metric_fn(self):
         base = self.locator.baselines
@@ -204,7 +216,11 @@ class Daemon:
                 if text:
                     self.log.write("advice", kind=verdict.kind.value, text=text)
         self.state.verdict = verdict
-        actions = self.policy.intervene(verdict, sample, self._rates_flat())
+        actions = self.policy.intervene(verdict, sample, self._rates_flat(),
+                                        est_cuts=self._est_cut,
+                                        settle_s=self.cfg.estimator.policy_settle_s)
+        for s in self.policy.drain_suppressed():
+            self.log.write("suppressed", **s)
         for a in actions:
             if self._apply(a, verdict.metric_ms, sample):
                 self.reports[a.id] = verdict
@@ -222,9 +238,13 @@ class Daemon:
             self.policy.record_result(r, now=self.now)
             v = self.reports.get(r.action_id) or (a.verdict if a else None)
             text = lag_report(v, a, r, self.names, ts=sample.ts) if v is not None else ""
+            extra = {}
+            n_est = self._est_in_window.pop(r.action_id, 0)
+            if n_est:
+                extra["estimator_cuts_in_window"] = n_est
             self.log.write("verify", action_id=r.action_id, outcome=r.outcome,
                            before_ms=r.before_ms, after_ms=r.after_ms, guard=r.guard,
-                           report=text)
+                           report=text, **extra)
             if r.outcome == "rollback" or (a is not None and a.ttl_s == 0):
                 self.live.pop(r.action_id, None)
 
@@ -234,6 +254,7 @@ class Daemon:
             if isinstance(u, Exception):
                 self.log.write("error", where="daemon.expire", message=f"{a.id}: {u}")
             self.live.pop(a.id, None)
+            self._est_in_window.pop(a.id, None)
             self.verifier.cancel(a.id)     # no late verdict or back-off count for an undone action
             self.log.write("expire", id=a.id, kind=a.kind.value)
 
@@ -260,6 +281,7 @@ class Daemon:
             if a is not None:
                 self.enforcer.undo(a)
                 self.live.pop(a.id, None)
+                self._est_in_window.pop(a.id, None)
         elif kind == "correct":
             self.classifier.correct(it["flow"] if "flow" in it else it["ip"], it["cls"])
             self.log.write("intent", kind="correct", cls=it["cls"],

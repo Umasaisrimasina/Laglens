@@ -69,6 +69,15 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(cfg.dashboard.host, "127.0.0.1")
         self.assertEqual(cfg.wifi.hog_weight, 64)
 
+    def test_policy_settle_s(self):
+        d = _lab()
+        self.assertEqual(config.from_dict(d).estimator.policy_settle_s, 5.0)
+        d["estimator"]["policy_settle_s"] = 0
+        self.assertEqual(config.from_dict(d).estimator.policy_settle_s, 0.0)
+        d["estimator"]["policy_settle_s"] = -1
+        with self.assertRaisesRegex(ConfigError, "policy_settle_s"):
+            config.from_dict(d)
+
     def test_comment_ignored_unknown_warns(self):
         d = _lab()
         d["_note"] = "x"

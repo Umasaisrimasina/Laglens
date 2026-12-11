@@ -233,5 +233,85 @@ class MarksTest(unittest.TestCase):
         self.assertEqual(d.marks(s), [])
 
 
+class SettleTest(unittest.TestCase):
+    """Estimator-policy coordination: no line cut right after an estimator cut (5.11)."""
+
+    def go(self, kind=V.LINE_DOWN, cuts=None, settle=5.0, wan_name="wan1", two=False, target=""):
+        p, clk = make(Level.FULL, two)
+        out = p.intervene(verdict(kind, target, wan_name), None, {}, est_cuts=cuts, settle_s=settle)
+        return p, clk, out
+
+    def test_same_dir_within_settle_suppressed(self):
+        cut = {("wan1", "down"): 998.0}
+        p, clk, out = self.go(cuts=cut)
+        self.assertEqual(out, [])
+        (s,) = p.drain_suppressed()
+        self.assertEqual((s["kind"], s["wan"], s["dir"], s["reason"]),
+                         ("LINE_DOWN", "wan1", "down", "estimator_cut_within_settle"))
+        self.assertEqual((s["age_s"], s["settle_s"], s["estimator_cut_ts"], s["metric_ms"]),
+                         (2.0, 5.0, 998.0, 40))
+        self.assertEqual(p.drain_suppressed(), [])
+
+    def test_line_up_while_only_down_cut_not_suppressed(self):
+        p, clk, out = self.go(V.LINE_UP, {("wan1", "down"): 999.0})
+        self.assertEqual([a.kind for a in out], [K.RATE_CUT])
+        self.assertEqual(p.drain_suppressed(), [])
+
+    def test_line_up_same_dir_suppressed(self):
+        p, clk, out = self.go(V.LINE_UP, {("wan1", "up"): 999.0})
+        self.assertEqual(out, [])
+        (s,) = p.drain_suppressed()
+        self.assertEqual((s["kind"], s["dir"]), ("LINE_UP", "up"))
+        p, clk, out = self.go(V.LINE_DOWN, {("wan1", "up"): 999.0})    # other direction
+        self.assertEqual([a.kind for a in out], [K.RATE_CUT])
+
+    def test_at_floor_not_logged_as_suppressed(self):
+        p, clk = make(Level.FULL)
+        out = p.intervene(verdict(V.LINE_DOWN), None, {("wan1", "down"): 10000},
+                          est_cuts={("wan1", "down"): 1000.0}, settle_s=5.0)
+        self.assertEqual((out, p.drain_suppressed()), ([], []))
+
+    def test_busy_and_backoff_guards_run_before_suppression(self):
+        cuts = {("wan1", "down"): 1000.0}
+        p, clk = make(Level.FULL)
+        p.intervene(verdict(V.LINE_DOWN), None, {})                    # takes the slot
+        p.drain_suppressed()
+        self.assertEqual(p.intervene(verdict(V.LINE_DOWN), None, {}, cuts, 5.0), [])
+        self.assertEqual(p.drain_suppressed(), [])
+        p, clk = make(Level.FULL)
+        p.backoff_until = clk.t + 60
+        self.assertEqual(p.intervene(verdict(V.LINE_DOWN), None, {}, cuts, 5.0), [])
+        self.assertEqual(p.drain_suppressed(), [])
+
+    def test_other_wan_not_suppressed(self):
+        p, clk, out = self.go(cuts={("wan1", "down"): 999.0}, wan_name="wan2", two=True)
+        self.assertEqual([a.params["wan"] for a in out], ["wan2"])
+        self.assertEqual(p.drain_suppressed(), [])
+
+    def test_non_rate_verdicts_not_suppressed(self):
+        cuts = {("wan1", "down"): 1000.0, ("wan1", "up"): 1000.0}
+        p, clk, out = self.go(V.HOME_UPLOADER, cuts, target="10.0.1.2")
+        self.assertEqual([a.kind for a in out], [K.HOST_BULK])
+        self.assertEqual(p.drain_suppressed(), [])
+
+    def test_allowed_after_settle_and_zero_disables(self):
+        p, clk, out = self.go(cuts={("wan1", "down"): 995.0})        # age 5.0 >= settle 5.0
+        self.assertEqual([a.kind for a in out], [K.RATE_CUT])
+        p, clk, out = self.go(cuts={("wan1", "down"): 1000.0}, settle=0)
+        self.assertEqual([a.kind for a in out], [K.RATE_CUT])
+        self.assertEqual(p.drain_suppressed(), [])
+
+    def test_suppression_keeps_slot_ids_and_backoff(self):
+        p, clk = make(Level.FULL)
+        cuts = {("wan1", "down"): 1000.0}
+        for _ in range(3):
+            self.assertEqual(p.intervene(verdict(V.LINE_DOWN), None, {}, cuts, 5.0), [])
+        self.assertEqual(len(p.drain_suppressed()), 3)
+        self.assertFalse(p.busy("wan1"))
+        self.assertEqual((p.active, p._rollbacks, p.backoff_until), ({}, [], 0.0))
+        (a,) = p.intervene(verdict(V.LINE_DOWN), None, {})
+        self.assertEqual(a.id, "a1")
+
+
 if __name__ == "__main__":
     unittest.main()

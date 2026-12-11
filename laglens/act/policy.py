@@ -36,6 +36,7 @@ class Policy:
         self._wan_of: dict[str, str] = {}      # intervention id -> wan holding the slot
         self._rollbacks: list[float] = []
         self.backoff_until = 0.0
+        self._suppressed: list[dict] = []
 
     # ---- helpers -------------------------------------------------------
     @property
@@ -60,8 +61,16 @@ class Policy:
         return (self.clock() if now is None else now) < self.backoff_until
 
     # ---- verdict -> actions -------------------------------------------
-    def intervene(self, verdict, sample=None, rates=None) -> list[Action]:
-        """rates: {(wan, "up"|"down"): applied kbit}; missing = static shaped rate."""
+    def drain_suppressed(self) -> list[dict]:
+        out, self._suppressed = self._suppressed, []
+        return out
+
+    def intervene(self, verdict, sample=None, rates=None, est_cuts=None,
+                  settle_s=0.0) -> list[Action]:
+        """rates: {(wan, "up"|"down"): applied kbit}; missing = static shaped rate.
+        est_cuts: {(wan, dir): ts of the last estimator decrease}. A line verdict on the same
+        (wan, dir) within settle_s of such a cut is suppressed (no action, no slot, no
+        back-off) and recorded for drain_suppressed()."""
         now = self.clock()
         if self.level == Level.DIAGNOSE or verdict.kind == VerdictKind.NONE:
             return []
@@ -70,12 +79,32 @@ class Policy:
         wan = self._wan(verdict.wan)
         if wan is None or self.busy(wan.name):
             return []
+        if self._settling(verdict, wan, rates or {}, est_cuts, settle_s, now):
+            return []
         action = self._map(verdict, wan, sample, rates or {}, now)
         if action is None:
             return []
         self.active[action.id] = action
         self._wan_of[action.id] = wan.name
         return [action]
+
+    def _settling(self, v, wan, rates, est_cuts, settle_s, now) -> bool:
+        if not est_cuts or settle_s <= 0 or v.kind not in (VerdictKind.LINE_DOWN,
+                                                          VerdictKind.LINE_UP):
+            return False
+        d = "down" if v.kind == VerdictKind.LINE_DOWN else "up"
+        ts = est_cuts.get((wan.name, d))
+        if ts is None or now - ts >= settle_s:
+            return False
+        line = wan.down_kbit if d == "down" else wan.up_kbit
+        cur = rates.get((wan.name, d), int(line * wan.shape_frac))
+        if max(int(cur * CUT_FACTOR), max(int(line * wan.min_frac), 1)) >= cur:
+            return False                       # at the floor: _map makes no cut, nothing skipped
+        self._suppressed.append({"kind": v.kind.value, "wan": wan.name, "dir": d,
+                                 "reason": "estimator_cut_within_settle",
+                                 "age_s": round(now - ts, 3), "settle_s": settle_s,
+                                 "estimator_cut_ts": ts, "metric_ms": v.metric_ms})
+        return True
 
     def _map(self, v, wan, sample, rates, now):
         k = v.kind

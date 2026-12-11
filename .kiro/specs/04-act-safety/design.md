@@ -4,7 +4,7 @@
 - `act/enforcer.py`:
   - `Enforcer(cfg, shell, log)` with `setup()`, `set_rate(wan, dir, kbit)`, `mark_flows(flows)`, `apply(action)`, `undo(action)`, `safe_mode()`, `reset()`;
   - tracks applied objects so reset only removes ours.
-- `act/policy.py`: `Policy(cfg, caps)`, `.intervene(verdict, sample, rates) -> list[Action]`, `.boost(ip, minutes)`, `.cancel(id)`, `.expire(now)`. IDs `a<N>`.
+- `act/policy.py`: `Policy(cfg, caps)`, `.intervene(verdict, sample, rates, est_cuts=None, settle_s=0.0) -> list[Action]`, `.drain_suppressed()`, `.boost(ip, minutes)`, `.cancel(id)`, `.expire(now)`. IDs `a<N>`.
 - `act/verify.py`: `Verifier(cfg)`, `.start(action, before_ms, bulk_before)`, `.tick(sample, metric_fn) -> list[VerifyResult]`.
 - `daemon.py`: the loop (`docs/08_LLD.md` §2 sequence), a shared `State` object for the UI (thread-safe snapshot dict).
 - `__main__.py`: argparse.

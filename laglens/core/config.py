@@ -68,6 +68,7 @@ class EstimatorCfg:
     probe_confirm: int = 10
     probe_wait: int = 30
     probe_wait_max: int = 600
+    policy_settle_s: float = 5.0   # no policy line cut this long after an estimator cut (0 = off)
 
 
 @dataclass
@@ -207,6 +208,8 @@ def from_dict(data: Any) -> Config:
         if w.min_frac > w.shape_frac:
             raise ConfigError(f"wans[{i}].min_frac ({w.min_frac}) must not exceed "
                               f"wans[{i}].shape_frac ({w.shape_frac})")
+    if cfg.estimator.policy_settle_s < 0:
+        raise ConfigError(f"estimator.policy_settle_s ({cfg.estimator.policy_settle_s}) must be >= 0")
     return cfg
 
 

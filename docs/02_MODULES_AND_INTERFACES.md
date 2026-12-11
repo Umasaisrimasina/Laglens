@@ -226,7 +226,8 @@ One event per line: `{"ts": <unix float>, "type": "<type>", ...}`. The dashboard
 | `classify` | `flow, cls, confidence, abstained, method("rules"/"ml")` (only on first class or a change) |
 | `verdict` | `kind, wan, target, confidence, metric_ms, evidence` (only on change) |
 | `action` | `id, kind, params, ttl_s, reason` |
-| `verify` | `action_id, outcome, before_ms, after_ms, guard, report` (← the Lag Report sentence) |
+| `verify` | `action_id, outcome, before_ms, after_ms, guard, report` (← the Lag Report sentence); `estimator_cuts_in_window` (int) only when the estimator cut the other direction of the WAN during a pending RATE_CUT |
+| `suppressed` | `kind, wan, dir, reason("estimator_cut_within_settle"), age_s, settle_s, estimator_cut_ts, metric_ms` (a policy line cut skipped because the estimator had just cut the same wan and direction; one per suppressed loop pass) |
 | `intent` | `kind("boost"/"correct"/"cancel"), ip or flow, cls, minutes` |
 | `safe_mode` | `reason` |
 | `tick` | every 10 loops: `loops, level, rates{wan:{down,up}}, pending[action ids], live`, plus the last sample: `cpu` (% of one core), `wans{name:{rx_mbps,tx_mbps,rtt_ms,loss}}`, `queues{iface:{tin:avg_delay_ms}}`, `classes{cls:flow count}` (proof the loop runs; replay and the analysis read these) |
@@ -288,7 +289,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
     - `load > load_thr` and `delta ≤ delay_thr` for `inc_ticks` consecutive steps → `rate *= inc` (room: grow, bounded by the ceiling below);
     - low load → **hold**. There is no pull toward the base rate: without demand there is no evidence about capacity, and the old 10% drift toward the nominal 90% raised a rate that congestion had just lowered (VM validation, Issue 3).
   - **Capacity ceiling and bounded probing:** the controller remembers `ceiling`, the highest rate not yet seen to congest (unknown at start, so the first climb may reach the cap `shape_frac × line`). A congestion cut, a CUSUM snap or a kept policy cut sets `ceiling` to the lowered rate. Growth under load may exceed the ceiling by at most `probe_margin` (0.2), never above the cap, and only when no probe back-off is running. A probe that stays clean for `probe_confirm` (10) steps raises the ceiling to the probed rate (genuine capacity recovery is found this way, under load only, up to the cap). A probe that congests returns to the ceiling, ignores the next `SETTLE` (5) steps of queue drain for ceiling learning, and bars the next probe for `probe_wait × 2^(failures−1)` steps (`probe_wait` 30, capped at `probe_wait_max` 600). The ceiling does not decay by time: the capped back-off is the bound on how long a real recovery can go unnoticed (about `probe_wait_max` + ramp, under load; one step is `interval_s` = 1 s in `configs/lab.json`, so 600 steps = 10 min).
-  - **Coordination with policy:** `notify_external(rate, congested)` is called by the daemon when the enforcer rate was moved by a policy cut (kept: lowers the ceiling) or a rollback (restores the rate, ceiling unchanged). A rate under verification is never moved by the estimator.
+  - **Coordination with policy:** `notify_external(rate, congested)` is called by the daemon when the enforcer rate was moved by a policy cut (kept: lowers the ceiling) or a rollback (restores the rate, ceiling unchanged). A rate under verification is never moved by the estimator. In the other direction, the policy does not stack a line cut on an estimator cut: see 5.11 (`policy_settle_s`, default 5 s, wall-clock; equals the estimator's `SETTLE` (5 steps) only at `interval_s` 1 s, so scale it with `interval_s`. While the estimator keeps cutting, the policy stays suppressed until the rate reaches the floor).
   - **Change-point:** CUSUM on `delta`. A sustained jump (e.g. the line dropped 100→20) → snap `rate = max(min, achieved × 0.9)` in one step. This is our addition beyond cake-autorate.
   - **Direction attribution:** the RTT probe is shared by both directions of a WAN. Delay (cut, CUSUM snap, probe loss) is only blamed on a direction with `load >= attr_load` (default 0.25, `estimator.attr_load`). An idle direction (e.g. upload carrying only ACKs during a download-only drop) holds and resets its CUSUM.
 - **States:** `HOLD | DECREASE | INCREASE`, baseline RTT, CUSUM sums.
@@ -381,7 +382,8 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
   - one intervention per WAN at a time;
   - none while one is being verified;
   - back-off 60 s after `max_rollbacks_5min` rollbacks (stability);
-  - DIAGNOSE level → no actions, only reports.
+  - DIAGNOSE level → no actions, only reports;
+  - **estimator settle:** a `LINE_DOWN` / `LINE_UP` verdict gets no `RATE_CUT` when the estimator lowered the rate of the same (wan, dir) less than `estimator.policy_settle_s` ago (default 5, 0 = off, must be >= 0), including in the same loop pass. Policy `intervene` takes `est_cuts` and `settle_s`, records each suppression for `drain_suppressed()` and creates no action, so the WAN slot, back-off counters and action ids are untouched. Other WANs, the other direction and every non-rate action are not suppressed. If congestion persists after the window, the policy cuts normally and its `before_ms` is the current (post-estimator) metric. This removes the stacked cut seen on the VM (estimator 0.9 then policy 0.85 within about 1 ms, 90000 → 76500).
 - **Success:** a table-driven test over every verdict × level gives the right actions; guardrails are respected.
 
 ### 5.12 `verify.py`: VERIFY
@@ -398,11 +400,12 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
 
 ### 5.13 `daemon.py`: the loop
 - **States:** `INIT → PROBE → SETUP (static CAKE at shape_frac × line) → RUN ⇄ SAFE → EXIT`.
-- **Each loop (interval 1 s):** sample → estimator (log rates on > 2% change) → classify + marks → locate → policy (new interventions) → verify (pending) → expire TTLs and intents → update UI state → log.
+- **Each loop (interval 1 s):** sample → estimator (log rates on > 2% change) → classify + marks → locate → policy (new interventions; line cuts suppressed within `policy_settle_s` of an estimator cut on the same wan and direction, logged as `suppressed`) → verify (pending) → expire TTLs and intents → update UI state → log.
 - **Failure:**
   - any exception inside the loop → log `error`; after 3 within 30 s → `safe_mode()`;
   - SIGINT/SIGTERM → `safe_mode()` (or `reset()` with `--reset-on-exit`);
   - `--seconds`, `--once` and loop-count exits do **not** call `safe_mode()`: rules, a kept RATE_CUT and timed nft entries stay in the kernel. Use `--reset` (or `--reset-on-exit`) after a manual run; the systemd unit's `ExecStopPost --safe-mode` and `lab/testbed.sh` already do;
+  - the daemon records the time of every estimator decrease per (wan, dir) and passes it to the policy; a `verify` event gets `estimator_cuts_in_window` when the estimator cut the other direction of that WAN while a `RATE_CUT` was pending (keep/rollback rules are unchanged);
   - the estimator is frozen for a (wan, dir) while a RATE_CUT on it is being verified; an action that expires while verifying is dropped from the verifier (no late verdict, no back-off count);
   - every run ends with a `stop` event; a `tick` event is written every 10 loops;
   - systemd `Restart=on-failure` + `ExecStopPost=python3 -m laglens --safe-mode`.
