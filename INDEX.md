@@ -62,7 +62,7 @@
 | `prompts/` | `NEW_TASK.md`, `FIX_FAILING_TEST.md`, `PHASE_START.md` |
 | `fixtures/` | Synthetic tool outputs + `EXPECTED.md` + `sample_decisions.jsonl` |
 | `configs/lab.json` · `configs/home_pc.json` | Lab and home config (home = placeholders; real values go in git-ignored `configs/home_pc.local.json`, D16) |
-| `lab/testbed.sh` · `lab/summarize.py` | Existing emulated-home testbed (CAKE arm not yet run on a real kernel) |
+| `lab/testbed.sh` · `lab/summarize.py` | Existing emulated-home testbed (CAKE arm not yet run on a real kernel; `tests/test_testbed_shell.py` covers `router_mode` with stubbed tools) |
 | `tools/split_rtt.py` | Passive split RTT from a pcap (research tool) |
 | `deck/Teliport S4_Submission Template.pptx` | Slide template (Uma designs the slides in it) |
 | `.agents/tasks/task-apply-final-decisions/impact-report.md` | Impact report for the final decisions (changed files, contradictions, blockers) |

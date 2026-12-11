@@ -37,10 +37,10 @@ LOAD_S=${LOAD_S:-30}; IDLE_S=${IDLE_S:-10}; OUT=${OUT:-results}
 NS=(cli rtr isp srv)
 EXTRA_NS=(tv1 tv2 tv3 game isp2)  # optional namespaces, removed by "down" if present
 DLOG0=0
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 rate_kbit() {  # "100mbit" -> 100000
-  local v=${1,,}
+  local v; v=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')  # bash 3.2 safe
   case $v in *gbit) echo $(( ${v%gbit} * 1000000 ));; *mbit) echo $(( ${v%mbit} * 1000 ));;
              *kbit) echo "${v%kbit}";; *) echo "unsupported rate $1" >&2; exit 1;; esac
 }
@@ -85,8 +85,8 @@ up() {
   fi
   ip netns exec ll-srv iperf3 -s -D >/dev/null
   echo "testbed up: DOWN=$DOWN UP=$UP (EMULATED)"
-  [[ ${CLIENTS:-0} == 1 ]] && up_clients
-  [[ ${ISP2:-0} == 1 ]] && up_isp2
+  if [[ ${CLIENTS:-0} == 1 ]]; then up_clients; fi
+  if [[ ${ISP2:-0} == 1 ]]; then up_isp2; fi
   return 0
 }
 
@@ -96,12 +96,22 @@ isp_line() {  # bloated FIFO bottleneck: tbf with ~500 ms of buffer each way
     || true  # i1 may carry netem; upload shaping then sits on rtr in cake mode
 }
 
-router_mode() {
-  local mode=$1
+router_clear() {  # remove any router qdisc/IFB config; safe to call at any point
   tc -n ll-rtr qdisc del dev r1 root 2>/dev/null || true
   tc -n ll-rtr qdisc del dev r1 ingress 2>/dev/null || true
   ip -n ll-rtr link del ifb-wan 2>/dev/null || true
-  [[ $mode == none ]] && return
+  return 0
+}
+
+router_mode() {
+  local mode=$1
+  router_clear
+  if [[ $mode == none ]]; then
+    return 0
+  fi
+  # set -e aborts on the first failing command below; this trap then removes the partial
+  # setup and keeps the original exit status. It is dropped once setup succeeded.
+  trap '_rc=$?; router_clear; exit "$_rc"' EXIT
   if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
     local secs=${LAGLENS_SECONDS:-${3:-$(( IDLE_S + LOAD_S + 15 ))}}
     DLOG0=$(wc -l < "$here/../results/live/decisions.jsonl" 2>/dev/null || echo 0)  # append-only log
@@ -112,7 +122,8 @@ router_mode() {
         >> "$2/daemon.log" 2>&1 ) &
     echo $! > "$2/daemon.pid"
     sleep 5  # let setup finish before measuring
-    return
+    trap - EXIT
+    return 0
   fi
   if [[ $mode == cake || $mode == autorate ]]; then
     local d u; d=$(( $(rate_kbit "$DOWN") * 90 / 100 )); u=$(( $(rate_kbit "$UP") * 90 / 100 ))
@@ -123,9 +134,13 @@ router_mode() {
     tc -n ll-rtr qdisc add dev r1 handle ffff: ingress
     tc -n ll-rtr filter add dev r1 parent ffff: matchall action mirred egress redirect dev ifb-wan
     tc -n ll-rtr qdisc add dev ifb-wan root cake bandwidth "${d}kbit" diffserv4 dual-dsthost nat ingress
-    [[ $mode == autorate ]] && start_autorate "$2"
-    return
+    if [[ $mode == autorate ]]; then
+      start_autorate "$2"
+    fi
+    trap - EXIT
+    return 0
   fi
+  trap - EXIT
   echo "unknown mode $mode" >&2; exit 1
 }
 
@@ -170,7 +185,7 @@ up_clients() {  # tv1-tv3 + game on bridge br-lan inside ll-rtr (10.0.4.0/24, fd
   fi
   local n host=11 ip4
   for n in tv1 tv2 tv3 game; do
-    [[ $n == game ]] && host=20
+    if [[ $n == game ]]; then host=20; fi
     ip netns add "ll-$n"; ip -n "ll-$n" link set lo up
     ip link add e0 netns "ll-$n" type veth peer name "b-$n" netns ll-rtr
     ip -n ll-rtr link set "b-$n" master br-lan; ip -n ll-rtr link set "b-$n" up
@@ -210,7 +225,7 @@ probe() {  # call-like probe: ping every 20 ms, prints one RTT (ms) per line
 give_back() {  # under sudo, hand the run output back to the invoking user
   [[ $EUID -eq 0 && -n ${SUDO_USER:-} && $SUDO_USER != root ]] || return 0
   chown -R "$SUDO_USER": "$1" 2>/dev/null || true
-  [[ $2 -eq 1 ]] && { chown "$SUDO_USER": "$3" 2>/dev/null || true; }
+  if [[ $2 -eq 1 ]]; then chown "$SUDO_USER": "$3" 2>/dev/null || true; fi
   return 0
 }
 
@@ -242,15 +257,19 @@ run() {
   give_back "$dir" "$out_new" "$OUT"
 }
 
-case ${1:-} in
-  up) up ;;
-  run) run "${2:?mode none|cake|laglens}" ;;
-  step) isp_line "${2:?rate}" "$UP"; DOWN=$2; echo "ISP download rate now $2" ;;
-  clients) up_clients ;;
-  isp2) up_isp2 ;;
-  disarm) disarm "${2:?run dir}" ;;
-  alive) daemon_alive "${2:?run dir}" ;;
-  arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" "${4:-}" ;;
-  down) for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
-  *) sed -n '2,32p' "$0"; exit 1 ;;
-esac
+main() {
+  case ${1:-} in
+    up) up ;;
+    run) run "${2:?mode none|cake|laglens}" ;;
+    step) isp_line "${2:?rate}" "$UP"; DOWN=$2; echo "ISP download rate now $2" ;;
+    clients) up_clients ;;
+    isp2) up_isp2 ;;
+    disarm) disarm "${2:?run dir}" ;;
+    alive) daemon_alive "${2:?run dir}" ;;
+    arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" "${4:-}" ;;
+    down) for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
+    *) sed -n '2,32p' "$0"; exit 1 ;;
+  esac
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi

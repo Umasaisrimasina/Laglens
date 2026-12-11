@@ -11,6 +11,10 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · vm-validation-fixes/FEAT-001 (static CAKE exits 1) · Auto
+Done: `router_mode` in `lab/testbed.sh` now uses explicit `if` and `return 0` (the old `[[ ]] && start_autorate; return` leaked status 1 under `set -e`); `router_clear` plus an EXIT trap remove partial qdisc/IFB setup on failure. Mac stub tests in `tests/test_testbed_shell.py` pass. UNVERIFIED on Linux.
+How to run (VM): `cd /home/ubuntu/Laglens && sudo env OUT=results bash ./lab/testbed.sh run cake` (EMULATED, SMOKE ONLY; expect exit 0 and a summary.json).
+
 ## 2026-12-11 · p3-close-p4-build/FEAT-008 (P4 software wrap-up, manual list) · Auto
 Done: P4 code for specs 05, 06 (tasks 1-8, 10) and 07 (tasks 1, 2; task 4 code written, unticked until data exists) is written and unit-tested on the Mac. Nothing below has run on Linux or hardware. Manual tasks (06/9, 07/3, 07/5 numbers) stay unticked, `p4-done` is NOT created, 06/9 and 07/3 evidence is pending.
 Not done: items 1-5 below. The checklist item "tune locator 300 s baseline" needs real traces (pending, after 07/3 and the matrix). P3 review items 1-2 and the nft timeout check are also pending.
