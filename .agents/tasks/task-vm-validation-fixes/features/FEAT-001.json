@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-001",
+  "type": "fix",
+  "description": "Issue 1 [P0]: static CAKE (and autorate) arm exits 1 prematurely. Orchestrator root cause: in router_mode() in lab/testbed.sh the last statement of the cake branch is `[[ $mode == autorate ]] && start_autorate \"$2\"`; for mode=cake the test is false, status 1, and the following bare `return` inherits 1, so under `set -euo pipefail` the caller `router_mode \"$mode\" \"$dir\"` in run() aborts (no summary.json). Same class of bug elsewhere must be audited. Baseline: run the existing suite first and record the count (Mac: expect all pass except Linux-only skips).",
+  "status": "completed",
+  "steps": [
+    "Run scripts/test.sh and record baseline in findings.",
+    "In lab/testbed.sh router_mode(): replace `[[ $mode == none ]] && return`, the `&& start_autorate` line and every bare `return` after a conditional with explicit `if ...; then ...; fi` and `return 0`. Make sure a genuine failure of start_autorate or of any tc/ip command still aborts (do not add `|| true` to them).",
+    "Audit all `[[ ... ]] && cmd` and bare `return`/last-statement patterns under set -e in lab/testbed.sh (up() end, give_back, run(), case dispatch), lab/run_matrix.sh (set -uo pipefail, no -e), lab/demo.sh, deploy/*.sh, scripts/*.sh. Fix each real instance with if/fi and explicit return 0; list the audited sites and verdicts in findings.",
+    "Make partial setup clean up: if any command fails after ifb-wan/qdiscs were added in router_mode (cake/autorate/laglens), run() must remove the partial configuration (reuse the first three cleanup lines of router_mode as a function `router_clear`) via a trap/explicit handler and still exit non-zero with the original status. A successful run must still end with exit 0 and a summary.json.",
+    "Add tests/test_testbed_shell.py (unittest, subprocess, bounded timeout=20 on every call, runs on macOS without root): source lab/testbed.sh functions with a stub PATH dir containing fake `tc`, `ip`, `modprobe`, `nft`, `conntrack`, `jq`, `iperf3`, `sudo` scripts that append argv to a log file and can be told via env var to fail on a matching argv. The testbed.sh case dispatcher must be sourceable without running (add a guard such as `if [[ ${BASH_SOURCE[0]} == $0 ]]; then main \"$@\"; fi`, keeping CLI behaviour identical). Tests: router_mode none, cake, laglens (stub python3/daemon via env override or stub `ip netns exec`), autorate (CAKE_AUTORATE_DIR unset -> exit 3 with message; set to a stub dir -> exit 0) all return 0 on success; a failing `tc ... cake` command for cake mode propagates non-zero AND the cleanup commands (tc qdisc del, ifb link del) appear in the stub log afterwards; a failing start_autorate propagates. Include a regression test that fails on the old code (cake mode returning 1).",
+    "Syntax check with bash -n on all lab/ and deploy/ scripts."
+  ],
+  "acceptance_criteria": [
+    "router_mode cake and none return 0 under set -e in the stubbed test; the test fails when the old `[[ ]] && ... ; return` is restored",
+    "A failing tc command in cake mode makes the function exit non-zero and cleanup commands are issued",
+    "Full suite passes on the Mac; bash -n passes for all scripts",
+    "Committed as a single commit with message starting `fix(lab): static CAKE arm exits 1 ...`"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "bash -n lab/testbed.sh lab/run_matrix.sh lab/demo.sh deploy/vm_gate.sh",
+    "python3 -m unittest tests.test_testbed_shell -v"
+  ],
+  "blocked_reason": null,
+  "findings": "Baseline before: 289 tests (297 after, +8 new), OK skipped=7. Root cause confirmed: false `[[ $mode == autorate ]] && ...` then bare return leaked 1 under set -e. Fix: router_clear() + router_mode with if/fi, return 0, EXIT trap (cleared on success) that runs router_clear and keeps the original status; main() wrapper with source guard. Also replaced bash-4 `${1,,}` in rate_kbit with tr (macOS bash 3.2 could not run it; behaviour same). Audit: testbed.sh up() end and give_back and up_clients loop converted to if/fi (were safe due to explicit return 0 / non-last position); disarm `kill -0 && kill -KILL || true` safe; run_matrix.sh, demo.sh, vm_gate.sh, reset.sh have no set -e and end in explicit exit; pc_gateway_setup.sh has no `[[ ]] &&` pattern. Regression test fails with old cake ending (verified by temporarily restoring it). UNVERIFIED on Linux."
+}

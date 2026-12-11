@@ -61,7 +61,9 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | CPU % | | | | |
 
 ## Blocked
+- VM validation fixes (Issues 1 to 5, commits up to FEAT-005) are software done and UNVERIFIED until Uma runs the commands in the top HANDOFF entry (static CAKE exit, nft refresh, fault-injection stability, matrix retries, reset inspection).
 - Official submission deadline UNVERIFIED (not a build blocker).
 - Whether the PC VM can do real traffic control is unknown until the P0 gate runs (D14).
 
 ## Noticed (later), not in scope now
+- Issue 3 and 4 follow-ups (ceiling time decay, per-direction RTT) are not planned; the capped probe back-off bounds missed recovery (docs/02 5.5). All existing results stay EMULATED, SMOKE ONLY.

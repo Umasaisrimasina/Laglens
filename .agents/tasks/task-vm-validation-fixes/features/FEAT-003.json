@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-003",
+  "type": "fix",
+  "description": "Issue 4 [P1] (do before Issue 3: smaller and the files overlap). Orchestrator analysis: laglens/brain/estimator.py RateController.update has a CUSUM branch that, on sustained RTT delta, sets `snap = max(min_rate, achieved_kbit * 0.9)`. The up controller (wan1, up) receives the same shared WAN RTT (WanSample.rtt_ms, one ping probe per WAN, see laglens/sense/collector.py) during a download-only drop; its achieved_kbit is only ACK traffic (about 1-2 Mbps), so the snap pushes upload from 18000 to the floor 2000 kbit (min_frac 0.1 of 20000). That is unjustified direction attribution: delay should only reduce a direction when that direction is loaded. Then the up rate crept back by the HOLD drift. Confirm this from the code (and the collector rtt source), then fix.",
+  "status": "completed",
+  "steps": [
+    "Read laglens/sense/collector.py (how rx_bps/tx_bps and rtt_ms per WAN are produced) and laglens/daemon.py Daemon._estimate to confirm there is one shared RTT and per-direction achieved.",
+    "Fix attribution in RateController (preferred, generic, no testbed constants): a DECREASE or CUSUM snap in a direction is only allowed when that direction carries meaningful demand, e.g. load = achieved/rate >= a configurable `attr_load` (reuse load_thr or a new constructor arg with default in the estimator config, documented in docs/02 5.5 and laglens/core/config.py if config-exposed). When the direction is idle, the delay is not attributed to it: HOLD (and reset the CUSUM). The snap must also never go below what is justified; keep min_rate clamp.",
+    "Update config (laglens/core/config.py, configs/*.json, docs/02 section 5.5) only if a new parameter is exposed; keep defaults backward compatible.",
+    "Add tests in tests/test_estimator.py and a two-controller daemon-level test in tests/test_daemon.py (follow its fake collector pattern): (a) shared-RTT inflation with idle upload and saturated download: down decreases, up stays at its rate (regression: old code snaps up to the floor, test must fail on old code); (b) upload-only congestion: up decreases, down stays; (c) both loaded: both may decrease; (d) independent recovery: down recovers/probes while up unchanged.",
+    "Record in findings whether ACK traffic, shared RTT or direction attribution caused it (expected: shared RTT plus unattributed CUSUM snap)."
+  ],
+  "acceptance_criteria": [
+    "Upload rate unchanged when only download is congested (test fails on old code)",
+    "Independent adaptation tests pass for up and down",
+    "Full suite passes",
+    "Single commit starting `fix(estimator): attribute delay to the loaded direction ...`"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "python3 -m unittest tests.test_estimator tests.test_daemon -v"
+  ],
+  "blocked_reason": null,
+  "findings": "Confirmed from code: one ping probe per WAN gives one shared RTT; Daemon._estimate feeds it to both (wan,down) and (wan,up) controllers. Up achieved was ACK-only (~1.5 Mbps, load ~0.08), so the CUSUM snap max(min_rate, achieved*0.9) pushed up to the 2000 floor. Cause = shared RTT plus unattributed CUSUM snap (and plain delta>thr cut); ACK traffic only supplied the tiny achieved value. Fix: RateController.attr_load (default 0.25, estimator.attr_load, EstimatorCfg; configs/*.json unchanged, default compatible). A direction is 'loaded' if achieved/rate >= attr_load within the last ATTR_HOLD=10 steps (the hold keeps a line drop attributable when achieved/rate falls below attr_load). Idle direction: CUSUM reset, delay ignored, HOLD/drift; probe loss also not blamed on an idle direction. Docs 02 5.5 updated. Tests: 5 in tests/test_estimator.py (DirectionAttributionTest), 1 daemon-level in tests/test_daemon.py; 4 of the 6 fail on old code (idle-up regression, upload-only, lost probe, daemon). Full suite 307 OK (8 skipped). Emulated/smoke only; not VM-verified. FEAT-004 note: attribution gate sits before CUSUM in update(); recovery logic untouched."
+}

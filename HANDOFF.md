@@ -11,6 +11,21 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · vm-validation-fixes/FEAT-006 (VM validation fixes wrap-up) · Auto
+Done (software done, VM UNVERIFIED; all results stay EMULATED, SMOKE ONLY; no P5, matrix or ML recording started): Issue 1 static CAKE exit: root cause was a false `[[ $mode == autorate ]] && ...` followed by a bare `return`, which leaked status 1 under `set -e`; fixed with `if`/`return 0` plus cleanup trap. Issue 2 nft refresh: `add element` on an existing element is a no-op, so `nft_refresh` now sends `destroy element` + `add element ... timeout` in one `nft -f` (needs nft >= 1.0.8). Issue 5 reliability: unique run dirs, exit status propagation, abort cleanup, `testbed.sh clear`, `run_matrix.sh --retries`.
+Issue 3 root cause (premature recovery): the observed down steps (7501, 6751, 6076, ...) equal 0.1*(base-rate), the HOLD drift branch, not the x1.03 increase. The load had ended about 2 s earlier, so the rate drifted back to the stale 90% nominal on an idle line with no capacity memory. Fix: no drift on low demand, a ceiling memory, increases only after clean loaded steps, bounded probes with back-off, `notify_external` for policy cuts. Issue 4 root cause (upload cut to floor): one ping probe per WAN gives one shared RTT fed to both directions; the idle upload (ACKs only, load ~0.08) took the CUSUM snap to the 2000 kbit floor. Fix: direction attribution (`attr_load` 0.25, 10-step hold). Deviation: no time-based ceiling decay (documented in docs/02 5.5). New files: `lab/fault_inject.sh`, `lab/stability.py`, tests `test_stability.py`, `test_fault_inject_shell.py`, `test_matrix_shell.py`.
+How to run (VM, one command per line, in this order; PASTE the output; nothing is verified until these pass):
+`cd /home/ubuntu/Laglens && git pull`
+`cd /home/ubuntu/Laglens && scripts/test.sh 2>&1 | tail -5`
+`cd /home/ubuntu/Laglens && bash -n lab/testbed.sh lab/run_matrix.sh lab/demo.sh lab/fault_inject.sh deploy/vm_gate.sh deploy/reset.sh deploy/pc_gateway_setup.sh scripts/test.sh && echo SYNTAX_OK`
+`cd /home/ubuntu/Laglens && sudo ./lab/testbed.sh up && sudo env OUT=results ./lab/testbed.sh run cake; echo EXIT=$?; ls results/*-cake/summary.json` (expect EXIT=0 and a summary.json)
+`cd /home/ubuntu/Laglens && sudo unshare -n sh -c 'nft add table inet tt && nft "add set inet tt s { type ipv4_addr; flags timeout; timeout 60s; }" && nft add element inet tt s "{ 10.9.9.9 }" && sleep 20 && printf "destroy element inet tt s { 10.9.9.9 }\nadd element inet tt s { 10.9.9.9 timeout 60s }\n" | nft -f - && nft list set inet tt s | tee /dev/stderr | grep -Eq "expires ([0-9]+m)?(5[6-9]|60)s|expires 1m" && echo OK || echo FAIL'` (docs/02 section 6; expect OK)
+`cd /home/ubuntu/Laglens && sudo python3 -m unittest tests.test_nft_refresh_linux -v`
+`cd /home/ubuntu/Laglens && sudo ./lab/testbed.sh up && sudo OUT=results STEP_BACK_AT=90 ./lab/fault_inject.sh; D=$(ls -d results/*-fault-laglens | tail -1) && cat $D/stability.json` (Issue 3 longer run; expect no upward rate event while load is off)
+`cd /home/ubuntu/Laglens && ./lab/run_matrix.sh --dry-run --scenarios S1,S2 --arms none,static,laglens --runs 2 --retries 2` (prints the order only)
+`cd /home/ubuntu/Laglens && tc -n ll-rtr qdisc show; sudo ip netns exec ll-rtr nft list tables` (reset inspection: after a reset or `./lab/testbed.sh clear` there should be no `inet laglens` table and no leftover CAKE/IFB qdisc)
+Next: Uma runs the lines above and pastes the output; only then are Issues 1 to 5 marked verified. P5 and the older P3/P4 VM items below remain pending.
+
 ## 2026-12-11 · vm-validation-fixes/FEAT-002 (nft timeout refresh) · Auto
 Done: `C.nft_refresh` emits `destroy element` + `add element ... timeout` (atomic in one `nft -f`; destroy is tolerant of absent elements, nft >= 1.0.8). Used by mark_flows, MARK, HOST_BULK, BOOST, PATH. docs/02 §6 updated. UNVERIFIED on Linux.
 How to run (VM): the one-liner in docs/02 §6 (expect `OK`), then `cd /home/ubuntu/Laglens && sudo python3 -m unittest tests.test_nft_refresh_linux -v`.

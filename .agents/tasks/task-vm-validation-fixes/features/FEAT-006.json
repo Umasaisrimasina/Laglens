@@ -1,0 +1,22 @@
+{
+  "id": "FEAT-006",
+  "type": "docs",
+  "description": "Wrap-up documentation and VM commands. Update STATUS.md, INDEX.md (new files), HANDOFF.md (new top entry, 3-6 lines plus the exact single-line VM verification commands from /home/ubuntu/Laglens), task metadata, docs/02 section 5.5/6 and 8 for affected specs. Do not mark Linux-dependent fixes verified. Keep all existing results labelled EMULATED, SMOKE ONLY. Do not start P5, matrix or ML recording.",
+  "status": "completed",
+  "steps": [
+    "Add HANDOFF.md top entry: per issue what changed, root cause findings (Issue 1 exit status; Issue 2 add no-op; Issue 3 HOLD drift timeline conclusion; Issue 4 shared RTT + CUSUM snap), status `software done, VM UNVERIFIED`.",
+    "VM commands, each single-line, `cd /home/ubuntu/Laglens && ...`: git pull; scripts/test.sh tail; bash -n all; `sudo env OUT=results ./lab/testbed.sh run cake` expecting exit 0 and summary.json (`echo EXIT=$?; ls results/*-cake/summary.json`); nft refresh check (from docs/02 section 6); the fault-injection longer run from FEAT-004 with its stability.json print; the matrix retry dry-run; reset inspection (`tc -n ll-rtr qdisc show; sudo ip netns exec ll-rtr nft list tables`).",
+    "Update STATUS.md (Noticed/Blocked lines, mark P3/P4 pending items), INDEX.md file list, docs/02 section 5.5 and 6 consistency check; add a short note in DECISIONS.md? NO (no new decisions); instead record deviations in HANDOFF.",
+    "Commit docs separately: `docs: HANDOFF, STATUS, INDEX for VM validation fixes`."
+  ],
+  "acceptance_criteria": [
+    "STATUS.md, INDEX.md, HANDOFF.md updated; no em dashes in new prose",
+    "All VM commands are single-line and start with cd /home/ubuntu/Laglens",
+    "Full suite passes"
+  ],
+  "verification": [
+    "scripts/test.sh"
+  ],
+  "blocked_reason": null,
+  "findings": "HANDOFF top entry, INDEX.md (fault_inject.sh, stability.py, test_stability, test_fault_inject_shell, test_matrix_shell; test_nft_refresh_linux and test_testbed_shell already listed) and STATUS.md Blocked/Noticed updated. docs/02 5.5 and 6 already consistent with code, no change. scripts/test.sh: 343 tests OK (8 skipped). bash -n of all scripts OK on Mac. All VM-dependent fixes remain UNVERIFIED. Commit contains only docs."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-005",
+  "type": "fix",
+  "description": "Issue 5 [P1]: experiment reliability. (a) Find regression tests that hang on old code (run each test file with a per-file timeout, e.g. `timeout 60 python3 -m unittest tests.X`, and look for loops or waits without bounds in tests/test_p4_review.py, tests/test_runner.py, tests/test_ui_daemon.py, tests/test_daemon.py, anything using subprocess, threads or sockets) and make them bounded with meaningful failure assertions (use subprocess timeout=, threading join with timeout and assertFalse(thread.is_alive()), socket timeouts, `self.fail(...)` messages). (b) Add bounded retries to lab/run_matrix.sh (`--retries N`, default 1 retry, max 5; each retry moves the failed run aside like the existing failed handling, never overwrites; a failed attempt's evidence is kept as `<run>.failed-HHMMSS`; retries only for failures not classified as arm-skipped (exit 3) or usage errors; record attempts in matrix_failures.txt and manifest). (c) Background process failure propagation: in lab/testbed.sh run(), the iperf3 background job `wait \"$ipf\" || true` and the laglens daemon subshell; make a non-zero iperf3 exit or a daemon that exited early/non-zero mark the run failed (status=failed in manifest.txt and non-zero exit) instead of being swallowed, and in scenarios/runner.py check subprocess/background exits (read it, find where Popen results are ignored). (d) Failed experiments clean partial network config: runner/testbed trap that on any failure disarms the daemon, clears router qdiscs/ifb (router_clear from FEAT-001), kills load generators, and does not remove result dirs. (e) Never overwrite previous result directories: audit `mkdir -p`, `>` redirects and results/ writes in lab/testbed.sh run(), lab/run_matrix.sh, scenarios/runner.py; two runs in the same second must not collide (use a unique suffix or fail). Preserve all existing results/ directories (do not touch).",
+  "status": "completed",
+  "steps": [
+    "Run `for f in tests/test_*.py; do timeout 90 python3 -m unittest $f -q || echo FAIL/HANG $f; done` and list slow or hanging tests in findings; fix them.",
+    "Implement retries in lab/run_matrix.sh with --retries; extend --dry-run output to show retries; keep set -uo pipefail semantics.",
+    "Implement failure propagation and cleanup in lab/testbed.sh run() and scenarios/runner.py; extend tests/test_testbed_shell.py (from FEAT-001) and tests/test_runner.py: iperf3 stub exits non-zero -> run fails and status=failed; daemon stub exits early -> fail; cleanup commands present after failure; second run in the same second does not overwrite; matrix retries: stub `python3 -m scenarios.runner` via a PATH stub that fails twice then succeeds -> final success with failed evidence moved aside, and always-failing -> bounded attempts then failure listed; --retries 0 means no retry.",
+    "Update lab/run_matrix.sh header comments and docs/04 or docs/08 sections that describe the matrix runner."
+  ],
+  "acceptance_criteria": [
+    "No test in the suite exceeds its bound; hang tests fail fast with a clear message",
+    "Matrix retry tests pass and are bounded",
+    "Failure propagation tests pass (fail on old code)",
+    "Existing result directories untouched (`git status` shows no change under results/)",
+    "Single commit starting `fix(lab): experiment reliability ...`"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "bash -n lab/run_matrix.sh lab/testbed.sh",
+    "git status --short results | head"
+  ],
+  "blocked_reason": null,
+  "findings": "Per-file test timing: no test file hangs on current code (slowest test_ui_server 6s); all subprocess tests in new code use timeout= and fail with a message. Changes: lab/testbed.sh run() unique run dir via mkdir (-2, -3 suffix), iperf3 and daemon exit status propagated, EXIT trap run_abort (kills jobs, disarm, router_clear, status=failed appended, evidence kept), new `testbed.sh clear`; scenarios/runner.py: LabExecutor.stop raises on non-zero/timed-out loads, cleanup terminates leftovers and runs `testbed.sh clear` when ctx.failed, run() refuses any non-empty run dir; lab/run_matrix.sh: --retries 0..5 (default 1), aside_name helper, MATRIX_RETRY_PAUSE, MATRIX_SKIP_PRIV_CHECK=1 (tests only). docs/04 updated. New file: tests/test_matrix_shell.py (8 tests). Extended tests/test_testbed_shell.py (RunShellTest, 7) and tests/test_runner.py (TestRunReliability, 5). scripts/test.sh: 343 tests OK (8 skipped). Shell RunShellTest fails on old testbed.sh. Linux behaviour (real netns, wait on daemon pid) NOT verified on VM. results/ untouched."
+}

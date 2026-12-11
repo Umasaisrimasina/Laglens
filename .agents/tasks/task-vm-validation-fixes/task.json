@@ -1,0 +1,14 @@
+{
+  "task_id": "task-vm-validation-fixes",
+  "task_description": "Fix five issues from Linux VM validation at dbab665: static CAKE exit, nft timeout refresh, premature bandwidth recovery, cross-direction interference, experiment reliability. No push; all VM-dependent fixes stay UNVERIFIED.",
+  "status": "completed",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005",
+    "FEAT-006"
+  ],
+  "blocked_reason": null
+}
