@@ -151,14 +151,20 @@ class LabExecutor(Executor):
     """EMULATED: namespaces from lab/testbed.sh (ll-cli, ll-rtr, ll-isp, ll-srv). Needs root."""
 
     ARM_MODE = {"none": "none", "none-AA": "none", "static": "cake", "laglens": "laglens"}
+    LOAD_KINDS = ("iperf3_download", "iperf3_upload", "tv_dash", "game_udp")
+    INJECT_ACTIONS = ("step_rate", "netem_delay", "bulk_upload")  # not move_bulk_wan2
+    TV_PORT0 = 5211     # one iperf3 server port per TV (5211..)
+    UPLOAD_PORT = 5202  # HOME_UPLOADER upload server
 
-    def __init__(self, repo=None, popen=subprocess.Popen, run=_sh, srv=None):
+    def __init__(self, repo=None, popen=subprocess.Popen, run=_sh, srv=None,
+                 sleep=time.sleep, settle_s=0.5):
         self.repo = Path(repo or Path(__file__).resolve().parent.parent)
         self.testbed = str(self.repo / "lab" / "testbed.sh")
         # LL_SRV overrides the server address (IPv6 S1 run: LL_SRV=fd00:3::2)
         self.popen, self.run = popen, run
         self.srv = srv or os.environ.get("LL_SRV", "10.0.3.2")
-        self._loads = []
+        self.sleep, self.settle_s = sleep, settle_s
+        self._loads, self._servers, self._finish = [], [], []
 
     def _cli(self, argv):
         return ["ip", "netns", "exec", "ll-cli"] + argv
@@ -187,10 +193,21 @@ class LabExecutor(Executor):
     def probe(self, ctx, step):
         return self._ping(step["seconds"], ctx.outdir / step.get("out", "load_rtt.txt"))
 
+    def _server(self, port):
+        """Extra iperf3 server in ll-srv (the testbed one is single-test, port 5201)."""
+        self._servers.append(self.popen(
+            ["ip", "netns", "exec", "ll-srv", "iperf3", "-s", "-p", str(int(port))],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        self.sleep(self.settle_s)
+
     def start_load(self, ctx, step):
         kind = step.get("kind", "iperf3_download")
-        if kind not in ("iperf3_download", "iperf3_upload"):
+        if kind not in self.LOAD_KINDS:
             raise RunnerError(f"lab executor cannot start load kind {kind!r}")
+        if kind == "tv_dash":
+            return self._tv_dash(ctx, step)
+        if kind == "game_udp":
+            return self._game_udp(ctx, step)
         argv = self._cli(["iperf3", "-c", self.srv, "-P", str(int(step.get("streams", 4))),
                           "-t", str(int(step["seconds"])), "-J"])
         if kind == "iperf3_download":
@@ -198,15 +215,99 @@ class LabExecutor(Executor):
         out = open(ctx.outdir / step.get("out", "download.json"), "w")
         self._loads.append((self.popen(argv, stdout=out, stderr=subprocess.DEVNULL), out))
 
+    def _tv_dash(self, ctx, step):
+        """Each TV namespace pulls a chunk (iperf3 -R -n <chunk_mb>M) then sleeps every_s,
+        on its own server port (the iperf3 server runs one test at a time)."""
+        tvs = step.get("clients", ["tv1", "tv2", "tv3"])
+        base = self.TV_PORT0
+        loop = ('end=$((SECONDS+$1)); while (( SECONDS < end )); do '
+                'iperf3 -c "$2" -p "$3" -R -n "$4"M -J || true; sleep "$5"; done')
+        out_name = step.get("out", "tv_goodput.json")
+        raws = {}
+        for i, tv in enumerate(tvs):
+            if not isinstance(tv, str) or not re.match(r"^[a-z0-9]{1,10}$", tv):
+                raise RunnerError(f"bad tv client name {tv!r}")
+            self._server(base + i)
+            raw = ctx.outdir / f"{Path(out_name).stem}_{tv}.raw"
+            fh = open(raw, "w")
+            argv = ["ip", "netns", "exec", f"ll-{tv}", "bash", "-c", loop, "_",
+                    str(int(step["seconds"])), self.srv, str(base + i),
+                    str(int(step.get("chunk_mb", 4))), str(int(step.get("every_s", 4)))]
+            self._loads.append((self.popen(argv, stdout=fh, stderr=subprocess.DEVNULL), fh))
+            raws[tv] = raw
+        self._finish.append(lambda: self._write_tv_goodput(ctx.outdir / out_name, raws))
+
+    @staticmethod
+    def _write_tv_goodput(path, raws):
+        """tv_goodput.json: {tv: mean Mbps per chunk} (analysis/summarize_matrix.py, Jain)."""
+        from laglens.parsers.iperf3 import parse_iperf3_goodput_mbps
+        dec, res = json.JSONDecoder(), {}
+        for tv, raw in raws.items():
+            try:
+                text = Path(raw).read_text()
+            except OSError:
+                continue
+            vals, i = [], 0
+            while True:
+                i = text.find("{", i)
+                if i < 0:
+                    break
+                try:
+                    obj, i = dec.raw_decode(text, i)
+                except ValueError:
+                    break
+                g = parse_iperf3_goodput_mbps(json.dumps(obj))
+                if g is not None:
+                    vals.append(g)
+            if vals:
+                res[tv] = round(sum(vals) / len(vals), 3)
+        if not res:
+            raise RunnerError("tv_dash produced no completed chunks")
+        Path(path).write_text(json.dumps(res, indent=2))
+
+    def _game_udp(self, ctx, step):
+        """Game client pings the server at `pps` with `bytes` bytes on the wire; the RTTs
+        go to game_rtt.txt (one per line) when the load is stopped."""
+        pps = max(1, int(step.get("pps", 60)))
+        size = max(0, int(step.get("bytes", 100)) - 28)  # minus IP + ICMP headers
+        client = step.get("client", "game")
+        if not isinstance(client, str) or not re.match(r"^[a-z0-9]{1,10}$", client):
+            raise RunnerError(f"bad game client name {client!r}")
+        out = ctx.outdir / step.get("out", "game_rtt.txt")
+        raw = out.with_name(out.name + ".raw")
+        fh = open(raw, "w")
+        argv = ["ip", "netns", "exec", f"ll-{client}", "ping", "-n", "-i", f"{1.0 / pps:.4f}",
+                "-s", str(size), "-w", str(int(step["seconds"])), self.srv]
+        self._loads.append((self.popen(argv, stdout=fh, stderr=subprocess.DEVNULL), fh))
+
+        def finish():
+            rtts = _RTT_RE.findall(raw.read_text())
+            if not rtts:
+                raise RunnerError("game_udp got no replies")
+            out.write_text("".join(r + "\n" for r in rtts))
+        self._finish.append(finish)
+
     def inject(self, ctx, step):
         act = step["action"]
+        if act not in self.INJECT_ACTIONS:
+            extra = " (S5 star: needs policy routing to WAN-2, not in the lab)" \
+                if act == "move_bulk_wan2" else ""
+            raise RunnerError(f"lab executor cannot inject {act!r}{extra}")
         if act == "step_rate":
             self.run([self.testbed, "step", str(step["rate"])])
         elif act == "netem_delay":
             self.run(["tc", "-n", "ll-isp", "qdisc", "change", "dev", "i1", "root",
                       "netem", "delay", str(step["delay"])])
-        else:
-            raise RunnerError(f"lab executor cannot inject {act!r}")
+        elif act == "bulk_upload":  # HOME_UPLOADER: one LAN host uploads in the background
+            ns = step.get("ns", "ll-cli")
+            if not isinstance(ns, str) or not re.match(r"^ll-[a-z0-9]{1,10}$", ns):
+                raise RunnerError(f"bad namespace {ns!r}")
+            self._server(self.UPLOAD_PORT)
+            argv = ["ip", "netns", "exec", ns, "iperf3", "-c", self.srv, "-p",
+                    str(self.UPLOAD_PORT), "-P", str(int(step.get("streams", 4))),
+                    "-t", str(int(step["seconds"])), "-J"]
+            out = open(ctx.outdir / step.get("out", "upload.json"), "w")
+            self._loads.append((self.popen(argv, stdout=out, stderr=subprocess.DEVNULL), out))
 
     def stop(self, ctx, step):
         for proc, fh in self._loads:
@@ -216,6 +317,15 @@ class LabExecutor(Executor):
                 proc.terminate()
             fh.close()
         self._loads = []
+        for srv in self._servers:
+            try:
+                srv.terminate()
+            except Exception:
+                pass
+        self._servers = []
+        finish, self._finish = self._finish, []
+        for f in finish:
+            f()
 
     def collect(self, ctx, step):
         (ctx.outdir / "qdisc_after.txt").write_text(

@@ -199,5 +199,68 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual((self.root / "idle_rtt.txt").read_text(), "10.5\n11.0\n")
 
 
+class TestLabExecutorS3F(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        self.root = Path(self._td.name)
+        self.runs, self.pops = [], []
+
+        class P:
+            def wait(s, timeout=None): return 0
+            def terminate(s): pass
+
+        self.ex = runner.LabExecutor(
+            repo=self.root, run=lambda a, **k: self.runs.append(a),
+            popen=lambda a, **k: self.pops.append(a) or P(), sleep=lambda s: None)
+        self.ctx = runner.Context("S3", "lab", "none", 1, self.root, 0, "EMULATED", {})
+
+    def test_tv_dash_and_game_udp_argv_and_outputs(self):
+        chunk = json.dumps({"end": {"sum_received": {"bits_per_second": 8e6}}})
+        self.ex.start_load(self.ctx, {"kind": "tv_dash", "seconds": 30, "clients": ["tv1", "tv2"],
+                                      "chunk_mb": 4, "every_s": 4, "out": "tv_goodput.json"})
+        self.ex.start_load(self.ctx, {"kind": "game_udp", "seconds": 30, "client": "game",
+                                      "pps": 60, "bytes": 100, "out": "game_rtt.txt"})
+        servers = [p for p in self.pops if "iperf3" in p and "-s" in p]
+        self.assertEqual([p[-1] for p in servers], ["5211", "5212"])
+        tv1 = [p for p in self.pops if p[:4] == ["ip", "netns", "exec", "ll-tv1"]][0]
+        self.assertEqual(tv1[4:6], ["bash", "-c"])
+        self.assertEqual(tv1[8:], ["30", "10.0.3.2", "5211", "4", "4"])
+        self.assertIn('-R -n "$4"M -J', tv1[6])
+        game = [p for p in self.pops if p[3] == "ll-game"][0]
+        self.assertEqual(game, ["ip", "netns", "exec", "ll-game", "ping", "-n", "-i", "0.0167",
+                                "-s", "72", "-w", "30", "10.0.3.2"])
+        (self.root / "tv_goodput_tv1.raw").write_text(chunk + chunk)
+        (self.root / "tv_goodput_tv2.raw").write_text(chunk)
+        (self.root / "game_rtt.txt.raw").write_text("x time=12.5 ms\nx time=13 ms\n")
+        self.ex.stop(self.ctx, {})
+        self.assertEqual(json.loads((self.root / "tv_goodput.json").read_text()),
+                         {"tv1": 8.0, "tv2": 8.0})
+        self.assertEqual((self.root / "game_rtt.txt").read_text(), "12.5\n13\n")
+
+    def test_bulk_upload_argv_and_unsupported_move(self):
+        self.ex.inject(self.ctx, {"action": "bulk_upload", "seconds": 5, "ns": "ll-cli"})
+        up = self.pops[-1]
+        self.assertEqual(up[:5], ["ip", "netns", "exec", "ll-cli", "iperf3"])
+        self.assertIn("5202", up)
+        self.assertEqual(up[up.index("-t") + 1], "5")
+        with self.assertRaises(runner.RunnerError):
+            self.ex.inject(self.ctx, {"action": "move_bulk_wan2"})
+
+    def test_all_s1_s2_s3_f_steps_supported(self):
+        root = Path(__file__).resolve().parent.parent
+        for name in ("S1", "S2", "S3", "F"):
+            sc = runner.load_scenario(root / "scenarios" / f"{name}.json")
+            for st in sc["steps"]:
+                if st["op"] == "start_load":
+                    self.assertIn(st.get("kind", "iperf3_download"),
+                                  runner.LabExecutor.LOAD_KINDS, name)
+                elif st["op"] == "inject":
+                    self.assertIn(st["action"], runner.LabExecutor.INJECT_ACTIONS, name)
+        s5 = runner.load_scenario(root / "scenarios" / "S5.json")
+        self.assertTrue(s5.get("star"))
+
+
 if __name__ == "__main__":
     unittest.main()

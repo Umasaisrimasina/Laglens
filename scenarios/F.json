@@ -1,6 +1,6 @@
 {
   "name": "F",
-  "description": "Locator fault bench with ground-truth timestamps. Download bulk runs the whole time; rate drop at t=12 s (truth LINE_DOWN, back at 30 s); netem +80 ms at t=50 s after the load ended (truth ISP_PATH, restored at 65 s). Host upload (HOME_UPLOADER) and Wi-Fi hog (WIFI_STATION, real only) are not injected here: LabExecutor can start loads only at the start, so those need an executor extension or a manual run.",
+  "description": "Locator fault bench with ground-truth timestamps. Download bulk runs the whole time; rate drop at t=12 s (truth LINE_DOWN, back at 30 s); netem +80 ms at t=50 s after the load ended (truth ISP_PATH, restored at 65 s). A 5 s host upload from ll-cli at t=43 s (truth HOME_UPLOADER) runs after the download ended. The Wi-Fi hog (WIFI_STATION) is real only and not injectable in netns.",
   "envs": ["lab"],
   "wan": "fibre",
   "steps": [
@@ -10,6 +10,7 @@
     {"op": "start_load", "kind": "iperf3_download", "seconds": 40, "streams": 4, "out": "download.json"},
     {"op": "inject", "at_s": 12, "action": "step_rate", "rate": "20mbit", "truth": "LINE_DOWN", "detail": "rate drop under bulk"},
     {"op": "inject", "at_s": 30, "action": "step_rate", "rate": "100mbit", "detail": "rate restored"},
+    {"op": "inject", "at_s": 43, "action": "bulk_upload", "seconds": 5, "streams": 4, "ns": "ll-cli", "out": "upload.json", "truth": "HOME_UPLOADER", "detail": "bulk upload from one LAN host"},
     {"op": "inject", "at_s": 50, "action": "netem_delay", "delay": "90ms", "truth": "ISP_PATH", "detail": "+80 ms with no load"},
     {"op": "inject", "at_s": 65, "action": "netem_delay", "delay": "10ms", "detail": "delay restored"},
     {"op": "probe", "seconds": 75, "out": "load_rtt.txt"},

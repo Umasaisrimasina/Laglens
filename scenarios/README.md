@@ -31,8 +31,8 @@ Spec: `.kiro/specs/06-experiments/`; scenario parameters: `docs/04_TEST_PLAN.md`
 | `reset` | | back to a clean state (lab: `testbed.sh down` + `up`; home: `laglens --reset`) |
 | `set_arm` | | apply the arm given on the command line (none, static, autorate, laglens, none-AA) |
 | `idle_probe` | `seconds`, `out` (idle_rtt.txt) | call-like probe with no load |
-| `start_load` | `seconds`, `kind` (iperf3_download, iperf3_upload), `streams`, `out` (download.json), `bitrate_mbps` | start a load in the background |
-| `inject` | `action` (step_rate, netem_delay, ...), `rate`/`delay`, `at_s`, `truth`, `detail` | change the condition. With `at_s` it fires that many seconds after the first `start_load`, while the next `probe` runs. Its start and end time and `truth` (expected verdict) are written to `events.jsonl` as ground truth. Without `at_s` it runs in sequence |
+| `start_load` | `seconds`, `kind` (iperf3_download, iperf3_upload, lab only: tv_dash with `clients`, `chunk_mb`, `every_s`; game_udp with `client`, `pps`, `bytes`), `streams`, `out` (download.json), `bitrate_mbps` | start a load in the background |
+| `inject` | `action` (step_rate, netem_delay, bulk_upload with `seconds`/`ns`/`streams` for HOME_UPLOADER; move_bulk_wan2 is not supported in the lab, S5 is a star scenario), `rate`/`delay`, `at_s`, `truth`, `detail` | change the condition. With `at_s` it fires that many seconds after the first `start_load`, while the next `probe` runs. Its start and end time and `truth` (expected verdict) are written to `events.jsonl` as ground truth. Without `at_s` it runs in sequence |
 | `probe` | `seconds`, `out` (load_rtt.txt) | probe under load; blocks for `seconds` |
 | `stop` | | stop loads, wait for them |
 | `collect` | | `tc -s qdisc`, other evidence |

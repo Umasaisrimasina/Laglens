@@ -1,6 +1,6 @@
 {
   "name": "S3",
-  "description": "3 TVs + a game on the LAN bridge (testbed CLIENTS=1). TVs: DASH-like chunks (iperf3 -R -n 4M every 4 s, about 8 Mbps each). Game: UDP 60 pps, 100 B both ways. NOTE: the kinds tv_dash and game_udp are not implemented by LabExecutor yet; the run fails with a clear error until an executor adds them.",
+  "description": "3 TVs + a game on the LAN bridge (testbed CLIENTS=1). TVs: DASH-like chunks (iperf3 -R -n 4M every 4 s, about 8 Mbps each). Game: UDP 60 pps, 100 B both ways. LabExecutor: each TV namespace has its own iperf3 server port (5211+); tv_goodput.json holds the mean Mbps per chunk per TV (Jain input); the game pings at 60 pps with 100 B packets into game_rtt.txt.",
   "envs": ["lab"],
   "wan": "fibre",
   "clients": "CLIENTS=1",
