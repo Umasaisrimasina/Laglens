@@ -43,6 +43,7 @@ class Enforcer:
         self.shell = shell
         self.log = log
         self.ctinfo = True if caps is None else bool(caps.ctinfo)
+        self.nft_destroy = True if caps is None else bool(caps.nft_destroy)
         self.fallback = False          # nft fallback rules in use (PATH disabled)
         self.path_ready = False
         self.is_setup = False
@@ -72,6 +73,24 @@ class Enforcer:
     def _run(self, cmds, tolerant=False):
         for c in cmds:
             self.shell.run(c, check=not (tolerant or _tolerant(c)))
+
+    @staticmethod
+    def _is_refresh(cmds):
+        return len(cmds) >= 2 and all(c[0] == "nft" and c[2] == "element" for c in cmds)
+
+    def _run_nft_batch(self, cmds):
+        """Run nft commands as one `nft -f` file (one kernel transaction): a failed `add`
+        leaves the old element in place instead of a destroyed one."""
+        fd, path = tempfile.mkstemp(prefix="laglens-", suffix=".nft")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(" ".join(c[1:]) for c in cmds) + "\n")
+            self.shell.run(C.NFT_APPLY[:2] + [path], check=True)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
 
     def _undo_quiet(self, cmds):
         for c in cmds:
@@ -173,7 +192,8 @@ class Enforcer:
             raise EnforcerError(f"invalid family: {family!r}")
         if isinstance(port, bool) or not isinstance(port, int):
             raise EnforcerError(f"invalid port: {port!r}")
-        return C.nft_refresh(f"{cls}{family}", f"{ip} . {proto} . {port}", MARK_TTL_S)
+        return C.nft_refresh(f"{cls}{family}", f"{ip} . {proto} . {port}", MARK_TTL_S,
+                             self.nft_destroy)
 
     def mark_flows(self, flows):
         """Refresh classifier marks (60 s timeout) with one `nft -f` per call.
@@ -183,12 +203,14 @@ class Enforcer:
         Every element is validated first (a bad flow is logged and skipped); the valid
         ones go into one temp script. Returns the number of flows marked."""
         lines = []
+        n = 0
         for f in flows:
             if f.cls not in MARK_CLASSES or f.abstained:
                 continue
             try:
                 cmds, _ = self._mark_cmds(f.cls, f.lan_ip, f.proto, f.lan_port, f.family)
                 lines.extend(" ".join(c[1:]) for c in cmds)
+                n += 1
             except (ValueError, EnforcerError) as e:
                 self.log.write("error", where="enforcer.mark_flows", message=f"{f.key}: {e}")
         self.last_marks_script = "\n".join(lines) + "\n" if lines else ""
@@ -200,14 +222,14 @@ class Enforcer:
                 fh.write(self.last_marks_script)
             self.shell.run(C.NFT_APPLY[:2] + [path], check=True)
         except ShellError as e:
-            self.log.write("error", where="enforcer.mark_flows", message=f"batch of {len(lines) // 2}: {e}")
+            self.log.write("error", where="enforcer.mark_flows", message=f"batch of {n}: {e}")
             return 0
         finally:
             try:
                 os.unlink(path)
             except OSError:
                 pass
-        return len(lines) // 2
+        return n
 
     # ---- apply / undo --------------------------------------------------
     def _build(self, a):
@@ -239,7 +261,7 @@ class Enforcer:
             if timeout is None:
                 cmds, undo = C.nft_add(name + fam, ip)
             else:
-                cmds, undo = C.nft_refresh(name + fam, ip, timeout)
+                cmds, undo = C.nft_refresh(name + fam, ip, timeout, self.nft_destroy)
             return cmds, undo, {}
         if k == ActionKind.AIRTIME:
             wl = self.cfg.wifi
@@ -256,7 +278,10 @@ class Enforcer:
         cmds, undo, extra = self._build(a)
         a.undo = dict(extra, cmds=undo)
         try:
-            self._run(cmds)
+            if self._is_refresh(cmds):
+                self._run_nft_batch(cmds)
+            else:
+                self._run(cmds)
         except ShellError as e:
             self._undo_quiet(undo)
             self.log.write("error", where="enforcer.apply", message=f"{a.id} {a.kind.value}: {e}")

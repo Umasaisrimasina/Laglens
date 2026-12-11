@@ -39,6 +39,16 @@ class ProbeTest(unittest.TestCase):
         self.assertTrue(c.airtime and c.aql and c.cake and c.ifb and c.ctinfo and c.nft and c.conntrack)
         self.assertEqual(c.wifi_iface, "wlan0")
 
+    def test_old_nft_version_degrades_with_note(self):
+        s = FakeShell(ALL, IW_AIRTIME)
+        s.read = lambda argv: "nftables v1.0.6 (Lester Gooch #5)\n" if argv[0] == "nft" else IW_AIRTIME
+        c = probe(cfg(), s)
+        self.assertFalse(c.nft_destroy)
+        self.assertEqual(c.level, Level.FULL)
+        self.assertTrue(any("nft < 1.0.8" in n for n in c.notes))
+        s.read = lambda argv: "nftables v1.0.9 (Old Doris #3)\n" if argv[0] == "nft" else IW_AIRTIME
+        self.assertTrue(probe(cfg(), s).nft_destroy)
+
     def test_partial(self):
         c = probe(cfg(), FakeShell(ALL, IW_PLAIN))
         self.assertEqual(c.level, Level.PARTIAL)
@@ -48,7 +58,7 @@ class ProbeTest(unittest.TestCase):
         s = FakeShell(ALL, IW_AIRTIME)
         c = probe(cfg(wifi=""), s)
         self.assertEqual(c.level, Level.ADDON)
-        self.assertEqual(s.reads, [])
+        self.assertEqual([r for r in s.reads if r[0] != "nft"], [])   # no iw read
 
     def test_diagnose_missing_cake_or_nft(self):
         self.assertEqual(probe(cfg(), FakeShell(ALL - {"sch_cake"}, IW_AIRTIME)).level, Level.DIAGNOSE)
@@ -74,7 +84,7 @@ class ProbeTest(unittest.TestCase):
         s = FakeShell(ALL, IW_AIRTIME)
         c = probe(cfg(ssh="root@10.0.0.2"), s)
         self.assertEqual(c.level, Level.FULL)
-        self.assertEqual(s.reads[0][:4], ["ssh", "-o", "BatchMode=yes", "--"])
+        self.assertEqual([r for r in s.reads if r[0] != "nft"][0][:4], ["ssh", "-o", "BatchMode=yes", "--"])
 
     def test_bad_ssh_rejected(self):
         with self.assertRaises(ValueError):

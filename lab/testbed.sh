@@ -141,8 +141,7 @@ router_mode() {
     trap - EXIT
     return 0
   fi
-  trap - EXIT
-  echo "unknown mode $mode" >&2; exit 1
+  echo "unknown mode $mode" >&2; exit 1   # keeps the EXIT trap: clears the router and marks a run failed
 }
 
 daemon_alive() {  # exit 0 if the laglens daemon recorded in run dir $1 is running

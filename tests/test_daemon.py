@@ -103,7 +103,8 @@ class DaemonTest(unittest.TestCase):
         self.assertIn("Your connection lagged", verify["report"])
         self.assertIn("kept", verify["report"])
         self.assertNotIn("safe_mode", self.types())
-        self.assertTrue(any("bulkhost4" in c for c in self.shell.history))
+        # setup script plus the host_bulk refresh batch (one `nft -f` file, content not kept)
+        self.assertGreaterEqual(sum(c.startswith("nft -f") for c in self.shell.history), 2)
 
     def test_rollback_undoes_action(self):
         samples = scripted_fault()[:8] + [sample(t, 60.0, UP_BPS) for t in range(8, 25)]

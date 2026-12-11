@@ -1,6 +1,8 @@
 """Capability probe (docs/02 5.9, spec 04 req 1). Read-only checks via an injected Shell."""
 from __future__ import annotations
 
+import re
+
 from laglens.core.contracts import Capabilities, Level
 from laglens.core.config import _LEVEL_ORDER as _ORDER  # one int mapping (0 = FULL)
 from laglens.core.shell import _SSH_RE
@@ -27,11 +29,18 @@ def _iw_phy(cfg, shell) -> str:
     return shell.read(["ssh", "-o", "BatchMode=yes", "--", ssh, "iw phy"])
 
 
+def _nft_has_destroy(text) -> bool:
+    """`destroy element` needs nft >= 1.0.8. An unparseable version is assumed fine."""
+    m = re.search(r"v(\d+)\.(\d+)\.(\d+)", text or "")
+    return True if not m else tuple(int(x) for x in m.groups()) >= (1, 0, 8)
+
+
 def probe(cfg, shell) -> Capabilities:
     cake = shell.ok(["modinfo", "sch_cake"])
     ifb = shell.ok(["modinfo", "ifb"])
     ctinfo = shell.ok(["modinfo", "act_ctinfo"])
     nft = shell.ok(["nft", "--version"])
+    nft_destroy = _nft_has_destroy(shell.read(["nft", "--version"])) if nft else True
     conntrack = shell.ok(["conntrack", "--version"])
 
     wifi_iface = cfg.wifi.iface
@@ -46,6 +55,8 @@ def probe(cfg, shell) -> Capabilities:
         notes.append("sch_cake missing: no shaping")
     if not nft:
         notes.append("nft missing: no marking")
+    if not nft_destroy:
+        notes.append("nft < 1.0.8: no `destroy element`, timeouts refresh with add+delete+add")
     if cake and not ifb:
         notes.append("ifb missing: no ingress shaping")
     if not ctinfo:
@@ -69,5 +80,5 @@ def probe(cfg, shell) -> Capabilities:
         level = forced
 
     return Capabilities(level=level, cake=cake, ifb=ifb, ctinfo=ctinfo, nft=nft,
-                        conntrack=conntrack, airtime=airtime, aql=aql,
+                        conntrack=conntrack, airtime=airtime, aql=aql, nft_destroy=nft_destroy,
                         wifi_iface=wifi_iface, notes=notes)

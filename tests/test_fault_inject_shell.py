@@ -32,6 +32,10 @@ class FaultInjectShellTest(unittest.TestCase):
         for name in ("tc", "ip", "modprobe", "nft", "conntrack", "jq", "iperf3", "sleep"):
             (self.bin / name).write_text(STUB)
         (self.bin / "date").write_text(DATE)
+        # the laglens daemon (ip netns exec ... --no-dashboard) must stay alive until disarmed
+        (self.bin / "ip").write_text(STUB.replace(
+            "exit 0", 'if [[ "$*" == *--no-dashboard* ]]; then exec /bin/sleep 120; fi\n'
+            'if [[ "$*" == *iperf3* && -n ${STUB_IPERF_FAIL:-} ]]; then exit 1; fi\nexit 0'))
         for f in self.bin.iterdir():
             f.chmod(0o755)
         self.log = t / "stub.log"
@@ -69,6 +73,20 @@ class FaultInjectShellTest(unittest.TestCase):
         tbf = [l for l in calls.splitlines() if "tbf rate" in l and "dev i0" in l]
         self.assertEqual([l.split("rate ")[1].split()[0] for l in tbf],
                          ["100mbit", "20mbit", "100mbit", "100mbit"])   # start, step, back, cleanup
+
+    def test_iperf3_failure_marks_run_failed_and_keeps_evidence(self):
+        r = self.call(STUB_IPERF_FAIL="1")
+        self.assertNotEqual(r.returncode, 0)
+        d = next(self.out.iterdir())
+        m = (d / "manifest.txt").read_text()
+        self.assertIn("status=failed", m)
+        self.assertIn("iperf3 load exited 1", m)
+        self.assertTrue((d / "timeline.txt").exists())   # evidence kept
+
+    def test_success_records_status_ok(self):
+        r = self.call()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("status=ok", (next(self.out.iterdir()) / "manifest.txt").read_text())
 
     def test_bad_settings_rejected(self):
         r = self.call(STEP_AT="50")

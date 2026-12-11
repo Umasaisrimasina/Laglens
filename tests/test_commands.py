@@ -131,6 +131,14 @@ class NftTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=(s, e, t)):
                 C.nft_refresh(s, e, t)
 
+    def test_refresh_legacy_without_destroy(self):
+        cmds, undo = C.nft_refresh("voice4", "10.0.1.2 . udp . 51820", 60, destroy=False)
+        self.assertEqual([c[1] for c in cmds], ["add", "delete", "add"])   # never ENOENT
+        self.assertNotIn("destroy", [c[1] for c in cmds])
+        self.assertIn("timeout 60s", cmds[2][-1])
+        self.assertNotIn("timeout", cmds[0][-1])
+        self.assertEqual(undo, C.nft_del("voice4", "10.0.1.2 . udp . 51820")[0])
+
     def test_rejects_bad_input(self):
         for s, e in (("voice4", "10.0.1.2; reboot . udp . 1"), ("voice4", "fd00::1 . udp . 1"),
                      ("voice4", "10.0.1.2 . gre . 1"), ("voice4", "10.0.1.2 . udp . 99999"),

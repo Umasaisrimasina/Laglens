@@ -176,6 +176,15 @@ class MarkTests(unittest.TestCase):
             "destroy element inet laglens game6 { 2001:db8::2 . tcp . 3074 }",
             "add element inet laglens game6 { 2001:db8::2 . tcp . 3074 timeout 60s }"])
 
+    def test_old_nft_marks_use_add_delete_add(self):
+        caps = Capabilities(level=Level.FULL, cake=True, ifb=True, ctinfo=True, nft=True,
+                            conntrack=True, airtime=True, aql=True, nft_destroy=False)
+        e, sh, _ = mk(caps=caps)
+        self.assertEqual(e.mark_flows([self.flow("10.0.1.2", 4)]), 1)
+        self.assertEqual([l.split()[0] for l in e.last_marks_script.splitlines()],
+                         ["add", "delete", "add"])
+        self.assertNotIn("destroy", e.last_marks_script)
+
     def test_mixed_batch_order_and_invalid_skipped(self):
         e, sh, log = mk()
         n = e.mark_flows([self.flow("10.0.1.2", 4), self.flow("10.0.1.9; x", 4),
@@ -217,7 +226,10 @@ class ApplyUndoTests(unittest.TestCase):
         e.setup()
         sh.history.clear()
         e.apply(a)
-        self.assertEqual(sh.history, [j(c) for c in cmds])
+        if cmds[0][:3] == ["nft", "destroy", "element"]:   # refresh: one nft -f transaction
+            self.assertEqual(norm(sh.history), ["nft -f <NFT>"])
+        else:
+            self.assertEqual(sh.history, [j(c) for c in cmds])
         self.assertEqual(a.undo["cmds"], undo)
         if kind_state:
             self.assertIn(a.id, e.active)
@@ -266,13 +278,14 @@ class ApplyUndoTests(unittest.TestCase):
         self.check(a, c, u, kind_state=False)
 
     def test_failed_apply_runs_undo_and_raises(self):
-        sh = FailShell(r"nft add element")
+        sh = FailShell(r"nft -f")
         e, _, log = mk(shell=sh)
         a = act(ActionKind.HOST_BULK, {"ip": "10.0.1.2"}, 120)
         with self.assertRaises(ShellError):
             e.apply(a)
         c, u = C.nft_refresh("bulkhost4", "10.0.1.2", 120)
-        self.assertEqual(sh.history, [j(c[0]), j(c[1]), j(u[0])])  # destroy, failing add, undo
+        self.assertEqual(norm(sh.history), ["nft -f <NFT>", j(u[0])])  # one failing batch, undo
+        self.assertFalse([h for h in sh.history if h.startswith("nft destroy")])  # never separate
         self.assertNotIn("a1", e.active)
         self.assertEqual(log.tail()[-1]["type"], "error")
 

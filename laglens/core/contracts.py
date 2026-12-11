@@ -48,6 +48,7 @@ class Capabilities:
     cake: bool; ifb: bool; ctinfo: bool; nft: bool; conntrack: bool
     airtime: bool; aql: bool
     wifi_iface: str = ""
+    nft_destroy: bool = True   # nft >= 1.0.8: `destroy element` is available
     notes: list[str] = field(default_factory=list)
 
 

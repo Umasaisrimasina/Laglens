@@ -44,13 +44,14 @@ fault_run() {
   mkdir -p "$OUT"
   dir="$OUT/$(date +%Y%m%d-%H%M%S)-fault-laglens"
   mkdir "$dir"                      # fails if it exists: a run dir is never overwritten
-  FAULT_DIR=$dir FAULT_NEW=$out_new
+  FAULT_DIR=$dir FAULT_NEW=$out_new FAULT_FAIL=""
   trap fault_cleanup EXIT INT TERM
 
   isp_line "$DOWN" "$UP"            # start from the nominal line
   # 5 s arm sleep + idle + 1 s + load, plus 30 s so the daemon outlives the window
+  RUN_DIR=$dir                      # a router_mode failure marks this run failed (run_abort)
   router_mode laglens "$dir" "$(( 5 + IDLE_S + 1 + LOAD_S + 30 ))"
-  trap fault_cleanup EXIT INT TERM  # router_mode drops its own EXIT trap on success
+  RUN_DIR=""; trap fault_cleanup EXIT INT TERM  # router_mode drops its own EXIT trap on success
   { echo "mode=laglens-fault DOWN=$DOWN UP=$UP STEP_TO=$STEP_TO STEP_AT=$STEP_AT STEP_BACK_AT=${STEP_BACK_AT:-none} IDLE_S=$IDLE_S LOAD_S=$LOAD_S kernel=$(uname -r)"
     echo "label=EMULATED, SMOKE ONLY, UNVERIFIED until run on the VM"
     tc -n ll-rtr -s qdisc show; tc -n ll-isp qdisc show; } > "$dir/manifest.txt"
@@ -71,9 +72,15 @@ fault_run() {
     sleep "$(( STEP_BACK_AT - STEP_AT ))"
     t_back=$(now); isp_line "$DOWN" "$UP"
   fi
-  wait "$ipf" || true
+  local irc=0 prc=0
+  wait "$ipf" || irc=$?
   local t_end; t_end=$(now)
-  wait "$prb" || true
+  wait "$prb" || prc=$?
+  [[ $irc -eq 0 ]] || FAULT_FAIL="iperf3 load exited $irc (see $dir/download.json)"
+  [[ $prc -eq 0 ]] || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }load probe exited $prc"
+  if ! daemon_alive "$dir"; then   # the daemon must outlive the load window
+    FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }laglens daemon exited before the load ended (see $dir/daemon.log)"
+  fi
   tc -n ll-rtr -s qdisc show > "$dir/qdisc_after.txt"
 
   sleep 3
@@ -103,8 +110,15 @@ with open(out, "w") as fh:
         fh.write(f"{name} {t:.3f} {t - step:+.1f} {r2}\n")
 PY
   python3 -I "$here/stability.py" "$dir/decisions.jsonl" --isp-kbit "$isp_kbit" --dir down \
-    --end-ts "$t_end" --load-end-ts "$t_end" --out "$dir/stability.json" || true
-  python3 -I "$here/summarize.py" "$dir" || true
+    --end-ts "$t_end" --load-end-ts "$t_end" --out "$dir/stability.json" \
+    || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }stability.py failed"
+  python3 -I "$here/summarize.py" "$dir" \
+    || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }summarize.py failed"
+  if [[ -n $FAULT_FAIL ]]; then
+    echo "[fault] FAILED: $FAULT_FAIL" >&2
+    return 1   # fault_cleanup records status=failed and keeps the evidence
+  fi
+  echo "status=ok" >> "$dir/manifest.txt"
   echo "[fault] done: $dir (EMULATED, SMOKE ONLY; UNVERIFIED until run on the VM)"
 }
 
@@ -113,6 +127,10 @@ fault_cleanup() {
   trap - EXIT INT TERM
   jobs -p | xargs kill 2>/dev/null || true
   if [[ -n ${FAULT_DIR:-} ]]; then
+    if [[ $rc -ne 0 ]]; then   # evidence stays; only status lines are appended
+      [[ -z ${FAULT_FAIL:-} ]] || echo "failure=$FAULT_FAIL" >> "$FAULT_DIR/manifest.txt" 2>/dev/null || true
+      echo "status=failed exit=$rc" >> "$FAULT_DIR/manifest.txt" 2>/dev/null || true
+    fi
     disarm "$FAULT_DIR" || true
     isp_line "$DOWN" "$UP" 2>/dev/null || true       # always leave the ISP at its nominal rate
     router_clear
