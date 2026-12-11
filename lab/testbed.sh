@@ -25,6 +25,7 @@
 #   ./testbed.sh clients | isp2     # add the same extras to a testbed that is already up
 #   ./testbed.sh arm MODE DIR [SECS] # set the router arm: none|cake|laglens|autorate (runner use);
 #                                     SECS = how long the laglens daemon runs (must cover the scenario)
+#   ./testbed.sh disarm DIR | alive DIR  # stop / probe the laglens daemon armed into run dir DIR
 #     autorate = CAKE + cake-autorate; needs CAKE_AUTORATE_DIR (clone) and CAKE_AUTORATE_CONFIG
 #     (D6: skip and document if it does not work within 30 min)
 # laglens mode also writes daemon.log and decisions.jsonl (this run's events) into the run dir.
@@ -104,9 +105,12 @@ router_mode() {
   if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
     local secs=${LAGLENS_SECONDS:-${3:-$(( IDLE_S + LOAD_S + 15 ))}}
     DLOG0=$(wc -l < "$here/../results/live/decisions.jsonl" 2>/dev/null || echo 0)  # append-only log
-    ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
+    disarm "$2"   # never leave an earlier daemon running beside this one
+    # exec keeps the subshell pid as the daemon pid, so disarm can signal it
+    ( cd "$here/.." && exec ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
         --config configs/lab.json --no-dashboard --seconds "$secs" \
         >> "$2/daemon.log" 2>&1 ) &
+    echo $! > "$2/daemon.pid"
     sleep 5  # let setup finish before measuring
     return
   fi
@@ -123,6 +127,22 @@ router_mode() {
     return
   fi
   echo "unknown mode $mode" >&2; exit 1
+}
+
+daemon_alive() {  # exit 0 if the laglens daemon recorded in run dir $1 is running
+  local pid; pid=$(cat "$1/daemon.pid" 2>/dev/null) || return 1
+  [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null
+}
+
+disarm() {  # stop the laglens daemon of run dir $1 (SIGTERM, wait up to 20 s, then SIGKILL)
+  local pid i; pid=$(cat "$1/daemon.pid" 2>/dev/null) || return 0
+  [[ -n $pid ]] || return 0
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null || true
+    for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null || true
+  fi
+  rm -f "$1/daemon.pid"
 }
 
 start_autorate() {  # cake-autorate (lynxthecat) on top of static CAKE; the commit goes in the run dir
@@ -227,6 +247,8 @@ case ${1:-} in
   step) isp_line "${2:?rate}" "$UP"; DOWN=$2; echo "ISP download rate now $2" ;;
   clients) up_clients ;;
   isp2) up_isp2 ;;
+  disarm) disarm "${2:?run dir}" ;;
+  alive) daemon_alive "${2:?run dir}" ;;
   arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" "${4:-}" ;;
   down) for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
   *) sed -n '2,32p' "$0"; exit 1 ;;

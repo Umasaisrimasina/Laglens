@@ -225,8 +225,9 @@ def stability(decisions) -> dict:
         return out
     ts = [d["ts"] for d in decisions if "ts" in d]
     minutes = (max(ts) - min(ts)) / 60.0 if len(ts) > 1 else 0
-    acts = [d for d in decisions if (d.get("type") == "action" and str(d.get("kind", "")).startswith("rate"))
-            or d.get("type") == "rate"]
+    # one change writes an `action` (rate_cut) and then a `rate` event from the enforcer;
+    # count the enforcer's `rate` events only, so a change is counted once
+    acts = [d for d in decisions if d.get("type") == "rate"]
     if minutes > 0:
         out["rate_changes_per_min"] = len(acts) / minutes
         rb = [d for d in decisions if d.get("type") == "verify" and d.get("outcome") == "rollback"]

@@ -53,6 +53,8 @@ How to run (VM, one command per line, in this order; paste back the output named
 Next: user runs A-E and pastes output; then tick 06/9 and 07/3, fill 07/5 numbers, tune the locator, and only then tag `p4-done`.
 
 ## 2026-12-11 · FEAT-010 (P4 review v1 fixes) · Auto
+Review v3 (FEAT-011): `testbed.sh arm laglens` writes `daemon.pid` in the run dir; new `testbed.sh disarm DIR` (SIGTERM, wait) and `alive DIR`; the runner checks the daemon is alive at `collect`, then disarms it, and always disarms in `cleanup`. Rate changes are counted from `rate` events only. Manual `arm`/`run` usage is unchanged (`arm MODE DIR [SECS]`).
+
 Done: laglens arm daemon now runs scenario seconds + 30 (`testbed.sh arm MODE DIR SECS`); `collect` copies this run's `decisions.jsonl` slice and fails the run if the daemon stopped early. `tick` events carry cpu, wans, queues, classes; replay and analysis read `tick` and `rate`/`params.kbit` (real-log tests added). Runner refuses an existing run folder; home static arm prints the CAKE recipe; SIM runs need `bitrate_mbps` and a budget abort prints a stop-the-load instruction. Server: JSON Content-Type + Origin checks, per-client rate limit, timeout. `vm_gate.txt` appended with commit; matrix moves failed cells aside; report flags unequal N and will not overwrite REPORT.md without `--force`; anonymiser scrubs host, home path, SIM name.
 Justified: seed stays a manifest label only (nothing is random). LAN HTTP stays plain (documented). Nothing ran on Linux.
 

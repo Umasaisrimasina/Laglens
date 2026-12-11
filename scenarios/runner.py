@@ -142,6 +142,7 @@ class Executor:
     def probe(self, ctx, step): return None
     def stop(self, ctx, step): return None
     def collect(self, ctx, step): return None
+    def cleanup(self, ctx): return None     # always called once at the end of run()
     def summarize(self, ctx, step): return None
 
     def versions(self) -> dict:
@@ -349,7 +350,30 @@ class LabExecutor(Executor):
         (ctx.outdir / "qdisc_after.txt").write_text(
             self.run(["tc", "-n", "ll-rtr", "-s", "qdisc", "show"]).stdout)
         if ctx.arm == "laglens" and self._arm_t0 is not None:
-            self._collect_decisions(ctx)
+            try:
+                self._check_daemon_alive(ctx)
+                self._collect_decisions(ctx)
+            finally:
+                self._disarm(ctx)
+
+    def _check_daemon_alive(self, ctx):
+        """A daemon killed without a `stop` event (OOM, kill -9) leaves no trace in the log."""
+        try:
+            self.run([self.testbed, "alive", str(ctx.outdir)])
+        except (OSError, subprocess.CalledProcessError) as e:
+            raise RunnerError("laglens daemon is not running at the end of the scenario "
+                              "(see daemon.log); the arm is not valid") from e
+
+    def cleanup(self, ctx):
+        self._disarm(ctx)
+
+    def _disarm(self, ctx):
+        """Stop the daemon so it cannot touch the next cell. Best effort."""
+        if ctx.arm == "laglens" and self._arm_t0 is not None:
+            try:
+                self.run([self.testbed, "disarm", str(ctx.outdir)])
+            except (OSError, subprocess.CalledProcessError):
+                pass
 
     def _collect_decisions(self, ctx):
         """Copy this run's slice of the decision log; fail if the daemon stopped early."""
@@ -637,6 +661,10 @@ def run(scenario, env, arm, run_k, outdir, seed=0, executor=None, day_dir=None,
         watcher_stop.set()
         if watcher is not None:
             watcher.join(timeout=3)
+        try:
+            executor.cleanup(ctx)
+        except Exception:
+            pass
         if aborted.is_set() and status == "ok":
             status, error = "aborted", "mobile-data budget used up"
         usage = None
