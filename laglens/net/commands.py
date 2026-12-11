@@ -150,14 +150,32 @@ def _elem(set_name, elem):
     return addr
 
 
-def nft_add(set_name, elem, timeout=None):
-    """Add an element, optionally with a timeout in seconds (1-86400)."""
+def _timeout(timeout):
+    if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 86400:
+        raise ValueError(f"invalid timeout (need int 1-86400): {timeout!r}")
+    return f" timeout {timeout}s"
+
+
+def nft_refresh(set_name, elem, timeout):
+    """Insert or refresh an element's timeout (seconds, 1-86400).
+
+    `add element` on an existing element leaves its expiry untouched (kernel kept
+    `expires 39s` after 20 s on a 60 s set), so emit `destroy element` (no error when
+    the element is absent, nft >= 1.0.8, kernel >= 6.3) then `add element ... timeout`.
+    Both lines in one `nft -f` file form one atomic transaction. Undo deletes the element."""
     e = _elem(set_name, elem)
-    t = ""
-    if timeout is not None:
-        if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 86400:
-            raise ValueError(f"invalid timeout (need int 1-86400): {timeout!r}")
-        t = f" timeout {timeout}s"
+    t = _timeout(timeout)
+    return ([["nft", "destroy", "element", "inet", TABLE, set_name, f"{{ {e} }}"],
+             ["nft", "add", "element", "inet", TABLE, set_name, f"{{ {e}{t} }}"]],
+            [["nft", "delete", "element", "inet", TABLE, set_name, f"{{ {e} }}"]])
+
+
+def nft_add(set_name, elem, timeout=None):
+    """Add an element, optionally with a timeout in seconds (1-86400).
+
+    First insertion only: it does not refresh an existing element (see nft_refresh)."""
+    e = _elem(set_name, elem)
+    t = "" if timeout is None else _timeout(timeout)
     return ([["nft", "add", "element", "inet", TABLE, set_name, f"{{ {e}{t} }}"]],
             [["nft", "delete", "element", "inet", TABLE, set_name, f"{{ {e} }}"]])
 

@@ -78,6 +78,7 @@
 | `laglens/core/shell.py` · `tests/test_shell.py` | 01 | done |
 | `laglens/metrics/stats.py` | 01 | done |
 | `laglens/net/commands.py` · `tests/test_commands.py` | 01 | done |
+| `tests/test_nft_refresh_linux.py` (Linux/root only, skipped elsewhere) | 01 | done |
 | `laglens/core/contracts.py` · `tests/test_contracts.py` | 01 | done |
 | `scripts/test.sh` · `requirements-ml.txt` | 01 | done |
 | `laglens/parsers/{tc,ping,iw,conntrack,iperf3,irtt}.py` · `tests/test_parser_{tc,ping,iw,conntrack,iperf3_irtt}.py` · `tests/_fx.py` | 02 | done |

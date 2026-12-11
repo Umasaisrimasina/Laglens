@@ -11,6 +11,10 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · vm-validation-fixes/FEAT-002 (nft timeout refresh) · Auto
+Done: `C.nft_refresh` emits `destroy element` + `add element ... timeout` (atomic in one `nft -f`; destroy is tolerant of absent elements, nft >= 1.0.8). Used by mark_flows, MARK, HOST_BULK, BOOST, PATH. docs/02 §6 updated. UNVERIFIED on Linux.
+How to run (VM): the one-liner in docs/02 §6 (expect `OK`), then `cd /home/ubuntu/Laglens && sudo python3 -m unittest tests.test_nft_refresh_linux -v`.
+
 ## 2026-12-11 · vm-validation-fixes/FEAT-001 (static CAKE exits 1) · Auto
 Done: `router_mode` in `lab/testbed.sh` now uses explicit `if` and `return 0` (the old `[[ ]] && start_autorate; return` leaked status 1 under `set -e`); `router_clear` plus an EXIT trap remove partial qdisc/IFB setup on failure. Mac stub tests in `tests/test_testbed_shell.py` pass. UNVERIFIED on Linux.
 How to run (VM): `cd /home/ubuntu/Laglens && sudo env OUT=results bash ./lab/testbed.sh run cake` (EMULATED, SMOKE ONLY; expect exit 0 and a summary.json).

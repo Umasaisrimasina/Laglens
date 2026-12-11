@@ -171,8 +171,27 @@ class MarkTests(unittest.TestCase):
         self.assertEqual(n, 2)
         self.assertEqual(norm(sh.history), ["nft -f <NFT>"])
         self.assertEqual(e.last_marks_script.splitlines(), [
-            " ".join(C.nft_add("voice4", "10.0.1.2 . udp . 51820", 60)[0][0][1:]),
-            " ".join(C.nft_add("game6", "2001:db8::2 . tcp . 3074", 60)[0][0][1:])])
+            "destroy element inet laglens voice4 { 10.0.1.2 . udp . 51820 }",
+            "add element inet laglens voice4 { 10.0.1.2 . udp . 51820 timeout 60s }",
+            "destroy element inet laglens game6 { 2001:db8::2 . tcp . 3074 }",
+            "add element inet laglens game6 { 2001:db8::2 . tcp . 3074 timeout 60s }"])
+
+    def test_mixed_batch_order_and_invalid_skipped(self):
+        e, sh, log = mk()
+        n = e.mark_flows([self.flow("10.0.1.2", 4), self.flow("10.0.1.9; x", 4),
+                          self.flow("2001:db8::2", 6)])
+        self.assertEqual(n, 2)
+        self.assertEqual(e.last_marks_script.splitlines(), [
+            "destroy element inet laglens voice4 { 10.0.1.2 . udp . 51820 }",
+            "add element inet laglens voice4 { 10.0.1.2 . udp . 51820 timeout 60s }",
+            "destroy element inet laglens voice6 { 2001:db8::2 . udp . 51820 }",
+            "add element inet laglens voice6 { 2001:db8::2 . udp . 51820 timeout 60s }"])
+        self.assertEqual(log.tail()[-1]["type"], "error")
+
+    def test_batch_failure_returns_zero_and_logs(self):
+        e, _, log = mk(shell=FailShell(r"nft -f"))
+        self.assertEqual(e.mark_flows([self.flow("10.0.1.2", 4)]), 0)
+        self.assertEqual(log.tail()[-1]["type"], "error")
 
     def test_no_flows_no_process(self):
         e, sh, _ = mk()
@@ -223,13 +242,13 @@ class ApplyUndoTests(unittest.TestCase):
 
     def test_host_bulk_v4_v6(self):
         for ip, s in (("10.0.1.2", "bulkhost4"), ("2001:db8::5", "bulkhost6")):
-            c, u = C.nft_add(s, ip, 120)
+            c, u = C.nft_refresh(s, ip, 120)
             self.check(act(ActionKind.HOST_BULK, {"ip": ip}, 120), c, u)
 
     def test_boost(self):
-        c, u = C.nft_add("boost4", "10.0.1.2", 600)
+        c, u = C.nft_refresh("boost4", "10.0.1.2", 600)
         self.check(act(ActionKind.BOOST, {"ip": "10.0.1.2", "minutes": 10}), c, u)
-        c, u = C.nft_add("boost6", "2001:db8::2", 60)
+        c, u = C.nft_refresh("boost6", "2001:db8::2", 60)
         self.check(act(ActionKind.BOOST, {"ip": "2001:db8::2", "minutes": 1}), c, u)
 
     def test_airtime(self):
@@ -237,11 +256,11 @@ class ApplyUndoTests(unittest.TestCase):
         self.check(act(ActionKind.AIRTIME, {"mac": "aa:bb:cc:dd:ee:01", "weight": 64}), c, u)
 
     def test_path(self):
-        c, u = C.nft_add("path2_4", "10.0.1.2", 300)
+        c, u = C.nft_refresh("path2_4", "10.0.1.2", 300)
         self.check(act(ActionKind.PATH, {"ip": "10.0.1.2"}, 300), c, u)
 
     def test_mark_action(self):
-        c, u = C.nft_add("bulk4", "10.0.1.2 . tcp . 443", 60)
+        c, u = C.nft_refresh("bulk4", "10.0.1.2 . tcp . 443", 60)
         a = act(ActionKind.MARK, {"cls": "bulk", "ip": "10.0.1.2", "proto": "tcp",
                                   "port": 443, "family": 4})
         self.check(a, c, u, kind_state=False)
@@ -252,8 +271,8 @@ class ApplyUndoTests(unittest.TestCase):
         a = act(ActionKind.HOST_BULK, {"ip": "10.0.1.2"}, 120)
         with self.assertRaises(ShellError):
             e.apply(a)
-        c, u = C.nft_add("bulkhost4", "10.0.1.2", 120)
-        self.assertEqual(sh.history, [j(c[0]), j(u[0])])
+        c, u = C.nft_refresh("bulkhost4", "10.0.1.2", 120)
+        self.assertEqual(sh.history, [j(c[0]), j(c[1]), j(u[0])])  # destroy, failing add, undo
         self.assertNotIn("a1", e.active)
         self.assertEqual(log.tail()[-1]["type"], "error")
 

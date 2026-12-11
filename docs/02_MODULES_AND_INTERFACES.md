@@ -466,12 +466,17 @@ table inet laglens {
 ```
 **Fallback** if nft rejects the `ct mark … and … or …` form: mark DSCP in the class rules, then add one last rule `iifname "$LAN" ct mark set ip dscp or 0x80` (v4) and the v6 twin, and disable PATH.
 
-- **Marks per loop:** `mark_flows` writes one `add element ... timeout 60s` line per classified flow into a temp file and runs a single `nft -f <file>` (v4 and v6 together). **Unverified on a kernel (manual VM check):** that re-adding an existing element refreshes its 60 s timeout; if it does not, marks expire 60 s after first sight.
-- **Element add/remove:**
-  ```
-  nft add element inet laglens voice4 { 10.0.1.2 . udp . 51820 timeout 60s }
-  nft delete element inet laglens voice4 { 10.0.1.2 . udp . 51820 }
-  ```
+- **Marks per loop:** `mark_flows` writes, per classified flow, a `destroy element` line then an `add element ... timeout 60s` line into a temp file and runs a single `nft -f <file>` (v4 and v6 together). One file is one atomic kernel transaction.
+  - **Why:** `add element` on an element that already exists does not touch its expiry. A VM showed `expires 39s857ms` 20 s after a re-add on a 60 s set, so marks would die 60 s after first sight.
+  - **Why `destroy`:** `delete element` of an absent element fails with ENOENT and aborts the whole batch. `destroy element` is documented as "does not fail if it does not exist" ([nft(8)](https://www.netfilter.org/projects/nftables/manpage.html)). It needs nft >= 1.0.8 and kernel >= 6.3 (Ubuntu 24.04: nft 1.0.9, kernel 6.8). Older nft cannot run the recipe: `nft_refresh` then fails and the batch is logged as an `error` event; the daemon keeps running.
+  - **Same builder for host actions:** `HOST_BULK`, `BOOST`, `PATH` and `MARK` use `nft_refresh` when they have a timeout (run as separate commands, since each action is one apply). `nft_add` is for first insertion only.
+  - **Status: UNVERIFIED on a kernel.** Run on the VM (single line, from `/home/ubuntu/Laglens`; uses a throwaway `unshare -n` namespace, expect `OK expires=5Xs`, exit 0):
+    ```
+    cd /home/ubuntu/Laglens && sudo unshare -n sh -c 'nft add table inet tt && nft "add set inet tt s { type ipv4_addr; flags timeout; timeout 60s; }" && nft add element inet tt s "{ 10.9.9.9 }" && sleep 20 && printf "destroy element inet tt s { 10.9.9.9 }
+add element inet tt s { 10.9.9.9 timeout 60s }
+" | nft -f - && nft list set inet tt s | tee /dev/stderr | grep -Eq "expires ([0-9]+m)?(5[6-9]|60)s|expires 1m" && echo OK || echo FAIL'
+    ```
+    Also: `cd /home/ubuntu/Laglens && sudo python3 -m unittest tests.test_nft_refresh_linux -v` (the test is skipped unless Linux, root and nft are present).
 - **PATH (WAN-2):**
   ```
   ip route replace default via $GW2 dev $WAN2 table 200

@@ -173,10 +173,12 @@ class Enforcer:
             raise EnforcerError(f"invalid family: {family!r}")
         if isinstance(port, bool) or not isinstance(port, int):
             raise EnforcerError(f"invalid port: {port!r}")
-        return C.nft_add(f"{cls}{family}", f"{ip} . {proto} . {port}", MARK_TTL_S)
+        return C.nft_refresh(f"{cls}{family}", f"{ip} . {proto} . {port}", MARK_TTL_S)
 
     def mark_flows(self, flows):
         """Refresh classifier marks (60 s timeout) with one `nft -f` per call.
+
+        Each flow emits `destroy element` then `add element ... timeout 60s` (atomic refresh).
 
         Every element is validated first (a bad flow is logged and skipped); the valid
         ones go into one temp script. Returns the number of flows marked."""
@@ -186,7 +188,7 @@ class Enforcer:
                 continue
             try:
                 cmds, _ = self._mark_cmds(f.cls, f.lan_ip, f.proto, f.lan_port, f.family)
-                lines.append(" ".join(cmds[0][1:]))
+                lines.extend(" ".join(c[1:]) for c in cmds)
             except (ValueError, EnforcerError) as e:
                 self.log.write("error", where="enforcer.mark_flows", message=f"{f.key}: {e}")
         self.last_marks_script = "\n".join(lines) + "\n" if lines else ""
@@ -198,14 +200,14 @@ class Enforcer:
                 fh.write(self.last_marks_script)
             self.shell.run(C.NFT_APPLY[:2] + [path], check=True)
         except ShellError as e:
-            self.log.write("error", where="enforcer.mark_flows", message=f"batch of {len(lines)}: {e}")
+            self.log.write("error", where="enforcer.mark_flows", message=f"batch of {len(lines) // 2}: {e}")
             return 0
         finally:
             try:
                 os.unlink(path)
             except OSError:
                 pass
-        return len(lines)
+        return len(lines) // 2
 
     # ---- apply / undo --------------------------------------------------
     def _build(self, a):
@@ -234,7 +236,10 @@ class Enforcer:
                 if self.fallback or not self.path_ready:
                     raise EnforcerError("PATH unavailable (nft fallback or no second WAN)")
                 name, timeout = "path2_", int(a.ttl_s) or None
-            cmds, undo = C.nft_add(name + fam, ip, timeout)
+            if timeout is None:
+                cmds, undo = C.nft_add(name + fam, ip)
+            else:
+                cmds, undo = C.nft_refresh(name + fam, ip, timeout)
             return cmds, undo, {}
         if k == ActionKind.AIRTIME:
             wl = self.cfg.wifi

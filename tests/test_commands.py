@@ -116,6 +116,21 @@ class NftTests(unittest.TestCase):
         self.assertEqual(C.nft_add("bulkhost6", "fd00:1::5", 120)[0][0][-1],
                          "{ fd00:1::5 timeout 120s }")
 
+    def test_refresh_v4_v6(self):
+        cmds, undo = C.nft_refresh("voice4", "10.0.1.2 . udp . 51820", 60)
+        self.assertEqual(cmds, [
+            ["nft", "destroy", "element", "inet", "laglens", "voice4", "{ 10.0.1.2 . udp . 51820 }"],
+            ["nft", "add", "element", "inet", "laglens", "voice4",
+             "{ 10.0.1.2 . udp . 51820 timeout 60s }"]])
+        self.assertEqual(undo, C.nft_del("voice4", "10.0.1.2 . udp . 51820")[0])
+        cmds, _ = C.nft_refresh("game6", "2001:db8::2 . tcp . 3074", 60)
+        self.assertEqual(cmds[1][-1], "{ 2001:db8::2 . tcp . 3074 timeout 60s }")
+        self.assertEqual(C.nft_refresh("boost6", "fd00:1::5", 600)[0][0][-1], "{ fd00:1::5 }")
+        for s, e, t in (("voice4", "10.0.1.2; x . udp . 1", 60), ("voice4", "fd00::1 . udp . 1", 60),
+                        ("voice4", "10.0.1.2 . udp . 1", 0), ("voice4", "10.0.1.2 . udp . 1", None)):
+            with self.assertRaises(ValueError, msg=(s, e, t)):
+                C.nft_refresh(s, e, t)
+
     def test_rejects_bad_input(self):
         for s, e in (("voice4", "10.0.1.2; reboot . udp . 1"), ("voice4", "fd00::1 . udp . 1"),
                      ("voice4", "10.0.1.2 . gre . 1"), ("voice4", "10.0.1.2 . udp . 99999"),
