@@ -15,6 +15,7 @@
 # Usage (root):
 #   ./testbed.sh up                 # build namespaces (IPv4 + IPv6)
 #   ./testbed.sh run none           # scenario with no QoS
+#   ./testbed.sh run laglens        # scenario with the LagLens daemon in ll-rtr (needs repo + nft)
 #   ./testbed.sh run cake           # scenario with CAKE on the router (needs sch_cake + ifb)
 #   ./testbed.sh step 20mbit        # change the ISP line rate on the fly (100 -> 20 Mbps test)
 #   ./testbed.sh down               # remove everything
@@ -86,6 +87,13 @@ router_mode() {
   tc -n ll-rtr qdisc del dev r1 ingress 2>/dev/null || true
   ip -n ll-rtr link del ifb-wan 2>/dev/null || true
   [[ $mode == none ]] && return
+  if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
+    local secs=$(( IDLE_S + LOAD_S + 15 ))
+    ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
+        --config configs/lab.json --no-dashboard --seconds "$secs" >/dev/null 2>&1 ) &
+    sleep 5  # let setup finish before measuring
+    return
+  fi
   if [[ $mode == cake ]]; then
     local d u; d=$(( $(rate_kbit "$DOWN") * 90 / 100 )); u=$(( $(rate_kbit "$UP") * 90 / 100 ))
     modprobe ifb 2>/dev/null || true
@@ -119,11 +127,16 @@ run() {
   wait "$ipf" || true
   tc -n ll-rtr -s qdisc show > "$dir/qdisc_after.txt"
   python3 -I "$here/summarize.py" "$dir"
+  if [[ $mode == laglens ]]; then  # leave the namespace clean for the next run
+    wait || true
+    ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
+        --config configs/lab.json --reset >/dev/null 2>&1 ) || true
+  fi
 }
 
 case ${1:-} in
   up) up ;;
-  run) run "${2:?mode none|cake}" ;;
+  run) run "${2:?mode none|cake|laglens}" ;;
   step) isp_line "${2:?rate}" "$UP"; DOWN=$2; echo "ISP download rate now $2" ;;
   down) for n in "${NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
   *) sed -n '2,25p' "$0"; exit 1 ;;
