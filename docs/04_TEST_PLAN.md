@@ -119,3 +119,41 @@ Results that don't favour us: …
 - **Short controlled runs:** cap every real run with `iperf3 -t`/`-n` and `--bitrate`, about 2 min each.
 - **Planning example:** at 40 Mbit/s a 2-minute download is about 600 MB, so one SIM fits roughly three such runs per day. Plan the real matrix accordingly (for example 1 SIM-based S1 run per arm at reduced rate), and move the rest to fibre.
 
+
+## 10. Remaining Linux validation (all UNVERIFIED until pasted)
+
+Run on the VM (Ubuntu, user `uma`, repo `/home/uma/Laglens`, testbed up with `sudo ./lab/testbed.sh up`). Everything here is EMULATED, SMOKE ONLY, and **UNVERIFIED until the output is pasted**: the Mac only checks script syntax and shell structure. Each command is one line. Each command that reads `$D` sets it on the same line, because every run creates a new dir (a same-second rerun gets a `-2` suffix, hence the `*-fault-laglens*` globs).
+
+1. **Long fault regression.**
+   `cd /home/uma/Laglens && sudo OUT=results LOAD_S=420 STEP_AT=20 STEP_BACK_AT=60 ./lab/fault_inject.sh`
+   Then: `D=$(ls -d results/*-fault-laglens* | tail -1); cat $D/stability.json`
+   Expect: `regain_target_kbit` 72000 (cap 90000 x 0.8), `rate_sources.policy` about 0, manifest ends `status=ok`. With `STEP_BACK_AT=60` the windowed fields cover only the 40 s between the cut and the step-back, so judge the 360 s after the step-back from the `_total` fields: `max_rate_kbit_total` <= 90000, `rate_events_total` small (no sawtooth), `policy_cuts_after_estimator_cut_total` 0 and `final_rate_vs_cap` near the cap. `time_to_regain_s` may be null: the regain back-off (docs/02 5.5, up to `probe_wait_max` steps) can exceed 360 s after one failed probe, which is not a bug; lengthen `LOAD_S` to see a number.
+
+2. **Loaded upload.** `STEP_DIR=up` shapes the ISP upload with `isp_line`, which leaves a netem root on `ll-isp i1` alone (netem stays root, no ISP-side upload shaping). On the normal testbed it is therefore refused, which is the first command to try:
+   `sudo OUT=results LOAD_DIR=up STEP_DIR=up STEP_TO=10mbit ./lab/fault_inject.sh; echo exit=$?`
+   Expect exit 1 and `STEP_DIR=up cannot shape the ISP upload: netem is the root on ll-isp i1`, no run dir. The supported loaded-upload run is the simultaneous one (download steps, upload loaded too):
+   `sudo OUT=results LOAD_DIR=both ./lab/fault_inject.sh`
+   Then: `D=$(ls -d results/*-fault-laglens* | tail -1); cat $D/stability.json $D/stability_other.json`
+   Expect `upload.json` and `download.json` both present, `stability.json` with `"dir": "down"`, `stability_other.json` with `"dir": "up"`, `"loaded": true` and its `rate_events` count (upload rate events under load), manifest line with `LOAD_DIR=both STEP_DIR=down`, `status=ok`.
+   **Limit:** the ISP has no upload shaper on this testbed, so upload congestion detection, cut and regain remain untested on the VM. `LOAD_DIR=both` shows only that a simultaneous upload load does not disturb the download estimator and that the upload estimator stays quiet (its `rate_events` count). The Mac closed-loop upload scenarios use a simulated link model, not VM evidence.
+
+3. **Daemon nft refresh through real marks.**
+   `sudo OUT=results ./lab/mark_check.sh`
+   Then: `D=$(ls -d results/*-markcheck-laglens* | tail -1); cat $D/mark_check.json; tail -n 12 $D/mark_samples.txt`
+   Expect `"ok": true`, `bulk_elements` >= 1, `refresh_evidence` naming an element still present after >= 62 s with expires >= 55 s (the "expires rose again" path almost never fires with a 1 s tick), `error_events` 0, `status=ok`. The daemon refreshes every tick, so `expires` stays between about 58 and 59 s instead of falling to 0. Default `LOAD_S` is 100 so the 62 s span fits after the element is first seen; samples taken before the daemon creates its table are ignored.
+   Boost path: `sudo OUT=results BOOST=1 ./lab/mark_check.sh`, then `D=$(ls -d results/*-markcheck-laglens* | tail -1); cat $D/boost_response.json $D/boost_samples.txt | tail -n 20`. Expect `"queued": true`, boost4 showing the client IP with `expires` <= 120 s and falling, `"ok": true`. If the POST fails, `boost_response.json` holds the Python traceback (urllib raises on HTTP errors). The dashboard listens on 127.0.0.1:8080 inside `ll-rtr` only, so the script POSTs from a python snippet run with `ip netns exec ll-rtr`; the token is `LAGLENS_TOKEN=lab-mark-check` (loopback does not require it).
+
+4. **Base RTT guard failure and restore.** Deleting the root qdisc removes the netem delay, so the idle RTT check must fail:
+   `sudo ip netns exec ll-isp tc qdisc del dev i1 root`
+   `sudo OUT=results IDLE_S=3 LOAD_S=30 STEP_AT=5 ./lab/fault_inject.sh; echo exit=$?`
+   Expect exit nonzero, stderr `base RTT check failed: no netem on ll-isp i1 (see .../isp_qdisc_start.txt)`, then `[fault] FAILED: idle RTT check failed`, and `status=failed` in the manifest: `D=$(ls -d results/*-fault-laglens* | tail -1); tail -n 3 $D/manifest.txt`. Evidence stays in the run dir. Restore:
+   `sudo ./lab/testbed.sh down`
+   `sudo ./lab/testbed.sh up`
+
+5. **stderr and cleanup checks** (after any run above, set `D` to that run dir first, e.g. `D=$(ls -dt results/*-laglens* | head -1)`):
+   `grep -rl 'No such file or directory' $D` (expect no output; a `mark_samples.txt` hit is allowed only for samples before the table existed, `mark_check.json` already judges that)
+   `ls -l $D` (expect owner `uma uma` on every file)
+   `tail -n 20 $D/daemon.log` (expect no traceback)
+   `sudo tc -n ll-rtr qdisc show` (expect no `cake` on r1 and no ingress qdisc after the reset)
+   `sudo ip -n ll-rtr link show | grep -c ifb` (expect 0)
+   `sudo ip netns exec ll-rtr nft list tables` (expect no `inet laglens` after the reset)

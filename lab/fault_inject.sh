@@ -13,7 +13,16 @@
 #   STEP_TO=20mbit   new ISP download rate (the stability report uses it as the true rate)
 #   STEP_BACK_AT=    optional: restore DOWN (default 100mbit) this long after the load starts
 #                    (tests genuine capacity recovery; must be > STEP_AT and < LOAD_S)
+#   LOAD_DIR=down    which direction carries the 4-flow load: down | up | both (default down).
+#                    up runs `iperf3 -c 10.0.3.2 -P 4 -t LOAD_S` (no -R) into upload.json; both runs
+#                    the download and the upload at once (upload server on port 5202, started here)
+#   STEP_DIR=down    which ISP direction steps: down | up (default down). up needs LOAD_DIR up or
+#                    both and down needs LOAD_DIR down or both. STEP_DIR=up shapes the ISP upload
+#                    through isp_line, which leaves a netem root on ll-isp i1 alone, so it is
+#                    refused while netem is there (a silent no-op would measure nothing).
 #   OUT=results      a new run dir <OUT>/<stamp>-fault-laglens is created, never reused
+# stability.json is for the stepped direction (isp = STEP_TO); with a loaded other direction
+# stability_other.json counts that direction's rate events (idle/loaded check).
 # Writes timeline.txt (epoch and seconds relative to the step), decisions.jsonl,
 # stability.json, summary.json. Upward rate events after load end are reported separately.
 # stability.json: rate stats share one window (keep_ts, window_end_ts] (ends at the step-back if
@@ -28,8 +37,13 @@ IDLE_S=${IDLE_S:-10}
 # shellcheck source=lab/testbed.sh
 source "$here/testbed.sh"
 STEP_AT=${STEP_AT:-20}; STEP_TO=${STEP_TO:-20mbit}; STEP_BACK_AT=${STEP_BACK_AT:-}
+LOAD_DIR=${LOAD_DIR:-down}; STEP_DIR=${STEP_DIR:-down}
 
 now() { date +%s.%N; }
+
+step_line() {  # step_line RATE: set the stepped ISP direction, the other one stays nominal
+  if [[ $STEP_DIR == up ]]; then isp_line "$DOWN" "$1"; else isp_line "$1" "$UP"; fi
+}
 
 fault_run() {
   need_tools
@@ -41,13 +55,26 @@ fault_run() {
     [[ $STEP_BACK_AT =~ ^[0-9]+$ ]] && (( STEP_BACK_AT > STEP_AT && STEP_BACK_AT < LOAD_S )) \
       || { echo "STEP_BACK_AT must be a whole number between STEP_AT and LOAD_S" >&2; return 1; }
   fi
-  local isp_kbit; isp_kbit=$(rate_kbit "$STEP_TO")
+  case $LOAD_DIR in down|up|both) ;; *) echo "LOAD_DIR must be down, up or both" >&2; return 1;; esac
+  case $STEP_DIR in down|up) ;; *) echo "STEP_DIR must be down or up" >&2; return 1;; esac
+  if [[ $STEP_DIR == up && $LOAD_DIR == down ]]; then
+    echo "STEP_DIR=up needs LOAD_DIR=up or both (no upload load to measure)" >&2; return 1
+  fi
+  if [[ $STEP_DIR == down && $LOAD_DIR == up ]]; then
+    echo "STEP_DIR=down needs LOAD_DIR=down or both (no download load to measure)" >&2; return 1
+  fi
+  if [[ $STEP_DIR == up ]] && tc -n ll-isp qdisc show dev i1 2>/dev/null | grep -q netem; then
+    echo "STEP_DIR=up cannot shape the ISP upload: netem is the root on ll-isp i1 (isp_line leaves it alone)" >&2
+    return 1
+  fi
+  local isp_kbit nominal nominal_kbit
+  isp_kbit=$(rate_kbit "$STEP_TO")
+  if [[ $STEP_DIR == up ]]; then nominal=$UP; else nominal=$DOWN; fi
+  nominal_kbit=$(rate_kbit "$nominal")
 
   local out_new=0 dir
   [[ -d $OUT ]] || out_new=1
-  mkdir -p "$OUT"
-  dir="$OUT/$(date +%Y%m%d-%H%M%S)-fault-laglens"
-  mkdir "$dir"                      # fails if it exists: a run dir is never overwritten
+  dir=$(new_run_dir fault-laglens) || return 1   # never reuses a dir (-2, -3 on a same-second run)
   FAULT_DIR=$dir FAULT_NEW=$out_new FAULT_FAIL=""
   trap fault_cleanup EXIT INT TERM
 
@@ -56,7 +83,7 @@ fault_run() {
   RUN_DIR=$dir                      # a router_mode failure marks this run failed (run_abort)
   router_mode laglens "$dir" "$(( 5 + IDLE_S + 1 + LOAD_S + 30 ))"
   RUN_DIR=""; trap fault_cleanup EXIT INT TERM  # router_mode drops its own EXIT trap on success
-  { echo "mode=laglens-fault DOWN=$DOWN UP=$UP STEP_TO=$STEP_TO STEP_AT=$STEP_AT STEP_BACK_AT=${STEP_BACK_AT:-none} IDLE_S=$IDLE_S LOAD_S=$LOAD_S kernel=$(uname -r)"
+  { echo "mode=laglens-fault DOWN=$DOWN UP=$UP STEP_TO=$STEP_TO STEP_AT=$STEP_AT STEP_BACK_AT=${STEP_BACK_AT:-none} LOAD_DIR=$LOAD_DIR STEP_DIR=$STEP_DIR IDLE_S=$IDLE_S LOAD_S=$LOAD_S kernel=$(uname -r)"
     echo "label=EMULATED, SMOKE ONLY, UNVERIFIED until run on the VM"
     tc -n ll-rtr -s qdisc show; tc -n ll-isp qdisc show; } > "$dir/manifest.txt"
 
@@ -66,24 +93,37 @@ fault_run() {
   check_base_rtt "$dir/idle_rtt.txt" "$dir" \
     || { FAULT_FAIL="idle RTT check failed (see $dir/isp_qdisc_start.txt)"; return 1; }
   local t_load; t_load=$(now)
-  echo "[fault] ${LOAD_S}s download; ISP -> $STEP_TO at +${STEP_AT}s"
-  ip netns exec ll-cli iperf3 -c 10.0.3.2 -R -P 4 -t "$LOAD_S" -J > "$dir/download.json" &
-  local ipf=$!
+  echo "[fault] ${LOAD_S}s load ($LOAD_DIR); ISP $STEP_DIR -> $STEP_TO at +${STEP_AT}s"
+  local ipf="" ipu="" up_port=5201
+  if [[ $LOAD_DIR == both ]]; then   # one iperf3 server serves one test at a time
+    up_port=5202
+    ip netns exec ll-srv iperf3 -s -p "$up_port" -D -I "$dir/iperf3_up_server.pid" >/dev/null
+  fi
+  if [[ $LOAD_DIR == down || $LOAD_DIR == both ]]; then
+    ip netns exec ll-cli iperf3 -c 10.0.3.2 -R -P 4 -t "$LOAD_S" -J > "$dir/download.json" &
+    ipf=$!
+  fi
+  if [[ $LOAD_DIR == up || $LOAD_DIR == both ]]; then
+    ip netns exec ll-cli iperf3 -c 10.0.3.2 -p "$up_port" -P 4 -t "$LOAD_S" -J > "$dir/upload.json" &
+    ipu=$!
+  fi
   probe "$LOAD_S" > "$dir/load_rtt.txt" &
   local prb=$!
   sleep "$STEP_AT"
   local t_step; t_step=$(now)
-  isp_line "$STEP_TO" "$UP"
+  step_line "$STEP_TO"
   local t_back=""
   if [[ -n $STEP_BACK_AT ]]; then
     sleep "$(( STEP_BACK_AT - STEP_AT ))"
-    t_back=$(now); isp_line "$DOWN" "$UP"
+    t_back=$(now); step_line "$nominal"
   fi
-  local irc=0 prc=0
-  wait "$ipf" || irc=$?
+  local irc=0 iuc=0 prc=0
+  [[ -z $ipf ]] || wait "$ipf" || irc=$?
+  [[ -z $ipu ]] || wait "$ipu" || iuc=$?
   local t_end; t_end=$(now)
   wait "$prb" || prc=$?
   [[ $irc -eq 0 ]] || FAULT_FAIL="iperf3 load exited $irc (see $dir/download.json)"
+  [[ $iuc -eq 0 ]] || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }iperf3 upload load exited $iuc (see $dir/upload.json)"
   [[ $prc -eq 0 ]] || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }load probe exited $prc"
   if ! daemon_alive "$dir"; then   # the daemon must outlive the load window
     FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }laglens daemon exited before the load ended (see $dir/daemon.log)"
@@ -125,12 +165,39 @@ import json, sys
 print(json.load(open(sys.argv[1]))["wans"][0]["shape_frac"])' "$here/../configs/lab.json" 2>/dev/null) \
       || { FAULT_FAIL="cannot read shape_frac from configs/lab.json"; return 1; }
     cap_kbit=$(python3 -I -c 'import sys; print(round(float(sys.argv[1]) * float(sys.argv[2])))' \
-      "$(rate_kbit "$DOWN")" "$sf") || { FAULT_FAIL="bad shape_frac: $sf"; return 1; }
-    sb_args=(--step-back-ts "$t_back" --back-isp-kbit "$(rate_kbit "$DOWN")" --cap-kbit "$cap_kbit")
+      "$nominal_kbit" "$sf") || { FAULT_FAIL="bad shape_frac: $sf"; return 1; }
+    sb_args=(--step-back-ts "$t_back" --back-isp-kbit "$nominal_kbit" --cap-kbit "$cap_kbit")
   fi
-  python3 -I "$here/stability.py" "$dir/decisions.jsonl" --isp-kbit "$isp_kbit" --dir down \
+  python3 -I "$here/stability.py" "$dir/decisions.jsonl" --isp-kbit "$isp_kbit" --dir "$STEP_DIR" \
     --end-ts "$t_end" --load-end-ts "$t_end" ${sb_args[@]+"${sb_args[@]}"} --out "$dir/stability.json" \
     || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }stability.py failed"
+  if [[ $LOAD_DIR != down ]]; then   # upload is loaded: report the non-stepped direction's rate events
+    local other=up loaded=0; [[ $STEP_DIR == up ]] && other=down
+    [[ $LOAD_DIR == both ]] && loaded=1
+    python3 -I - "$dir/decisions.jsonl" "$other" "$t_load" "$t_end" "$dir/stability_other.json" "$loaded" <<'PY' \
+      || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }stability_other report failed"
+import json, sys
+path, other, t0, t1, out, loaded = sys.argv[1:7]
+t0, t1 = float(t0), float(t1)
+rows = []
+for line in open(path):
+    try:
+        e = json.loads(line)
+    except ValueError:
+        continue
+    if e.get("type") == "rate" and e.get("dir") == other and t0 <= e.get("ts", 0) <= t1:
+        rows.append(e)
+src = {}
+for e in rows:
+    k = e.get("source", "estimator")
+    src[k] = src.get(k, 0) + 1
+rep = {"dir": other, "loaded": loaded == "1", "rate_events": len(rows), "rate_sources": src,
+       "upward_events": sum(1 for e in rows if (e.get("new_kbit") or 0) > (e.get("old_kbit") or 0)),
+       "label": "EMULATED, SMOKE ONLY"}
+json.dump(rep, open(out, "w"), indent=2)
+print(json.dumps(rep))
+PY
+  fi
   python3 -I "$here/summarize.py" "$dir" \
     || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }summarize.py failed"
   if [[ -n $FAULT_FAIL ]]; then
@@ -151,6 +218,7 @@ fault_cleanup() {
       echo "status=failed exit=$rc" >> "$FAULT_DIR/manifest.txt" 2>/dev/null || true
     fi
     disarm "$FAULT_DIR" || true
+    [[ ! -s $FAULT_DIR/iperf3_up_server.pid ]] || kill "$(cat "$FAULT_DIR/iperf3_up_server.pid")" 2>/dev/null || true
     isp_line "$DOWN" "$UP" 2>/dev/null || true       # always leave the ISP at its nominal rate
     router_clear
     give_back "$FAULT_DIR" "${FAULT_NEW:-0}" "$OUT"

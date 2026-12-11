@@ -83,6 +83,7 @@ class FaultInjectShellTest(unittest.TestCase):
         r = self.call(STEP_BACK_AT="20", SHAPE_FRAC="0.5")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("--cap-kbit 90000", self.log.read_text())
+        self.assertEqual(len(list(self.out.iterdir())), 2)   # same-second runs get -2, not a collision
         calls = self.log.read_text()
         tbf = [l for l in calls.splitlines() if "tbf rate" in l and "dev i0" in l]
         self.assertEqual([l.split("rate ")[1].split()[0] for l in tbf],
@@ -116,6 +117,40 @@ class FaultInjectShellTest(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         r = self.call(STEP_BACK_AT="3")
         self.assertNotEqual(r.returncode, 0)
+
+    def test_load_and_step_dir_combos_rejected(self):
+        for env, msg in (({"LOAD_DIR": "sideways"}, "LOAD_DIR"), ({"STEP_DIR": "left"}, "STEP_DIR"),
+                         ({"STEP_DIR": "up"}, "STEP_DIR=up needs"),
+                         ({"LOAD_DIR": "up"}, "STEP_DIR=down needs")):
+            r = self.call(**env)
+            self.assertNotEqual(r.returncode, 0, env)
+            self.assertIn(msg, r.stderr)
+            self.assertFalse(self.out.exists(), env)   # rejected before a run dir exists
+
+    def test_upload_step_passes_up_direction_and_rates(self):
+        r = self.call(LOAD_DIR="up", STEP_DIR="up", STEP_TO="5mbit", STEP_BACK_AT="20")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = next(self.out.iterdir())
+        line = next(l for l in self.log.read_text().splitlines() if l.startswith("stability "))
+        self.assertIn("--dir up", line)
+        self.assertIn("--isp-kbit 5000", line)
+        self.assertIn("--back-isp-kbit 20000", line)
+        self.assertIn("--cap-kbit 18000", line)          # UP 20mbit x shape_frac 0.9
+        calls = self.log.read_text()
+        self.assertIn("-P 4 -t 40 -J", calls)
+        self.assertNotIn(" -R ", calls)                   # upload only: no reverse download
+        self.assertIn("LOAD_DIR=up STEP_DIR=up", (d / "manifest.txt").read_text())
+        self.assertTrue((d / "stability_other.json").exists())
+
+    def test_both_loads_use_two_servers_and_default_meta_has_dirs(self):
+        r = self.call(LOAD_DIR="both")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        calls = self.log.read_text()
+        self.assertIn("-p 5202", calls)
+        self.assertIn(" -R ", calls)
+        self.assertIn("LOAD_DIR=both STEP_DIR=down", (next(self.out.iterdir()) / "manifest.txt").read_text())
+        line = next(l for l in calls.splitlines() if l.startswith("stability "))
+        self.assertIn("--dir down", line)
 
 
 if __name__ == "__main__":
