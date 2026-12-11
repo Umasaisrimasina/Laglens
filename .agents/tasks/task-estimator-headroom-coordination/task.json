@@ -1,0 +1,15 @@
+{
+  "task_id": "task-estimator-headroom-coordination",
+  "task_description": "Option C: estimator headroom cap (shape_frac), estimator-policy coordination (policy_settle_s, suppressed events, attribution), stability window/field changes, regression tests, VM validation harness and docs. Local commits only.",
+  "status": "in_progress",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005",
+    "FEAT-006",
+    "FEAT-007"
+  ],
+  "blocked_reason": null
+}
