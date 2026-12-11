@@ -1,7 +1,7 @@
 {
   "task_id": "task-p3-close-p4-build",
   "task_description": "Record P3 VM verification, defer task 8 to P5, semantic review of P3 modules, tag p3-software-done, then build P4 (specs 05 UI/API, 06 experiments, 07 ML code) up to the manual VM tasks.",
-  "status": "pending",
+  "status": "completed",
   "feature_order": [
     "FEAT-001",
     "FEAT-002",
@@ -15,5 +15,21 @@
     "FEAT-011",
     "FEAT-008"
   ],
-  "blocked_reason": null
+  "blocked_reason": null,
+  "verification": {
+    "build": "pass",
+    "tests": "pass",
+    "test_quality": "pass",
+    "summary": "scripts/test.sh 289 pass, 7 skip on macOS; compileall clean; bash -n clean. P4 software built and reviewed (v3 APPROVED). Nothing run on Linux/hardware; manual VM tasks (04 task 8, 06/9, 07/3, 07/4 real report, locator tuning, ESP32 flash) pending; p4-done not created."
+  },
+  "remaining_manual": [
+    "P3 evidence runs (fault-injected daemon smoke, run cake)",
+    "06/9 smoke",
+    "07/3 recording",
+    "07/4 real report",
+    "locator 300 s baseline tuning",
+    "ESP32 flash",
+    "client prep",
+    "04 task 8 PC gate (P5)"
+  ]
 }
