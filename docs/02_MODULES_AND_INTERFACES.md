@@ -432,7 +432,7 @@ tc qdisc replace dev $IFB root cake bandwidth ${DOWN}kbit diffserv4 dual-dsthost
 ```
 **Rate:** `tc qdisc change dev $WAN root cake bandwidth ${K}kbit` (upload), same on `$IFB` (download).
 
-**nftables** (`nft -f` from a generated file; one table, IPv4 + IPv6):
+**nftables** (`nft -f` from a generated file; one table, IPv4 + IPv6). Chain names are `mark_fwd` and `mark_pre`: nft rejects `fwd` (a statement keyword) as a chain name (found in the first VM run). Dry check on the VM: `PYTHONPATH=$PWD python3 -c 'from laglens.net.commands import nft_table; print(nft_table("r0"))' > /tmp/ll.nft` then `sudo ip netns exec ll-rtr nft -c -f /tmp/ll.nft` (add `fallback=True` for the fallback rules):
 ```
 table inet laglens {
   set voice4 { type ipv4_addr . inet_proto . inet_service; flags timeout; timeout 60s; }
@@ -441,7 +441,7 @@ table inet laglens {
   set bulkhost4 { type ipv4_addr; flags timeout; }   set bulkhost6 { type ipv6_addr; flags timeout; }
   set boost4    { type ipv4_addr; flags timeout; }   set boost6    { type ipv6_addr; flags timeout; }
   set path2_4   { type ipv4_addr; flags timeout; }   set path2_6   { type ipv6_addr; flags timeout; }
-  chain fwd {
+  chain mark_fwd {
     type filter hook forward priority mangle; policy accept;
     iifname "$LAN" ip  saddr . meta l4proto . th sport @voice4 ip  dscp set ef  ct mark set ct mark and 0xffffff00 or 0xae
     iifname "$LAN" ip6 saddr . meta l4proto . th sport @voice6 ip6 dscp set ef  ct mark set ct mark and 0xffffff00 or 0xae
@@ -450,7 +450,7 @@ table inet laglens {
     iifname "$LAN" ip  saddr @boost4    ip  dscp set ef  ct mark set ct mark and 0xffffff00 or 0xae   # last = wins
     # + ip6 twins of the two host rules
   }
-  chain pre {
+  chain mark_pre {
     type filter hook prerouting priority mangle; policy accept;
     iifname "$LAN" ct state new ip  saddr @path2_4 ct mark set ct mark or 0x200
     iifname "$LAN" ct state new ip6 saddr @path2_6 ct mark set ct mark or 0x200

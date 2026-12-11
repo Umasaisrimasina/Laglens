@@ -97,7 +97,7 @@ def nft_table(lan_iface, fallback=False):
     for name in ("bulkhost", "boost") + (() if fallback else ("path2_",)):
         for fam, typ in (("4", "ipv4_addr"), ("6", "ipv6_addr")):
             out.append(f"  set {name}{fam} {{ type {typ}; flags timeout; }}")
-    out.append("  chain fwd {")
+    out.append("  chain mark_fwd {")
     out.append("    type filter hook forward priority mangle; policy accept;")
     for fam, ip in (("4", "ip "), ("6", "ip6")):
         for name, dscp, mark in _CLASS_MARKS:
@@ -116,7 +116,7 @@ def nft_table(lan_iface, fallback=False):
         out.append(f'    iifname "{lan}" ct mark set ip6 dscp or 0x80')
     out.append("  }")
     if not fallback:
-        out.append("  chain pre {")
+        out.append("  chain mark_pre {")
         out.append("    type filter hook prerouting priority mangle; policy accept;")
         out.append(f'    iifname "{lan}" ct state new ip  saddr @path2_4 ct mark set ct mark or 0x200')
         out.append(f'    iifname "{lan}" ct state new ip6 saddr @path2_6 ct mark set ct mark or 0x200')

@@ -1,4 +1,5 @@
 """Golden tests: builders vs the recipes in docs/02 section 6."""
+import re
 import unittest
 
 from laglens.core.config import Config, Device, Wan, Wifi
@@ -84,6 +85,17 @@ class NftTests(unittest.TestCase):
         self.assertIn('ct state new ip6 saddr @path2_6 ct mark set ct mark or 0x200', s)
         self.assertIn("ct mark and 0x200 == 0x200 meta mark set meta mark or 0x200", s)
         self.assertEqual(s.count("{"), s.count("}") + 0)
+
+    def test_chain_names_not_nft_keywords(self):
+        # `chain fwd` was rejected by the kernel's nft (fwd is a statement keyword)
+        for fb in (False, True):
+            s = C.nft_table("r0", fallback=fb)
+            names = re.findall(r"chain (\w+) \{", s)
+            self.assertTrue(names)
+            for n in names:
+                self.assertTrue(n.startswith("mark_"), n)
+        self.assertIn("chain mark_fwd {", C.nft_table("r0"))
+        self.assertIn("chain mark_pre {", C.nft_table("r0"))
 
     def test_fallback(self):
         s = C.nft_table("r0", fallback=True)
