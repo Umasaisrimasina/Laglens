@@ -16,6 +16,12 @@ Done: `laglens/ui/{server,replay}.py`, `index.html`, `style.css`, `app.js` (no C
 Differences: `action_id` in the boost reply is null unless the daemon shows it within 2 s (the daemon assigns ids); 429 for the rate limit, 421 for a Host mismatch, 403 for POSTs in replay. `State` gained `pending`.
 How to run: `python -m laglens --replay fixtures/sample_decisions.jsonl [--port 8080 --seconds N]`; tests `tests/test_ui_*.py`. Not checked in a browser (none here): open the dashboard once to eyeball the layout.
 
+## 2026-12-11 · 06-experiments wave A (tasks 1, 2, 7, 8, 10) · Auto
+Done: `scenarios/runner.py` (one runner, `LabExecutor`/`HomeExecutor`, timed injects with ground truth in `events.jsonl`, manifest, REAL HOME refused without `vm_gate.txt` PASS), `scenarios/data_budget.py` (per SIM, 1600 MB stop incl. planned run, `data_usage.csv`, wired into the home runner), `testbed.sh` extras (`arm`, `CLIENTS=1`, `ISP2=1`, autorate), `clients/` role scripts + ESP32 sketch. Schema: `scenarios/README.md`.
+Not done / unverified: testbed extras, `.ps1` scripts, sketch and the Lab/Home executors have not run on Linux or hardware (06/9 smoke is manual). autorate needs `CAKE_AUTORATE_DIR` + `CAKE_AUTORATE_CONFIG` (D6). isp2 has no NAT/policy routing yet (S5 scenario's job). vm_gate.sh does not yet write `vm_gate.txt`.
+How to run: `sudo python3 -m scenarios.runner scenarios/S1.json --env lab --arm none --run 1` (needs S1.json from task 3).
+Next: task 3 (scenario JSONs), then 4 and 5, then 6 (FEAT-006).
+
 ## 2026-12-11 · p3-close-p4-build/FEAT-002 (P3 review fixes) · Auto
 Done: `stop` and `tick` (every 10 loops) events; `guard_skipped` event; estimator frozen during a pending RATE_CUT; expired actions leave the verifier; one `nft -f` per loop for marks; `testbed.sh run laglens` writes `daemon.log` and `decisions.jsonl` into the run dir; one level-int mapping (config).
 Not done (manual VM): review #1 (fault-injected smoke showing verdict/action/verify on a kernel) and #2 (static-CAKE arm in the same session); also check that re-adding an existing nft element refreshes its 60 s timeout (unverified).

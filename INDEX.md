@@ -87,11 +87,11 @@
 | `laglens/daemon.py` · `laglens/__main__.py` · `tests/test_daemon.py` | 04 | done |
 | `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` · `tests/test_deploy.py` | 04 | done (nft rulesets and daemon smoke passed in the UTM VM, task 6; S1 smoke none vs laglens ran, task 9; vm_gate.sh not yet run: task 8 deferred to P5, mandatory hardware) |
 | `laglens/ui/{server.py,replay.py,index.html,style.css,app.js}` | 05 | done |
-| `scenarios/{runner.py,S1..S5.json,F.json}` | 06 | planned |
-| `lab/{run_matrix.sh,demo.sh}` (+ testbed extensions) | 06 | planned |
+| `scenarios/{runner.py,README.md}` (+ `S1..S5.json,F.json` planned) | 06 | runner done (task 1, schema in README); scenario JSONs pending (task 3) |
+| `lab/{run_matrix.sh,demo.sh}` (+ testbed extensions) | 06 | testbed extensions done (task 2: `arm`, `clients`, `isp2`, autorate; Linux behaviour unverified); run_matrix/demo planned |
 | `analysis/{summarize_matrix,make_charts,anonymise}.py` | 06 | planned |
-| `scenarios/data_budget.py` (2 GB per SIM per day monitor) | 06 | planned |
-| `clients/` (role scripts sh/ps1, ESP32 sketch) | 06 | planned |
+| `scenarios/data_budget.py` (2 GB per SIM per day monitor) · `tests/test_{runner,data_budget}.py` | 06 | done |
+| `clients/` (role scripts sh/ps1, README, `esp32_slow_station/`) | 06 | done (ps1 and hardware unverified until test day) |
 | `ml/{generators/,record_flows.py,train_classifier.py,evaluate.py,models/}` | 07 | code done (tasks 1, 2, 4 code); recording (task 3) and real report pending |
 | `SETUP.md` · `LICENSES.md` · `docs/architecture.{png,svg}` · `deck/content.md` (slide text + numbers; Uma designs the slides by hand, D9) | 08 | planned |
 | `tests/test_<module>.py` | all | planned |
