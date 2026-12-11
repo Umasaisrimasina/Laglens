@@ -19,6 +19,13 @@
 #   ./testbed.sh run cake           # scenario with CAKE on the router (needs sch_cake + ifb)
 #   ./testbed.sh step 20mbit        # change the ISP line rate on the fly (100 -> 20 Mbps test)
 #   ./testbed.sh down               # remove everything
+# Optional extras (off by default; existing modes behave exactly as before):
+#   CLIENTS=1 ./testbed.sh up       # also tv1-tv3 and game on bridge br-lan in ll-rtr (S3)
+#   ISP2=1 ./testbed.sh up          # also a second ISP namespace ll-isp2 on r2 (S5, EMULATED)
+#   ./testbed.sh clients | isp2     # add the same extras to a testbed that is already up
+#   ./testbed.sh arm MODE DIR       # set the router arm: none|cake|laglens|autorate (runner use)
+#     autorate = CAKE + cake-autorate; needs CAKE_AUTORATE_DIR (clone) and CAKE_AUTORATE_CONFIG
+#     (D6: skip and document if it does not work within 30 min)
 # laglens mode also writes daemon.log and decisions.jsonl (this run's events) into the run dir.
 # Env: DOWN=100mbit UP=20mbit BASE_DELAY=10ms LOAD_S=30 IDLE_S=10 OUT=results
 set -euo pipefail
@@ -26,6 +33,7 @@ set -euo pipefail
 DOWN=${DOWN:-100mbit}; UP=${UP:-20mbit}; BASE_DELAY=${BASE_DELAY:-10ms}
 LOAD_S=${LOAD_S:-30}; IDLE_S=${IDLE_S:-10}; OUT=${OUT:-results}
 NS=(cli rtr isp srv)
+EXTRA_NS=(tv1 tv2 tv3 game isp2)  # optional namespaces, removed by "down" if present
 DLOG0=0
 here=$(cd "$(dirname "$0")" && pwd)
 
@@ -75,6 +83,9 @@ up() {
   fi
   ip netns exec ll-srv iperf3 -s -D >/dev/null
   echo "testbed up: DOWN=$DOWN UP=$UP (EMULATED)"
+  [[ ${CLIENTS:-0} == 1 ]] && up_clients
+  [[ ${ISP2:-0} == 1 ]] && up_isp2
+  return 0
 }
 
 isp_line() {  # bloated FIFO bottleneck: tbf with ~500 ms of buffer each way
@@ -90,7 +101,7 @@ router_mode() {
   ip -n ll-rtr link del ifb-wan 2>/dev/null || true
   [[ $mode == none ]] && return
   if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
-    local secs=$(( IDLE_S + LOAD_S + 15 ))
+    local secs=${LAGLENS_SECONDS:-$(( IDLE_S + LOAD_S + 15 ))}
     DLOG0=$(wc -l < "$here/../results/live/decisions.jsonl" 2>/dev/null || echo 0)  # append-only log
     ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
         --config configs/lab.json --no-dashboard --seconds "$secs" \
@@ -98,7 +109,7 @@ router_mode() {
     sleep 5  # let setup finish before measuring
     return
   fi
-  if [[ $mode == cake ]]; then
+  if [[ $mode == cake || $mode == autorate ]]; then
     local d u; d=$(( $(rate_kbit "$DOWN") * 90 / 100 )); u=$(( $(rate_kbit "$UP") * 90 / 100 ))
     modprobe ifb 2>/dev/null || true
     ip -n ll-rtr link add ifb-wan type ifb
@@ -107,9 +118,67 @@ router_mode() {
     tc -n ll-rtr qdisc add dev r1 handle ffff: ingress
     tc -n ll-rtr filter add dev r1 parent ffff: matchall action mirred egress redirect dev ifb-wan
     tc -n ll-rtr qdisc add dev ifb-wan root cake bandwidth "${d}kbit" diffserv4 dual-dsthost nat ingress
+    [[ $mode == autorate ]] && start_autorate "$2"
     return
   fi
   echo "unknown mode $mode" >&2; exit 1
+}
+
+start_autorate() {  # cake-autorate (lynxthecat) on top of static CAKE; the commit goes in the run dir
+  local dir=${CAKE_AUTORATE_DIR:-} cfg=${CAKE_AUTORATE_CONFIG:-}
+  if [[ -z $dir || ! -f $dir/cake-autorate.sh || -z $cfg || ! -f $cfg ]]; then
+    echo "arm autorate skipped: set CAKE_AUTORATE_DIR (clone with cake-autorate.sh) and" \
+         "CAKE_AUTORATE_CONFIG; record the reason in REPORT and HANDOFF (D6)" >&2
+    exit 3
+  fi
+  git -C "$dir" rev-parse HEAD > "$1/autorate_commit.txt" 2>/dev/null || echo unknown > "$1/autorate_commit.txt"
+  ( cd "$dir" && ip netns exec ll-rtr bash ./cake-autorate.sh "$cfg" >> "$1/autorate.log" 2>&1 ) &
+  sleep 3
+}
+
+# --- optional extras: S3 client namespaces on a bridge, S5 second ISP -----------------------
+up_clients() {  # tv1-tv3 + game on bridge br-lan inside ll-rtr (10.0.4.0/24, fd00:4::/64)
+  ip netns list | grep -q '^ll-rtr' || { echo "run up first" >&2; exit 1; }
+  ip -n ll-rtr link add br-lan type bridge
+  ip -n ll-rtr addr add 10.0.4.1/24 dev br-lan; ip -n ll-rtr link set br-lan up
+  ip -n ll-isp route add 10.0.4.0/24 via 10.0.2.1
+  local v6=0; [[ -d /proc/sys/net/ipv6 ]] && v6=1
+  if [[ $v6 -eq 1 ]]; then
+    ip -n ll-rtr addr add fd00:4::1/64 dev br-lan
+    ip -n ll-isp -6 route add fd00:4::/64 via fd00:2::1
+  fi
+  local n host=11 ip4
+  for n in tv1 tv2 tv3 game; do
+    [[ $n == game ]] && host=20
+    ip netns add "ll-$n"; ip -n "ll-$n" link set lo up
+    ip link add e0 netns "ll-$n" type veth peer name "b-$n" netns ll-rtr
+    ip -n ll-rtr link set "b-$n" master br-lan; ip -n ll-rtr link set "b-$n" up
+    ip4=10.0.4.$host
+    ip -n "ll-$n" addr add "$ip4/24" dev e0; ip -n "ll-$n" link set e0 up
+    ip -n "ll-$n" route add default via 10.0.4.1
+    if [[ $v6 -eq 1 ]]; then
+      ip -n "ll-$n" addr add "fd00:4::$host/64" dev e0
+      ip -n "ll-$n" -6 route add default via fd00:4::1
+    fi
+    host=$(( host + 1 ))
+  done
+  echo "clients up: tv1-tv3 10.0.4.11-13, game 10.0.4.20 on br-lan (EMULATED)"
+}
+
+up_isp2() {  # second ISP: rtr r2 <-> isp2 <-> srv s1; policy routing/NAT for S5 is set by the scenario
+  ip netns list | grep -q '^ll-rtr' || { echo "run up first" >&2; exit 1; }
+  ip netns add ll-isp2; ip -n ll-isp2 link set lo up
+  ip link add r2 netns ll-rtr type veth peer name j0 netns ll-isp2
+  ip link add j1 netns ll-isp2 type veth peer name s1 netns ll-srv
+  addr() { ip -n "ll-$1" addr add "$3" dev "$2"; ip -n "ll-$1" link set "$2" up; }
+  addr rtr r2 10.0.5.1/24; addr isp2 j0 10.0.5.2/24
+  addr isp2 j1 10.0.6.1/24; addr srv s1 10.0.6.2/24
+  ip netns exec ll-isp2 sysctl -qw net.ipv4.ip_forward=1
+  ip -n ll-isp2 route add 10.0.1.0/24 via 10.0.5.1; ip -n ll-isp2 route add 10.0.4.0/24 via 10.0.5.1
+  ip -n ll-isp2 route add default via 10.0.6.2
+  ip -n ll-srv route add 10.0.5.0/24 via 10.0.6.1
+  tc -n ll-isp2 qdisc replace dev j0 root tbf rate "${DOWN2:-50mbit}" burst 64kbit latency 500ms
+  echo "isp2 up: 10.0.5.0/24 (rtr) and 10.0.6.0/24 (srv), line ${DOWN2:-50mbit} (EMULATED)"
 }
 
 probe() {  # call-like probe: ping every 20 ms, prints one RTT (ms) per line
@@ -155,6 +224,9 @@ case ${1:-} in
   up) up ;;
   run) run "${2:?mode none|cake|laglens}" ;;
   step) isp_line "${2:?rate}" "$UP"; DOWN=$2; echo "ISP download rate now $2" ;;
-  down) for n in "${NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
-  *) sed -n '2,25p' "$0"; exit 1 ;;
+  clients) up_clients ;;
+  isp2) up_isp2 ;;
+  arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" ;;
+  down) for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
+  *) sed -n '2,32p' "$0"; exit 1 ;;
 esac
