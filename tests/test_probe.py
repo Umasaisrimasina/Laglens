@@ -49,6 +49,20 @@ class ProbeTest(unittest.TestCase):
         s.read = lambda argv: "nftables v1.0.9 (Old Doris #3)\n" if argv[0] == "nft" else IW_AIRTIME
         self.assertTrue(probe(cfg(), s).nft_destroy)
 
+    def test_old_kernel_disables_destroy_even_with_new_nft(self):
+        def rd(release):
+            return lambda argv: ("nftables v1.0.9 (Old Doris #3)\n" if argv[0] == "nft"
+                                 else release if argv[0] == "uname" else IW_AIRTIME)
+        s = FakeShell(ALL, IW_AIRTIME)
+        s.read = rd("5.15.0-100-generic\n")
+        c = probe(cfg(), s)
+        self.assertFalse(c.nft_destroy)
+        self.assertTrue(any("kernel < 6.3" in n for n in c.notes))
+        s.read = rd("6.3.1\n")
+        self.assertTrue(probe(cfg(), s).nft_destroy)
+        s.read = rd("6.8.0-45-generic\n")
+        self.assertTrue(probe(cfg(), s).nft_destroy)
+
     def test_partial(self):
         c = probe(cfg(), FakeShell(ALL, IW_PLAIN))
         self.assertEqual(c.level, Level.PARTIAL)
@@ -58,7 +72,7 @@ class ProbeTest(unittest.TestCase):
         s = FakeShell(ALL, IW_AIRTIME)
         c = probe(cfg(wifi=""), s)
         self.assertEqual(c.level, Level.ADDON)
-        self.assertEqual([r for r in s.reads if r[0] != "nft"], [])   # no iw read
+        self.assertEqual([r for r in s.reads if r[0] not in ("nft", "uname")], [])   # no iw read
 
     def test_diagnose_missing_cake_or_nft(self):
         self.assertEqual(probe(cfg(), FakeShell(ALL - {"sch_cake"}, IW_AIRTIME)).level, Level.DIAGNOSE)
@@ -84,7 +98,7 @@ class ProbeTest(unittest.TestCase):
         s = FakeShell(ALL, IW_AIRTIME)
         c = probe(cfg(ssh="root@10.0.0.2"), s)
         self.assertEqual(c.level, Level.FULL)
-        self.assertEqual([r for r in s.reads if r[0] != "nft"][0][:4], ["ssh", "-o", "BatchMode=yes", "--"])
+        self.assertEqual([r for r in s.reads if r[0] not in ("nft", "uname")][0][:4], ["ssh", "-o", "BatchMode=yes", "--"])
 
     def test_bad_ssh_rejected(self):
         with self.assertRaises(ValueError):

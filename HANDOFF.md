@@ -11,6 +11,10 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · vm-validation-fixes/FEAT-006 review fixes v2 · Auto
+Done (software only, VM UNVERIFIED): a failed atomic refresh batch no longer runs the undo (it deleted the old element); the probe also requires kernel >= 6.3 (`uname -r`) for `destroy element`; `run_abort` calls `give_back` so a `router_mode` failure keeps the result dir owned by the invoking user; Linux-gated test for the `destroy=False` recipe added to `tests/test_nft_refresh_linux.py`.
+Not done: the fallback recipe and the give_back-after-failure path need the VM (`sudo python3 -m unittest tests.test_nft_refresh_linux -v`, forced `router_mode` failure under sudo).
+
 ## 2026-12-11 · vm-validation-fixes/FEAT-006 review fixes · Auto
 Done (software only, VM UNVERIFIED): `fault_inject.sh` now fails on iperf3/probe/daemon/stability/summarize errors and writes `status=ok` or `status=failed` (evidence kept). Host actions (HOST_BULK, BOOST, PATH) refresh in one `nft -f` batch like `mark_flows`, so the refresh is atomic for all of them. Probe reads `nft --version`: below 1.0.8 `Capabilities.nft_destroy` is false and refreshes use `add`+`delete`+`add` (logged note, no per-loop errors). Unknown `router_mode` now keeps its EXIT trap so `run bogus` marks the dir failed. docs/02 §6 VM command is one line (`\n` escapes).
 Not done: the nft kernel check stays UNVERIFIED (VM commands above unchanged). Recovery bound: step = `interval_s` 1 s, so the worst-case wait after repeated failed probes is `probe_wait_max` 600 steps = 10 min; the `STEP_BACK_AT=90` run must show recovery inside that.

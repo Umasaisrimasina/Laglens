@@ -240,6 +240,7 @@ run_abort() {  # failure cleanup (EXIT trap): stop background work, undo router 
   [[ -z $pids ]] || kill $pids 2>/dev/null || true   # load generators / probes of this run
   disarm "$d" || true
   router_clear
+  give_back "$d" 0 "$OUT"   # keep the result dir owned by the invoking user after a failure
   # evidence stays: only a status line is appended, nothing under $d is removed
   echo "status=failed exit=$rc" >> "$d/manifest.txt" 2>/dev/null || true
   echo "run failed (exit $rc); partial router config cleared, evidence kept in $d" >&2

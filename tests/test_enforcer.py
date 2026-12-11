@@ -284,7 +284,7 @@ class ApplyUndoTests(unittest.TestCase):
         with self.assertRaises(ShellError):
             e.apply(a)
         c, u = C.nft_refresh("bulkhost4", "10.0.1.2", 120)
-        self.assertEqual(norm(sh.history), ["nft -f <NFT>", j(u[0])])  # one failing batch, undo
+        self.assertEqual(norm(sh.history), ["nft -f <NFT>"])  # one failing batch, no undo (it would delete the old element)
         self.assertFalse([h for h in sh.history if h.startswith("nft destroy")])  # never separate
         self.assertNotIn("a1", e.active)
         self.assertEqual(log.tail()[-1]["type"], "error")

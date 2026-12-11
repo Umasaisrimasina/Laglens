@@ -277,13 +277,15 @@ class Enforcer:
     def apply(self, a):
         cmds, undo, extra = self._build(a)
         a.undo = dict(extra, cmds=undo)
+        refresh = self._is_refresh(cmds)
         try:
-            if self._is_refresh(cmds):
+            if refresh:
                 self._run_nft_batch(cmds)
             else:
                 self._run(cmds)
         except ShellError as e:
-            self._undo_quiet(undo)
+            if not refresh:   # a failed nft -f batch changed nothing; undo would delete the old element
+                self._undo_quiet(undo)
             self.log.write("error", where="enforcer.apply", message=f"{a.id} {a.kind.value}: {e}")
             raise
         if a.kind == ActionKind.RATE_CUT:
