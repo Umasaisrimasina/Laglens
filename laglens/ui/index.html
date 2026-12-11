@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LagLens</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>LagLens</h1>
+  <span>Level: <span class="badge" id="level">-</span></span>
+  <span id="wan" class="num">-</span>
+  <span>Verdict: <span class="num" id="verdict">NONE</span></span>
+  <span class="badge inverse hidden" id="safe">SAFE MODE</span>
+</header>
+<main>
+  <div class="grid">
+    <div class="panel chart"><h2>Internet RTT (ms)</h2><span class="val" id="v-rtt"></span><canvas id="c-rtt"></canvas></div>
+    <div class="panel chart"><h2>Jitter (ms)</h2><span class="val" id="v-jit"></span><canvas id="c-jit"></canvas></div>
+    <div class="panel chart"><h2>Loss (%)</h2><span class="val" id="v-loss"></span><canvas id="c-loss"></canvas></div>
+    <div class="panel chart"><h2>Throughput down / up (Mbps)</h2><span class="val" id="v-thr"></span><canvas id="c-thr"></canvas></div>
+    <div class="panel chart"><h2>Queue delay: Voice / Best Effort (ms)</h2><span class="val" id="v-q"></span><canvas id="c-q"></canvas></div>
+    <div class="panel chart"><h2>Fairness (Jain, 0 to 1)</h2><span class="val" id="v-jain"></span><canvas id="c-jain"></canvas></div>
+  </div>
+  <div class="panel gap">
+    <h2>Devices</h2>
+    <table><thead><tr><th>Name</th><th>IP</th><th>Home RTT</th><th>Jitter</th><th>Loss</th><th>Classes</th></tr></thead>
+    <tbody id="devices"></tbody></table>
+  </div>
+  <div class="row2">
+    <div class="panel"><h2>Lag Reports (newest first)</h2><ul class="feed" id="reports"></ul></div>
+    <div class="panel">
+      <h2>Boost</h2>
+      <form id="boost"><input id="b-ip" placeholder="IP" size="14" required>
+        <input id="b-min" type="number" min="1" max="60" value="30" class="mins"> min
+        <button type="submit">Boost</button></form>
+      <div id="boosts"></div>
+      <h2>Correct class</h2>
+      <form id="correct"><input id="c-target" placeholder="flow key or IP" size="22" required>
+        <select id="c-cls"><option>voice</option><option>game</option><option>video</option><option>bulk</option><option>best_effort</option></select>
+        <button type="submit">Correct</button></form>
+      <h2>Access token (needed on LAN)</h2>
+      <form id="tok"><input id="t-val" type="password" placeholder="token" size="22" autocomplete="off">
+        <button type="submit">Save</button></form>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Active actions</h2>
+    <table><thead><tr><th>ID</th><th>Kind</th><th>Target</th><th>TTL left</th><th>State</th><th></th></tr></thead>
+    <tbody id="actions"></tbody></table>
+  </div>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
