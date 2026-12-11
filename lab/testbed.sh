@@ -32,7 +32,18 @@ rate_kbit() {  # "100mbit" -> 100000
              *kbit) echo "${v%kbit}";; *) echo "unsupported rate $1" >&2; exit 1;; esac
 }
 
+need_tools() {  # fail early with an install hint instead of a bare exec error
+  local t pkg missing=0
+  for t in ip tc nft conntrack jq iperf3; do
+    command -v "$t" >/dev/null 2>&1 && continue
+    case $t in ip|tc) pkg=iproute2;; nft) pkg=nftables;; *) pkg=$t;; esac
+    echo "missing tool '$t': install it with: sudo apt install -y $pkg" >&2; missing=1
+  done
+  [[ $missing -eq 0 ]] || exit 1
+}
+
 up() {
+  need_tools
   for n in "${NS[@]}"; do ip netns add "ll-$n"; ip -n "ll-$n" link set lo up; done
   # links: cli<->rtr (lan), rtr<->isp (wan), isp<->srv (core)
   ip link add c0 netns ll-cli type veth peer name r0 netns ll-rtr
@@ -95,6 +106,7 @@ probe() {  # call-like probe: ping every 20 ms, prints one RTT (ms) per line
 }
 
 run() {
+  need_tools
   local mode=$1 dir; dir="$OUT/$(date +%Y%m%d-%H%M%S)-$mode"; mkdir -p "$dir"
   router_mode "$mode"
   { echo "mode=$mode DOWN=$DOWN UP=$UP BASE_DELAY=$BASE_DELAY kernel=$(uname -r)"
