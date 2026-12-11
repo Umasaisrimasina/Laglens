@@ -76,7 +76,7 @@ class RecordTest(unittest.TestCase):
             out = os.path.join(d, "sub", "flows.csv")
             n1 = rf.record(coll, "s1", "video", "generator", 4, out,
                            sleep=lambda s: None, clock=lambda: next(clock))
-            n2 = rf.record(coll, "s2", "video", "generator", 2, out,
+            n2 = rf.record(coll, "s2", "video", "generator", 6, out,
                            sleep=lambda s: None, clock=lambda: next(clock))
             with open(out, newline="") as fh:
                 rows = list(csv.DictReader(fh))
