@@ -23,7 +23,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | 03-brain | 6 / 6 |
 | 04-act-safety | 8 / 9 |
 | 05-ui-api | 5 / 5 |
-| 06-experiments | 5 / 10 (wave A done: 1, 2, 7, 8, 10; tasks 3, 4, 5, 6 pending; 9 manual VM smoke) |
+| 06-experiments | 9 / 10 (tasks 1-8, 10 done in code; 9 manual VM smoke pending; run_matrix, demo, analysis untested on Linux) |
 | 07-ml | 2 / 5 (code for task 4 written, awaits task 3 recording; task 3 manual in the VM) |
 | 08-deliverables | 0 / 6 |
 

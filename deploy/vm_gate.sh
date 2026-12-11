@@ -6,9 +6,14 @@
 # the VM must show forwarded flows from the client. G6 needs a client iperf3 (or any
 # bulk transfer) running during the G6_WAIT window (default 20 s).
 # The gate removes the qdiscs and the IFB it creates before exiting.
+# Optional: GATE_OUT=results/<date>/vm_gate.txt (or the first argument) also writes the
+# per-check lines plus a final "gate: PASS" or "gate: FAIL" line there; scenarios/runner.py
+# needs that file with a PASS line before it accepts REAL HOME runs (D14). Default: stdout only.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
+GATE_OUT=${1:-${GATE_OUT:-}}
+LOG=""
 : "${LAN_IF:?set LAN_IF}"; : "${WAN_IF:?set WAN_IF}"
 CLIENT_NET=${CLIENT_NET:-192.168.29.}
 G6_WAIT=${G6_WAIT:-20}
@@ -21,8 +26,14 @@ done
 [[ $G6_WAIT =~ ^[0-9]+$ ]] || { echo "invalid G6_WAIT" >&2; exit 2; }
 
 fails=0
-pass() { echo "PASS $1: $2"; }
-fail() { echo "FAIL $1: $2"; fails=$((fails + 1)); }
+pass() { echo "PASS $1: $2"; LOG+="PASS $1: $2"$'\n'; }
+fail() { echo "FAIL $1: $2"; LOG+="FAIL $1: $2"$'\n'; fails=$((fails + 1)); }
+write_gate() {  # $1 = PASS|FAIL
+  [[ -n $GATE_OUT ]] || return 0
+  mkdir -p "$(dirname "$GATE_OUT")" \
+    && printf '# vm_gate.sh %s on %s\n%sgate: %s\n' "$(date -Iseconds)" "$(uname -n)" "$LOG" "$1" > "$GATE_OUT" \
+    && echo "gate result written to $GATE_OUT"
+}
 check() { local id=$1 msg=$2; shift 2; if "$@" >/dev/null 2>&1; then pass "$id" "$msg"; else fail "$id" "$msg"; fi; }
 
 cleanup() {
@@ -110,6 +121,7 @@ else
 fi
 
 echo "---"
-if [[ $fails -eq 0 ]]; then echo "GATE PASS (G1-G7)"; exit 0; fi
+if [[ $fails -eq 0 ]]; then echo "GATE PASS (G1-G7)"; write_gate PASS; exit 0; fi
+write_gate FAIL
 echo "GATE FAIL ($fails check(s) failed): do not claim REAL HOME shaping; see docs/01 section 1"
 exit 1

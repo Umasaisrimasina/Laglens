@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 06-experiments/3-6 (waves B, C) · Auto
+Done: `scenarios/{S1,S1v6,S2,S3,S4,S5,F}.json`; `lab/run_matrix.sh` (order scenario > run k > arm, `--dry-run`, `--ipv6` runs S1v6 via `LL_SRV=fd00:3::2`, existing run folders never overwritten, failures in `matrix_failures.txt`, skipped arms in `skipped.txt`); `lab/demo.sh` (new `results/demo_<time>/`, dashboard is a replay of the laglens run); `analysis/{summarize_matrix,make_charts,anonymise}.py`; `deploy/vm_gate.sh` writes `vm_gate.txt` via `GATE_OUT` or arg 1.
+Gaps: LabExecutor cannot run S3 (`tv_dash`, `game_udp`) or S5 (`move_bulk_wan2`), and F only injects LINE_DOWN and ISP_PATH (no HOME_UPLOADER, WIFI). Those cells fail with a clear error until an executor change. REPORT locator and S2 numbers assume 20 ms probe spacing and align decisions to the run clock via the daemon start event (approximate). Nothing here ran on Linux.
+How to run: `./lab/run_matrix.sh --dry-run`; real: `sudo ./lab/run_matrix.sh --scenarios S1,S2,S3,F --arms none,static,laglens --runs 5`, then `python3 analysis/summarize_matrix.py results/<date>`.
+
 ## 2026-12-11 · 05-ui-api/1-5 · Auto
 Done: `laglens/ui/{server,replay}.py`, `index.html`, `style.css`, `app.js` (no CDN; CSP `default-src 'self'`, so no inline styles). Token: `token=None` makes the server generate it (`dashboard.token`, 0600, in the log's directory, path printed once); `LAGLENS_TOKEN` is an explicit override passed by `__main__`; an empty token on a non-loopback bind raises. `main` no longer refuses a LAN host without the env var (the server generates the token); test_daemon updated.
 Differences: `action_id` in the boost reply is null unless the daemon shows it within 2 s (the daemon assigns ids); 429 for the rate limit, 421 for a Host mismatch, 403 for POSTs in replay. `State` gained `pending`.
