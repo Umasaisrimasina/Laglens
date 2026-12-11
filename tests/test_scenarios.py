@@ -2,6 +2,8 @@
 import glob
 import json
 import os
+import shutil
+import subprocess
 import unittest
 
 from scenarios import runner
@@ -47,6 +49,37 @@ class TestScenarioFiles(unittest.TestCase):
                                sleep=lambda s: clock.__setitem__(0, clock[0] + max(s, 0.05)))
                 self.assertEqual(r["status"], "ok", name)
                 self.assertEqual(json.loads(json.dumps(r["label"])), "EMULATED")
+
+
+@unittest.skipUnless(shutil.which("bash"), "bash missing")
+class TestLabScripts(unittest.TestCase):
+    def _run(self, *argv):
+        return subprocess.run(["bash", os.path.join(ROOT, "lab", *argv[0]), *argv[1:]],
+                              capture_output=True, text=True)
+
+    def test_syntax(self):
+        for s in ("run_matrix.sh", "demo.sh"):
+            r = subprocess.run(["bash", "-n", os.path.join(ROOT, "lab", s)],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_matrix_dry_run_is_interleaved(self):
+        r = self._run(("run_matrix.sh",), "--dry-run", "--scenarios", "S1", "--arms",
+                      "none,static,laglens", "--runs", "2", "--date", "20260101")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = [l for l in r.stdout.splitlines() if l.startswith("[")]
+        order = [(l.split()[1], l.split()[2]) for l in lines]
+        self.assertEqual(order, [("S1", "none"), ("S1", "static"), ("S1", "laglens")] * 2)
+        self.assertIn("results/20260101/emulated/S1/none/run1", lines[0])
+
+    def test_matrix_rejects_bad_input(self):
+        self.assertEqual(self._run(("run_matrix.sh",), "--dry-run", "--arms", "bogus").returncode, 2)
+        self.assertEqual(self._run(("run_matrix.sh",), "--dry-run", "--scenarios", "../x").returncode, 2)
+
+    def test_demo_dry_run(self):
+        r = self._run(("demo.sh",), "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("EMULATED", r.stdout)
 
 
 if __name__ == "__main__":

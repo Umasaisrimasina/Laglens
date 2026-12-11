@@ -1,0 +1,43 @@
+{
+  "name": "S1v6",
+  "description": "S1 over IPv6 (brief: IPv6). Same steps as S1; run with LL_SRV=fd00:3::2 so probe and iperf3 use the testbed IPv6 addresses. One run per arm.",
+  "envs": [
+    "lab"
+  ],
+  "wan": "fibre",
+  "planned_mb": 400,
+  "steps": [
+    {
+      "op": "reset"
+    },
+    {
+      "op": "set_arm"
+    },
+    {
+      "op": "idle_probe",
+      "seconds": 10,
+      "out": "idle_rtt.txt"
+    },
+    {
+      "op": "start_load",
+      "kind": "iperf3_download",
+      "seconds": 30,
+      "streams": 4,
+      "out": "download.json"
+    },
+    {
+      "op": "probe",
+      "seconds": 28,
+      "out": "load_rtt.txt"
+    },
+    {
+      "op": "stop"
+    },
+    {
+      "op": "collect"
+    },
+    {
+      "op": "summarize"
+    }
+  ]
+}
