@@ -26,7 +26,8 @@ class RateController:
     """Shaped-rate controller for one direction of one WAN.
 
     line_kbit is the nominal line rate. The rate starts at line * shape_frac and is
-    always clamped to [min_frac, 1.0] * line.
+    always clamped to [min_frac, shape_frac] * line: it never grows past the static-CAKE
+    rate, which keeps headroom below the ISP's own buffer and a fair comparison.
     """
 
     def __init__(self, line_kbit: float, shape_frac: float = 0.9, min_frac: float = 0.1,
@@ -37,6 +38,9 @@ class RateController:
         self.line = float(line_kbit)
         self.base_rate = self.line * shape_frac
         self.min_rate = self.line * min_frac
+        self.max_rate = self.base_rate          # cap: shape_frac x line (same as static CAKE)
+        if self.min_rate > self.max_rate:
+            raise ValueError(f"min_frac ({min_frac}) must not exceed shape_frac ({shape_frac})")
         self.delay_thr = delay_thr_ms
         self.load_thr = load_thr
         self.dec = dec
@@ -61,7 +65,11 @@ class RateController:
         self._attr_ttl = 0
 
     def _clamp(self, rate: float) -> float:
-        return max(self.min_rate, min(self.line, rate))
+        return max(self.min_rate, min(self.max_rate, rate))
+
+    def clamp(self, rate: float) -> float:
+        """Clamp a rate to [min_frac, shape_frac] x line."""
+        return self._clamp(rate)
 
     def _loaded(self, achieved_kbit: float) -> bool:
         """True if this direction carries real demand (recently, so a line drop that cuts
@@ -147,7 +155,7 @@ class RateController:
             self.state = HOLD
             if self._good >= self.inc_ticks:
                 if self.ceiling is None:
-                    cap = self.line
+                    cap = self.max_rate
                 elif self._wait > 0:
                     cap = self.ceiling
                 else:

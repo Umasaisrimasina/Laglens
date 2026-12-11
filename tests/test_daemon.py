@@ -195,6 +195,16 @@ class DaemonTest(unittest.TestCase):
         d.verifier.cancel("c1")
         self.assertEqual(d._cut_pending(), set())
 
+    def test_enforcer_rate_slightly_above_cap_is_pulled_to_cap(self):
+        d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
+        d.start()
+        d.enforcer.set_rate = lambda w, dr, k: d.enforcer.rates.__setitem__((w, dr), k)
+        cap = d.ctrl[("wan1", "down")].max_rate
+        d.enforcer.rates[("wan1", "down")] = int(cap * 1.01)     # within the 2% dead band
+        d.now = 1.0
+        d._estimate(Sample(1, {"wan1": WanStats("wan1", 50e6, 1.5e6, 20.0)}, {}, {}, {}, []))
+        self.assertLessEqual(d.enforcer.rates[("wan1", "down")], cap)
+
     def test_download_only_drop_does_not_cut_idle_upload(self):
         d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
         d.start()

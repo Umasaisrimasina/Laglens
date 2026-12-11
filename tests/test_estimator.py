@@ -60,11 +60,13 @@ class EstimatorTest(unittest.TestCase):
             rc = RateController(100000, w.shape_frac, w.min_frac, 15, 0.75, 0.9, 1.03)
             self.assertLessEqual(rc.min_rate, 18000)
 
-    def test_grows_under_load_never_above_line(self):
+    def test_grows_under_load_never_above_cap(self):
+        # spec change: the cap is shape_frac x line (90000), not the line (docs/02 5.5)
         rc = make()
         for _ in range(200):
             rc.update(rc.rate, 20.0)
-        self.assertEqual(rc.rate, 100000)
+            self.assertLessEqual(rc.rate, 90000)
+        self.assertEqual(rc.rate, 90000)
 
     def test_bufferbloat_cuts_and_respects_floor(self):
         rc = make()
@@ -193,7 +195,7 @@ class RecoveryTest(unittest.TestCase):
         run(rc, 20000, 100)
         rates = run(rc, 100000, 400)                 # the line really is back at 100 Mbps
         self.assertGreaterEqual(rates[-1], 0.9 * 100000)
-        self.assertLessEqual(rates[-1], 100000)
+        self.assertLessEqual(max(rates), 90000)      # capped at shape_frac x line
         # growth is bounded per step, never a jump to the stale nominal rate
         for a, b in zip(rates, rates[1:]):
             self.assertLessEqual(b, a * 1.03 + 1)
@@ -239,3 +241,62 @@ class RecoveryTest(unittest.TestCase):
         run(rc, 20000, 700)                          # long outage: back-off at its maximum
         rates = run(rc, 100000, rc.probe_wait_max + 400)
         self.assertGreaterEqual(rates[-1], 0.9 * 100000)
+
+
+class HeadroomCapTest(unittest.TestCase):
+    CAP = 90000
+
+    def test_steady_clean_load_never_exceeds_cap(self):
+        rc = make()
+        for _ in range(500):
+            self.assertLessEqual(rc.update(rc.rate, 20.0), self.CAP)
+        self.assertEqual(rc.rate, self.CAP)
+
+    def test_probe_never_exceeds_cap_even_with_margin(self):
+        rc = make()
+        rc.rate = 80000
+        rc.ceiling = 85000                           # 85000 * 1.2 = 102000 > cap
+        rc._wait = 0
+        rates = [rc.update(rc.rate, 20.0) for _ in range(300)]
+        self.assertLessEqual(max(rates), self.CAP)
+        self.assertEqual(rc.ceiling, self.CAP)       # probe accepted up to the cap only
+
+    def test_notify_external_above_cap_is_clamped(self):
+        rc = make()
+        rc.notify_external(100000, congested=False)
+        self.assertEqual(rc.rate, self.CAP)
+        rc.notify_external(95000, congested=True)
+        self.assertLessEqual(rc.ceiling, self.CAP)
+
+    def test_ceiling_recovers_to_cap_after_snap_and_restore(self):
+        rc = make()
+        run(rc, 100000, 20)
+        run(rc, 20000, 30)                           # CUSUM snap, low ceiling learned
+        self.assertLessEqual(rc.ceiling, 20000 * 1.2)
+        rates = run(rc, 100000, rc.probe_wait_max + 600)   # line restored, clean loaded probing
+        self.assertEqual(rc.ceiling, self.CAP)
+        self.assertEqual(rates[-1], self.CAP)
+        self.assertLessEqual(max(rates), self.CAP)
+
+    def test_failed_probe_returns_to_ceiling_with_backoff(self):
+        rc = make()
+        rc.update(1000, 20.0)                        # establish the RTT baseline
+        rc.ceiling = 50000
+        rc.rate = 55000                              # probing above the ceiling
+        rc._wait = 0
+        rc.update(55000, 20.0 + 40.0)                # delay jump: probe fails
+        self.assertLessEqual(rc.rate, 50000)         # back at or below the last good rate
+        self.assertEqual(rc._level, 1)
+        self.assertEqual(rc._wait, rc.probe_wait)
+        self.assertEqual(rc.ceiling, 50000)
+
+
+class ConfigCapTest(unittest.TestCase):
+    def test_config_rejects_min_frac_above_shape_frac(self):
+        import json
+        from laglens.core import config
+        with open("configs/lab.json") as fh:
+            d = json.load(fh)
+        d["wans"][0]["min_frac"] = 0.95
+        with self.assertRaisesRegex(config.ConfigError, "min_frac"):
+            config.from_dict(d)

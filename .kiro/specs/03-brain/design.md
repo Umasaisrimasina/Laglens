@@ -1,6 +1,6 @@
 # 03 Brain: design
 
-- `brain/estimator.py`: `RateController(line_kbit, shape_frac, min_frac, delay_thr_ms, load_thr, dec, inc)`, `.update(achieved_kbit, rtt_ms) -> int`, `.rate`, `.state`; a `Cusum` helper class.
+- `brain/estimator.py`: `RateController(line_kbit, shape_frac, min_frac, delay_thr_ms, load_thr, dec, inc)`, `.update(achieved_kbit, rtt_ms) -> int`, `.rate`, `.state`, `.max_rate` (= shape_frac × line, the clamp ceiling); a `Cusum` helper class.
 - `brain/classifier.py`:
   - `features(flow) -> dict` (shared with `ml/`: same function, same order);
   - `RuleClassifier.predict(flow)`;

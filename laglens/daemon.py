@@ -150,10 +150,10 @@ class Daemon:
                     # policy cut (kept) or rollback moved the rate: tell the controller so its
                     # ceiling and hold state stay coordinated instead of being overwritten
                     rc.notify_external(cur, congested=cur < rc.rate)
-                rc.rate = float(cur)
+                rc.rate = rc.clamp(float(cur))   # an enforcer rate above the cap must not leak in
             achieved = ((ws.rx_bps if d == "down" else ws.tx_bps) or 0.0) / 1000.0
             new = rc.update(achieved, ws.rtt_ms)
-            if cur and abs(new - cur) > RATE_CHANGE_FRAC * cur and new != cur:
+            if cur and new != cur and (abs(new - cur) > RATE_CHANGE_FRAC * cur or cur > rc.max_rate):
                 r = _call(self.enforcer.set_rate, wan, d, int(new))
                 if isinstance(r, Exception):
                     self.log.write("error", where="daemon.estimate", message=str(r))

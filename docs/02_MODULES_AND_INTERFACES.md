@@ -280,14 +280,14 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
 
 ### 5.5 `estimator.py`: ESTIMATE (baseline: cake-autorate)
 - **Inputs per call:** `achieved_kbit` (measured throughput in that direction), `rtt_ms` (the WAN probe).
-- **Output:** new shaped rate (kbit/s), clamped to `[min_frac, 1.0] × line rate`.
+- **Output:** new shaped rate (kbit/s), clamped to `[min_frac, shape_frac] × line rate`. The cap `shape_frac × line` (0.9, the same rate as static CAKE) keeps headroom below the ISP's own buffer and keeps the comparison with static CAKE fair; it is not a new config knob. `min_frac <= shape_frac` is checked in config validation. The enforcer's own bounds stay `[floor, line]`.
 - **Algorithm:**
   - **Baseline RTT:** moves down fast, `b = 0.5b + 0.5rtt` when rtt < b; up slowly, `b += 0.002(rtt − b)`.
   - **Rate rules** (`delta = rtt − b`, `load = achieved/rate`):
     - `delta > delay_thr` → `rate *= dec` (bufferbloat: cut);
     - `load > load_thr` and `delta ≤ delay_thr` for `inc_ticks` consecutive steps → `rate *= inc` (room: grow, bounded by the ceiling below);
     - low load → **hold**. There is no pull toward the base rate: without demand there is no evidence about capacity, and the old 10% drift toward the nominal 90% raised a rate that congestion had just lowered (VM validation, Issue 3).
-  - **Capacity ceiling and bounded probing:** the controller remembers `ceiling`, the highest rate not yet seen to congest (unknown at start, so the first climb may reach the line). A congestion cut, a CUSUM snap or a kept policy cut sets `ceiling` to the lowered rate. Growth under load may exceed the ceiling by at most `probe_margin` (0.2) and only when no probe back-off is running. A probe that stays clean for `probe_confirm` (10) steps raises the ceiling to the probed rate (genuine capacity recovery is found this way, under load only). A probe that congests returns to the ceiling, ignores the next `SETTLE` (5) steps of queue drain for ceiling learning, and bars the next probe for `probe_wait × 2^(failures−1)` steps (`probe_wait` 30, capped at `probe_wait_max` 600). The ceiling does not decay by time: the capped back-off is the bound on how long a real recovery can go unnoticed (about `probe_wait_max` + ramp, under load; one step is `interval_s` = 1 s in `configs/lab.json`, so 600 steps = 10 min).
+  - **Capacity ceiling and bounded probing:** the controller remembers `ceiling`, the highest rate not yet seen to congest (unknown at start, so the first climb may reach the cap `shape_frac × line`). A congestion cut, a CUSUM snap or a kept policy cut sets `ceiling` to the lowered rate. Growth under load may exceed the ceiling by at most `probe_margin` (0.2), never above the cap, and only when no probe back-off is running. A probe that stays clean for `probe_confirm` (10) steps raises the ceiling to the probed rate (genuine capacity recovery is found this way, under load only, up to the cap). A probe that congests returns to the ceiling, ignores the next `SETTLE` (5) steps of queue drain for ceiling learning, and bars the next probe for `probe_wait × 2^(failures−1)` steps (`probe_wait` 30, capped at `probe_wait_max` 600). The ceiling does not decay by time: the capped back-off is the bound on how long a real recovery can go unnoticed (about `probe_wait_max` + ramp, under load; one step is `interval_s` = 1 s in `configs/lab.json`, so 600 steps = 10 min).
   - **Coordination with policy:** `notify_external(rate, congested)` is called by the daemon when the enforcer rate was moved by a policy cut (kept: lowers the ceiling) or a rollback (restores the rate, ceiling unchanged). A rate under verification is never moved by the estimator.
   - **Change-point:** CUSUM on `delta`. A sustained jump (e.g. the line dropped 100→20) → snap `rate = max(min, achieved × 0.9)` in one step. This is our addition beyond cake-autorate.
   - **Direction attribution:** the RTT probe is shared by both directions of a WAN. Delay (cut, CUSUM snap, probe loss) is only blamed on a direction with `load >= attr_load` (default 0.25, `estimator.attr_load`). An idle direction (e.g. upload carrying only ACKs during a download-only drop) holds and resets its CUSUM.
@@ -295,7 +295,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
 - **Failure:** `rtt_ms is None` (probe lost) → treat as high delay for one step, then hold.
 - **Success:**
   - synthetic trace "100→20 Mbps step with rising RTT" → rate converges within 5 steps;
-  - steady low delay with high load → rises (after `inc_ticks`) but never above the line rate;
+  - steady low delay with high load → rises (after `inc_ticks`) but never above `shape_frac × line`;
   - after a sustained drop with continued load the rate stays near the capacity with rare, backed-off probes; with idle or low load it does not move;
   - no oscillation > ±10% on a flat trace.
 

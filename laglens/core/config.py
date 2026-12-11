@@ -202,7 +202,12 @@ def _build(cls, data: Any, path: str):
 
 
 def from_dict(data: Any) -> Config:
-    return _build(Config, data, "")
+    cfg = _build(Config, data, "")
+    for i, w in enumerate(cfg.wans):
+        if w.min_frac > w.shape_frac:
+            raise ConfigError(f"wans[{i}].min_frac ({w.min_frac}) must not exceed "
+                              f"wans[{i}].shape_frac ({w.shape_frac})")
+    return cfg
 
 
 def load(path: str) -> Config:
