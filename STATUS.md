@@ -8,7 +8,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [ ] **P0** Setup (Thu 10 Dec): Kiro opens the repo; UTM Ubuntu VM on the Mac; **Ubuntu VM on the PC's Windows (D14)** + VM network gate G1–G7; tool checks; first lab baseline in the PC VM
 - [x] **P1** Spec 01 Foundation
 - [x] **P2** Specs 02 Sense + 03 Brain (parallel)
-- [ ] **P3** Spec 04 Act & safety (+ VM smoke test)
+- [ ] **P3** Spec 04 Act & safety: software done, checkpoint p3-software-done; task 8 hardware pending (P5)
 - [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel)
 - [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
 - [ ] **P6** Test day with Kesav (Sat 12 Dec 10:00–15:00, tentative): real home, Wi-Fi, video recordings; 2 GB per SIM limit · **code freeze Sat 12 Dec 18:00**
@@ -42,6 +42,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 
 ### Conditional checkpoints (outcome goes in `HANDOFF.md`)
 - [ ] D14 VM gate (Thu 10 Dec; re-check Sat before P6)
+- [ ] 04 task 8 `deploy/vm_gate.sh` G1-G7 on the PC VM with a real client (P5; failure: stop, report to Uma, D14)
 - [ ] D2 Topology B verified (Fri 11 Dec 12:00), else Topology A only
 - [ ] D3 Wi-Fi hardware verified (Fri 11 Dec 18:00), else PARTIAL
 - [ ] D5 S5 included (Fri 11 Dec 22:00), else future work

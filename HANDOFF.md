@@ -11,6 +11,13 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · P3 VM ownership verification · Auto
+Done: user verified in the UTM VM on commit ab694c7: ownership fix cab55f2 works, the results dir and `summary.json` are owned by `ubuntu` and readable without sudo, testbed shut down cleanly.
+Latest S1 smoke (EMULATED netns, **SMOKE ONLY, NOT A RESULT**): idle p95 11.2 ms (500 samples); load p50 10.1, p95 10.4, p99 14.4 ms (1401 samples); jitter 0.56 ms; download goodput 93.2 Mbps.
+Limits: smoke cannot separate the daemon from static CAKE. The 20 s daemon run had only start+enforce setup events (no verdict/action/verify), so it proves install/reset safety, not the act loop on a kernel.
+Not done: spec 04 task 8 (`deploy/vm_gate.sh` G1-G7 on the PC VM with a real client) is DEFERRED to P5 as mandatory hardware, left unticked.
+Next: P3 software is done (tag `p3-software-done` comes later); continue P4.
+
 ## 2026-12-11 · 04-act-safety/9 · Auto
 Done: S1 quick smoke in the UTM Ubuntu VM on 47cf330 (`sudo OUT=results ./lab/testbed.sh run none` and `run laglens`, DOWN=100mbit UP=20mbit, IDLE_S=10, LOAD_S=30, label "EMULATED (netns)", 1 run each). Both produced `summary.json` (dirs `results/20261211-064700-none`, `results/20261211-064746-laglens`, in the VM, not committed). **SMOKE ONLY, NOT A RESULT** (N=1, no repeats, no CI).
 | | none | laglens |

@@ -18,5 +18,13 @@
     "tests": "pass",
     "test_quality": "pass",
     "summary": "scripts/test.sh 176 pass, 5 skip; compileall clean; tasks 1-7 and 9 done (6 and 9 passed in UTM VM). Task 8 (PC VM) pending user."
+  },
+  "vm_verification": {
+    "commit": "ab694c7",
+    "ownership_fix": "cab55f2 verified on Linux",
+    "results_owner": "ubuntu, readable without sudo",
+    "testbed": "shut down",
+    "s1_smoke": "EMULATED, SMOKE ONLY: idle p95 11.2 ms (500 samples); load p50 10.1, p95 10.4, p99 14.4 ms (1401 samples); jitter 0.56 ms; goodput 93.2 Mbps",
+    "task_8": "deferred to P5 (mandatory hardware)"
   }
 }
