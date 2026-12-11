@@ -1,0 +1,20 @@
+{
+  "id": "FEAT-008",
+  "type": "chore",
+  "description": "Final P4 software wrap-up: reconcile STATUS/INDEX/HANDOFF, list exact manual VM single-line commands (06/9 smoke, 07/3 recording, locator tuning, ESP32 flash, client prep) in HANDOFF.md using ~/Laglens; do not tick manual tasks or p4-done.",
+  "status": "pending",
+  "steps": [
+    "Write the manual command list in HANDOFF.md top entry, one command per line, repo path ~/Laglens",
+    "Verify P4 exit checklist items done vs pending; mark hardware/VM-dependent ones pending",
+    "Do not create p4-done"
+  ],
+  "acceptance_criteria": [
+    "HANDOFF top entry has exact commands",
+    "manual tasks remain unticked"
+  ],
+  "verification": [
+    "scripts/test.sh"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

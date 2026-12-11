@@ -1,0 +1,19 @@
+{
+  "id": "FEAT-003",
+  "type": "chore",
+  "description": "Create checkpoint tag p3-software-done (not p3-done) after review passes.",
+  "status": "completed",
+  "steps": [
+    "git tag -a p3-software-done -m 'P3 software complete; task 8 PC gate pending (P5)' on the current HEAD after tests pass",
+    "Ensure STATUS.md P3 checkbox remains unticked with the pending note; do not create p3-done"
+  ],
+  "acceptance_criteria": [
+    "git tag shows p3-software-done and not p3-done"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "git tag -l 'p3*'"
+  ],
+  "blocked_reason": null,
+  "findings": "Tag p3-software-done created after review fixes (ce2560a); p3-done not created."
+}

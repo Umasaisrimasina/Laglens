@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-006",
+  "type": "feat",
+  "description": "Spec 06 waves B and C: tasks 3, 4, 5, 6. Depends on FEAT-005. Touches scenarios/S*.json, lab/run_matrix.sh, lab/demo.sh, analysis/*, tests/test_analysis.py.",
+  "status": "pending",
+  "steps": [
+    "06/3 scenarios/S1.json, S2.json, S3.json, F.json (+ S4 real-home, star S5) per docs/04 and the runner schema.",
+    "06/4 lab/run_matrix.sh: interleaved arms none,static(cake),laglens (+autorate), N runs, scenarios list flags as used in phases/P5_lab_matrix.md (--scenarios S1,S2,S3,F --arms none,static,laglens --runs 5), manifest per run, IPv6 S1 option, results/<date>/<scenario>/<arm>/<run>/ layout; never overwrite existing results.",
+    "06/5 lab/demo.sh: reset -> condition -> collect -> report with dashboard.",
+    "06/6 analysis/summarize_matrix.py + make_charts.py (black/grey) + anonymise.py + tests/test_analysis.py on small fake result folders; REPORT.md tables per docs/04 section 7 including 'results that do not favour us'; labels EMULATED/REAL HOME with N; matplotlib imported lazily and tests skip if missing.",
+    "Commit per task, tick tasks.md, update STATUS/INDEX/HANDOFF with small edits."
+  ],
+  "acceptance_criteria": [
+    "summarize_matrix produces REPORT.md from a fake result tree in a test",
+    "run_matrix.sh --dry-run (or bash -n) works and prints the interleaved order",
+    "Existing results/ untouched"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "bash -n lab/run_matrix.sh lab/demo.sh"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,0 +1,16 @@
+{
+  "task_id": "task-p3-close-p4-build",
+  "task_description": "Record P3 VM verification, defer task 8 to P5, semantic review of P3 modules, tag p3-software-done, then build P4 (specs 05 UI/API, 06 experiments, 07 ML code) up to the manual VM tasks.",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005",
+    "FEAT-007",
+    "FEAT-006",
+    "FEAT-008"
+  ],
+  "blocked_reason": null
+}
