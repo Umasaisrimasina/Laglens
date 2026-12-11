@@ -113,9 +113,18 @@ probe() {  # call-like probe: ping every 20 ms, prints one RTT (ms) per line
     | sed -n 's/.*time=\([0-9.]*\) ms.*/\1/p'
 }
 
+give_back() {  # under sudo, hand the run output back to the invoking user
+  [[ $EUID -eq 0 && -n ${SUDO_USER:-} && $SUDO_USER != root ]] || return 0
+  chown -R "$SUDO_USER": "$1" 2>/dev/null || true
+  [[ $2 -eq 1 ]] && { chown "$SUDO_USER": "$3" 2>/dev/null || true; }
+  return 0
+}
+
 run() {
   need_tools
-  local mode=$1 dir; dir="$OUT/$(date +%Y%m%d-%H%M%S)-$mode"; mkdir -p "$dir"
+  local mode=$1 dir out_new=0; dir="$OUT/$(date +%Y%m%d-%H%M%S)-$mode"
+  [[ -d $OUT ]] || out_new=1
+  mkdir -p "$dir"
   router_mode "$mode"
   { echo "mode=$mode DOWN=$DOWN UP=$UP BASE_DELAY=$BASE_DELAY kernel=$(uname -r)"
     tc -n ll-rtr -s qdisc show; tc -n ll-isp qdisc show; } > "$dir/manifest.txt"
@@ -127,6 +136,7 @@ run() {
   wait "$ipf" || true
   tc -n ll-rtr -s qdisc show > "$dir/qdisc_after.txt"
   python3 -I "$here/summarize.py" "$dir"
+  give_back "$dir" "$out_new" "$OUT"
   if [[ $mode == laglens ]]; then  # leave the namespace clean for the next run
     wait || true
     ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
