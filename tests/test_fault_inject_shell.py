@@ -1,0 +1,81 @@
+"""Shell-level tests for lab/fault_inject.sh with stubbed tools (no root, no Linux)."""
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "lab" / "fault_inject.sh"
+
+STUB = """#!/usr/bin/env bash
+echo "$(basename "$0") $*" >> "$STUB_LOG"
+if [[ $(basename "$0") == ip && "$*" == "netns list" ]]; then
+  [[ -n ${STUB_UP:-} ]] && echo ll-rtr
+fi
+exit 0
+"""
+DATE = """#!/usr/bin/env bash
+if [[ ${1:-} == +%s* ]]; then
+  n=$(cat "$STUB_CLOCK" 2>/dev/null || echo 1000); echo $((n + 10)) > "$STUB_CLOCK"; echo "$n.0"
+else exec /bin/date "$@"; fi
+"""
+
+
+class FaultInjectShellTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        self.bin = t / "bin"
+        self.bin.mkdir()
+        for name in ("tc", "ip", "modprobe", "nft", "conntrack", "jq", "iperf3", "sleep"):
+            (self.bin / name).write_text(STUB)
+        (self.bin / "date").write_text(DATE)
+        for f in self.bin.iterdir():
+            f.chmod(0o755)
+        self.log = t / "stub.log"
+        self.log.write_text("")
+        self.out = t / "out"
+
+    def call(self, up=True, **env_extra):
+        env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+               "STUB_CLOCK": str(Path(self.tmp.name) / "clock"), "HOME": self.tmp.name,
+               "OUT": str(self.out), "IDLE_S": "1", "LOAD_S": "40", "STEP_AT": "5"}
+        if up:
+            env["STUB_UP"] = "1"
+        env.update(env_extra)
+        return subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True,
+                              timeout=60)
+
+    def test_testbed_not_up_fails_without_creating_run_dir(self):
+        r = self.call(up=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("not up", r.stderr)
+        self.assertFalse(self.out.exists())
+
+    def test_run_writes_timeline_stability_and_resets_isp(self):
+        r = self.call(STEP_BACK_AT="20")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        dirs = list(self.out.iterdir())
+        self.assertEqual(len(dirs), 1)
+        d = dirs[0]
+        self.assertTrue(d.name.endswith("-fault-laglens"))
+        tl = (d / "timeline.txt").read_text()
+        for name in ("load_start", "isp_step", "isp_step_back", "load_end"):
+            self.assertIn(name, tl)
+        self.assertTrue((d / "stability.json").exists())
+        calls = self.log.read_text()
+        tbf = [l for l in calls.splitlines() if "tbf rate" in l and "dev i0" in l]
+        self.assertEqual([l.split("rate ")[1].split()[0] for l in tbf],
+                         ["100mbit", "20mbit", "100mbit", "100mbit"])   # start, step, back, cleanup
+
+    def test_bad_settings_rejected(self):
+        r = self.call(STEP_AT="50")
+        self.assertNotEqual(r.returncode, 0)
+        r = self.call(STEP_BACK_AT="3")
+        self.assertNotEqual(r.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
