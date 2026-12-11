@@ -157,7 +157,7 @@ class DaemonTest(unittest.TestCase):
 
     def test_diagnose_changes_nothing(self):
         c = cfg()
-        c.level_override = 3
+        c.level_override = Level.DIAGNOSE
         daemon.run(c, collector=Fake(scripted_fault()), shell=self.shell, log=self.log,
                    loops=15, sleep=lambda s: None)
         self.assertNotIn("action", self.types())
@@ -165,7 +165,7 @@ class DaemonTest(unittest.TestCase):
 
 
 class CliTest(unittest.TestCase):
-    def test_level_names_map_to_override_ints(self):
+    def test_level_names(self):
         self.assertEqual([l.value for l in LEVELS], ["FULL", "PARTIAL", "ADDON", "DIAGNOSE"])
         self.assertEqual(LEVELS[2], Level.ADDON)
 

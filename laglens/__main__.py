@@ -14,7 +14,7 @@ from laglens.core.contracts import Level
 from laglens.core.decisionlog import DecisionLog
 from laglens.core.shell import Shell
 
-LEVELS = [Level.FULL, Level.PARTIAL, Level.ADDON, Level.DIAGNOSE]   # index = level_override
+LEVELS = [Level.FULL, Level.PARTIAL, Level.ADDON, Level.DIAGNOSE]
 TOKEN_ENV = "LAGLENS_TOKEN"
 
 
@@ -64,7 +64,7 @@ def main(argv=None) -> int:
     if args.dry_run:
         cfg.dry_run = True
     if args.level:
-        cfg.level_override = LEVELS.index(Level(args.level.upper()))
+        cfg.level_override = Level(args.level.upper())
 
     token = os.environ.get(TOKEN_ENV, "")
     use_ui = cfg.dashboard.enabled and not args.no_dashboard and not (

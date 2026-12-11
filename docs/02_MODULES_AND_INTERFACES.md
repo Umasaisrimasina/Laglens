@@ -340,7 +340,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
   - **PARTIAL** = cake + nft + a Wi-Fi iface without airtime;
   - **ADDON** = cake + nft, no Wi-Fi iface;
   - else **DIAGNOSE**.
-  - `level_override` in the config wins.
+  - `level_override` in the config wins (`null` or a Level name; ints 0-3 = FULL..DIAGNOSE are accepted as an alias).
 - **Success:** fake command outputs for each case give the right level.
 
 ### 5.10 `enforcer.py`: ADAPT

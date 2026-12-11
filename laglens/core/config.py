@@ -9,6 +9,8 @@ import logging
 from dataclasses import dataclass, field, fields, MISSING
 from typing import Any, List, Optional
 
+from laglens.core.contracts import Level
+
 log = logging.getLogger("laglens.config")
 
 
@@ -98,7 +100,7 @@ class Config:
     lan_iface: str
     wans: List[Wan]
     dry_run: bool = False
-    level_override: Optional[int] = None
+    level_override: Optional[Level] = None
     interval_s: float = 1.0
     lan_cidr4: str = ""
     lan_cidr6: str = ""
@@ -118,8 +120,23 @@ _SECTIONS = {"wifi": Wifi, "classifier": ClassifierCfg, "estimator": EstimatorCf
              "locator": LocatorCfg, "verify": VerifyCfg, "safety": SafetyCfg,
              "dashboard": DashboardCfg}
 _LISTS = {"wans": Wan, "devices": Device}
-# scalar types by field name; level_override handled separately (None or int)
+# scalar types by field name; level_override handled separately (None or a Level name; ints 0-3 are an alias)
 _NUM = (int, float)
+
+
+_LEVEL_ORDER = [Level.FULL, Level.PARTIAL, Level.ADDON, Level.DIAGNOSE]
+
+
+def _level_override(value: Any, path: str) -> Optional[Level]:
+    """None, a Level name (case-insensitive), or an int 0-3 alias (0 = FULL .. 3 = DIAGNOSE)."""
+    if value is None or isinstance(value, Level):
+        return value
+    if isinstance(value, str) and value.upper() in Level.__members__:
+        return Level[value.upper()]
+    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < len(_LEVEL_ORDER):
+        return _LEVEL_ORDER[value]
+    raise ConfigError(f"wrong value for {path}: expected null or one of FULL, PARTIAL, ADDON, "
+                      f"DIAGNOSE (or an int 0-3), got {value!r}")
 
 
 def _check_scalar(value: Any, default: Any, path: str) -> Any:
@@ -169,9 +186,7 @@ def _build(cls, data: Any, path: str):
         elif f.name in _SECTIONS and cls is Config:
             kwargs[f.name] = _build(_SECTIONS[f.name], value, full)
         elif f.name == "level_override":
-            if value is not None:
-                _check_scalar(value, 0, full)
-            kwargs[f.name] = value
+            kwargs[f.name] = _level_override(value, full)
         elif f.name == "log_path" or f.name in ("lan_cidr4", "lan_cidr6"):
             kwargs[f.name] = _check_scalar(value, "", full)
         else:

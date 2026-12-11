@@ -6,6 +6,7 @@ import unittest
 
 from laglens.core import config
 from laglens.core.config import ConfigError
+from laglens.core.contracts import Level
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -24,6 +25,20 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(cfg.devices[0].name, "call-laptop")
         self.assertEqual(cfg.dashboard.host, "127.0.0.1")
         self.assertIsNone(cfg.level_override)
+
+    def test_level_override(self):
+        for value, want in [(None, None), ("FULL", Level.FULL), ("ADDON", Level.ADDON),
+                            ("diagnose", Level.DIAGNOSE), (0, Level.FULL), (1, Level.PARTIAL),
+                            (2, Level.ADDON), (3, Level.DIAGNOSE)]:
+            d = _lab()
+            d["level_override"] = value
+            self.assertEqual(config.from_dict(d).level_override, want, value)
+        for bad in ("BOGUS", 4, -1, True, 1.5):
+            d = _lab()
+            d["level_override"] = bad
+            with self.assertRaises(ConfigError) as cm:
+                config.from_dict(d)
+            self.assertIn("level_override", str(cm.exception))
 
     def test_home_loads(self):
         cfg = config.load(os.path.join(ROOT, "configs", "home_pc.json"))
