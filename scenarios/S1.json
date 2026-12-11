@@ -1,0 +1,17 @@
+{
+  "name": "S1",
+  "description": "ISO download during a call. Line 100/20 Mbps, base RTT 20 ms (docs/04 section 3). Idle probe 10 s, then iperf3 -R -P 4 for 30 s with the call probe running.",
+  "envs": ["lab", "home"],
+  "wan": "fibre",
+  "planned_mb": 400,
+  "steps": [
+    {"op": "reset"},
+    {"op": "set_arm"},
+    {"op": "idle_probe", "seconds": 10, "out": "idle_rtt.txt"},
+    {"op": "start_load", "kind": "iperf3_download", "seconds": 30, "streams": 4, "out": "download.json"},
+    {"op": "probe", "seconds": 28, "out": "load_rtt.txt"},
+    {"op": "stop"},
+    {"op": "collect"},
+    {"op": "summarize"}
+  ]
+}

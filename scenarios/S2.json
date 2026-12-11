@@ -1,0 +1,18 @@
+{
+  "name": "S2",
+  "description": "Line drops 100 to 20 Mbps at t=10 s and returns to 100 at t=40 s, with probe and load running (docs/04 section 3). Ground truth is the inject timestamps in events.jsonl.",
+  "envs": ["lab"],
+  "wan": "fibre",
+  "steps": [
+    {"op": "reset"},
+    {"op": "set_arm"},
+    {"op": "idle_probe", "seconds": 10, "out": "idle_rtt.txt"},
+    {"op": "start_load", "kind": "iperf3_download", "seconds": 50, "streams": 4, "out": "download.json"},
+    {"op": "inject", "at_s": 10, "action": "step_rate", "rate": "20mbit", "truth": "LINE_DOWN", "detail": "line 100 to 20 Mbps"},
+    {"op": "inject", "at_s": 40, "action": "step_rate", "rate": "100mbit", "detail": "line back to 100 Mbps"},
+    {"op": "probe", "seconds": 50, "out": "load_rtt.txt"},
+    {"op": "stop"},
+    {"op": "collect"},
+    {"op": "summarize"}
+  ]
+}

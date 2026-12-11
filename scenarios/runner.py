@@ -20,6 +20,7 @@ Usage:
 import argparse
 import datetime as _dt
 import json
+import os
 import platform
 import re
 import subprocess
@@ -151,10 +152,12 @@ class LabExecutor(Executor):
 
     ARM_MODE = {"none": "none", "none-AA": "none", "static": "cake", "laglens": "laglens"}
 
-    def __init__(self, repo=None, popen=subprocess.Popen, run=_sh, srv="10.0.3.2"):
+    def __init__(self, repo=None, popen=subprocess.Popen, run=_sh, srv=None):
         self.repo = Path(repo or Path(__file__).resolve().parent.parent)
         self.testbed = str(self.repo / "lab" / "testbed.sh")
-        self.popen, self.run, self.srv = popen, run, srv
+        # LL_SRV overrides the server address (IPv6 S1 run: LL_SRV=fd00:3::2)
+        self.popen, self.run = popen, run
+        self.srv = srv or os.environ.get("LL_SRV", "10.0.3.2")
         self._loads = []
 
     def _cli(self, argv):

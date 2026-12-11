@@ -1,0 +1,17 @@
+{
+  "name": "S4",
+  "description": "Wi-Fi airtime hog (REAL HOME only; FULL only if Wi-Fi hardware is verified, D3). Fast 5 GHz client runs the call probe and a capped download; the ESP32 forced to 802.11b runs a continuous download. Compare the fast client's RTT before and after the AIRTIME action (FULL) or locate + advice (PARTIAL).",
+  "envs": ["home"],
+  "wan": "any",
+  "planned_mb": 150,
+  "steps": [
+    {"op": "reset"},
+    {"op": "set_arm"},
+    {"op": "idle_probe", "seconds": 10, "out": "idle_rtt.txt"},
+    {"op": "start_load", "kind": "iperf3_download", "seconds": 60, "streams": 2, "bitrate_mbps": 20, "out": "download.json"},
+    {"op": "inject", "at_s": 5, "action": "wifi_hog", "truth": "WIFI_STATION", "detail": "start the ESP32 802.11b download now (clients/esp32_slow_station)"},
+    {"op": "probe", "seconds": 60, "out": "load_rtt.txt"},
+    {"op": "stop"},
+    {"op": "summarize"}
+  ]
+}

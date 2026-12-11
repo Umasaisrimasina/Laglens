@@ -1,0 +1,18 @@
+{
+  "name": "S3",
+  "description": "3 TVs + a game on the LAN bridge (testbed CLIENTS=1). TVs: DASH-like chunks (iperf3 -R -n 4M every 4 s, about 8 Mbps each). Game: UDP 60 pps, 100 B both ways. NOTE: the kinds tv_dash and game_udp are not implemented by LabExecutor yet; the run fails with a clear error until an executor adds them.",
+  "envs": ["lab"],
+  "wan": "fibre",
+  "clients": "CLIENTS=1",
+  "steps": [
+    {"op": "reset"},
+    {"op": "set_arm"},
+    {"op": "idle_probe", "seconds": 10, "out": "idle_rtt.txt"},
+    {"op": "start_load", "kind": "tv_dash", "seconds": 30, "clients": ["tv1", "tv2", "tv3"], "chunk_mb": 4, "every_s": 4, "out": "tv_goodput.json"},
+    {"op": "start_load", "kind": "game_udp", "seconds": 30, "client": "game", "pps": 60, "bytes": 100, "out": "game_rtt.txt"},
+    {"op": "probe", "seconds": 28, "out": "load_rtt.txt"},
+    {"op": "stop"},
+    {"op": "collect"},
+    {"op": "summarize"}
+  ]
+}
