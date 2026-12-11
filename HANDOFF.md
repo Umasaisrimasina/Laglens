@@ -11,6 +11,12 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 04-act-safety/6 · Auto
+Done: Linux VM smoke PASSED (UTM Ubuntu, commit 3a6bf6a). `nft -c -f` accepted primary and fallback rulesets; daemon ran 20 s in ll-rtr with no error events (start level ADDON, caps all true, enforce setup ctinfo=true); `inet laglens` had the sets and chains mark_fwd, mark_pre; `--reset` left no trace (tc, nft, ip rule diff clean). First attempt failed on the chain name `fwd` (nft keyword), fixed in 3a6bf6a.
+Observed, matches docs/02 5.13: a `--seconds N` exit (or `--once`) just ends the loop, with no `safe_mode` event and rules left installed until `--reset`; safe_mode is only for SIGINT/SIGTERM or 3 errors in 30 s (daemon.py `run`). Use `--reset-on-exit` or run `--reset` after timed runs. Behavior unchanged.
+Also: `lab/testbed.sh up` failed without iperf3; it now checks ip, tc, nft, conntrack, jq, iperf3 and prints the apt command. Added `run laglens` mode (daemon in ll-rtr, reset afterwards) for task 9.
+Next: task 8 on the PC's VM (needs a real client); task 9 in the UTM VM.
+
 ## 2026-12-11 · 04-act-safety/5 · Auto
 Done: `laglens/daemon.py` (`run(cfg, collector, shell, seconds, loops, log, intents, state)`, states INIT-PROBE-SETUP-RUN-SAFE-EXIT; undoes `policy.expire()` and rolled-back actions, feeds `policy.record_result`; 3 errors in 30 s, SIGINT, SIGTERM -> `safe_mode` event; DIAGNOSE skips setup, rate control and marks) and `laglens/__main__.py` (`--config --dry-run --level NAME --no-dashboard --once --seconds --safe-mode --reset --reset-on-exit`). Non-loopback `dashboard.host` without env `LAGLENS_TOKEN` exits 2. The verify event carries the Lag Report text.
 Dashboard: `ui.server.serve(state, log, intents, host, port, token)` is called in a thread if present (spec 05); intents are dicts `{kind: boost|cancel|correct, ...}` on the queue.
