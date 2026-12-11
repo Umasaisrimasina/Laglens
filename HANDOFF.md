@@ -11,6 +11,19 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · 04-act-safety/9 · Auto
+Done: S1 quick smoke in the UTM Ubuntu VM on 47cf330 (`sudo OUT=results ./lab/testbed.sh run none` and `run laglens`, DOWN=100mbit UP=20mbit, IDLE_S=10, LOAD_S=30, label "EMULATED (netns)", 1 run each). Both produced `summary.json` (dirs `results/20261211-064700-none`, `results/20261211-064746-laglens`, in the VM, not committed). **SMOKE ONLY, NOT A RESULT** (N=1, no repeats, no CI).
+| | none | laglens |
+|---|---|---|
+| idle p50/p95/p99 (ms) | 12.3 / 12.3 / 12.3 (500 samples) | 12.2 / 12.2 / 12.3 (500) |
+| load p50/p95/p99 (ms) | 430.0 / 506.8 / 510.0 (1165) | 10.1 / 11.6 / 15.2 (1400) |
+| jitter under load (ms) | 98.04 | 1.1 |
+| download goodput (Mbps) | 95.5 | 93.1 |
+| latency increase p95 (ms) | 494.5 | -0.6 |
+Limit: this smoke cannot separate the daemon's own contribution (marks, rate control) from static CAKE. `run laglens` has the daemon install CAKE itself, and there is no static-CAKE arm in the same run; only `run cake` vs `run laglens` over repeats could show that.
+Side issue fixed: `sudo ./lab/testbed.sh run` left `results/<run>/` root-owned, so a non-root `cat` got Permission denied. `testbed.sh` now chowns the run dir (and `OUT` if it created it) to `$SUDO_USER` after summarising.
+Next: task 8 on the PC's VM (needs a real client; defer decision is Uma's).
+
 ## 2026-12-11 · 04-act-safety/6 · Auto
 Done: Linux VM smoke PASSED (UTM Ubuntu, commit 3a6bf6a). `nft -c -f` accepted primary and fallback rulesets; daemon ran 20 s in ll-rtr with no error events (start level ADDON, caps all true, enforce setup ctinfo=true); `inet laglens` had the sets and chains mark_fwd, mark_pre; `--reset` left no trace (tc, nft, ip rule diff clean). First attempt failed on the chain name `fwd` (nft keyword), fixed in 3a6bf6a.
 Observed, matches docs/02 5.13: a `--seconds N` exit (or `--once`) just ends the loop, with no `safe_mode` event and rules left installed until `--reset`; safe_mode is only for SIGINT/SIGTERM or 3 errors in 30 s (daemon.py `run`). Use `--reset-on-exit` or run `--reset` after timed runs. Behavior unchanged.

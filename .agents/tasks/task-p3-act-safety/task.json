@@ -1,6 +1,6 @@
 {
   "task_id": "task-p3-act-safety",
-  "task_description": "Phase P3 spec 04 tasks 1-7 done; task 8 manual on PC VM; task 9 S1 smoke in the UTM VM",
+  "task_description": "Phase P3 spec 04 tasks 1-7 and 9 done; task 8 manual on PC VM (open)",
   "status": "completed",
   "feature_order": [
     "FEAT-001",
@@ -9,13 +9,14 @@
     "FEAT-004",
     "FEAT-005",
     "FEAT-006",
-    "FEAT-007"
+    "FEAT-007",
+    "FEAT-008"
   ],
   "blocked_reason": null,
   "verification": {
     "build": "pass",
     "tests": "pass",
     "test_quality": "pass",
-    "summary": "scripts/test.sh 176 pass, 5 skip; compileall clean; tasks 1-5,6,7 done (6 passed in UTM VM on 3a6bf6a). Tasks 8 (PC VM) and 9 (S1 smoke) pending user."
+    "summary": "scripts/test.sh 176 pass, 5 skip; compileall clean; tasks 1-7 and 9 done (6 and 9 passed in UTM VM). Task 8 (PC VM) pending user."
   }
 }

@@ -85,7 +85,7 @@
 | `laglens/brain/{estimator,classifier,locator,report}.py` · `tests/test_{estimator,classifier,locator,report}.py` | 03 | done |
 | `laglens/act/{probe,enforcer,policy,verify}.py` · `tests/test_{probe,enforcer,policy,verify}.py` | 04 | done |
 | `laglens/daemon.py` · `laglens/__main__.py` · `tests/test_daemon.py` | 04 | done |
-| `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` · `tests/test_deploy.py` | 04 | done (nft rulesets and daemon smoke passed in the UTM VM, task 6; vm_gate.sh not yet run, task 8) |
+| `deploy/{pc_gateway_setup.sh,reset.sh,laglens.service,vm_gate.sh}` · `tests/test_deploy.py` | 04 | done (nft rulesets and daemon smoke passed in the UTM VM, task 6; S1 smoke none vs laglens ran, task 9; vm_gate.sh not yet run, task 8) |
 | `laglens/ui/{server.py,index.html,style.css,app.js}` | 05 | planned |
 | `scenarios/{runner.py,S1..S5.json,F.json}` | 06 | planned |
 | `lab/{run_matrix.sh,demo.sh}` (+ testbed extensions) | 06 | planned |

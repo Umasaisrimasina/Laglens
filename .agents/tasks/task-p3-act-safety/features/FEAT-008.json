@@ -1,0 +1,20 @@
+{
+  "id": "FEAT-008",
+  "type": "chore",
+  "description": "Spec 04 task 9: S1 smoke none vs laglens in UTM VM (manual, 47cf330); testbed.sh chowns run output to SUDO_USER",
+  "status": "completed",
+  "steps": [
+    "run none",
+    "run laglens",
+    "chown fix"
+  ],
+  "acceptance_criteria": [
+    "summary.json produced for both modes"
+  ],
+  "verification": [
+    "manual in VM",
+    "bash -n lab/testbed.sh"
+  ],
+  "blocked_reason": null,
+  "findings": "Smoke only, not a result. none load p95 506.8 ms vs laglens 11.6 ms. Cannot separate daemon contribution from static CAKE. Root-owned results fixed in testbed.sh."
+}
