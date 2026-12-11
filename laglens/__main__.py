@@ -29,7 +29,10 @@ def is_loopback(host: str) -> bool:
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(prog="laglens", description="LagLens gateway daemon")
-    p.add_argument("--config", required=True)
+    p.add_argument("--config")
+    p.add_argument("--replay", metavar="FILE", help="serve a recorded decisions.jsonl (no root)")
+    p.add_argument("--host", default="127.0.0.1", help="replay bind address")
+    p.add_argument("--port", type=int, default=8080, help="replay port")
     p.add_argument("--dry-run", action="store_true", help="log commands, run none")
     p.add_argument("--level", choices=[l.value for l in LEVELS] + [l.value.lower() for l in LEVELS],
                    help="force a capability level")
@@ -42,7 +45,7 @@ def parse_args(argv=None):
     return p.parse_args(argv)
 
 
-def _start_dashboard(state, log, intents, host, port, token):
+def _start_dashboard(state, log, intents, host, port, token, max_boosts=2):
     try:
         from laglens.ui import server
     except ImportError:
@@ -51,11 +54,18 @@ def _start_dashboard(state, log, intents, host, port, token):
         log.write("error", where="dashboard", message="ui server not available; running without it")
         return
     threading.Thread(target=server.serve, args=(state, log, intents, host, port, token),
+                     kwargs={"max_boosts": max_boosts, "ack_wait_s": 2.0},
                      daemon=True, name="dashboard").start()
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    if args.replay:
+        from laglens.ui import replay
+        return replay.run(args.replay, args.host, args.port, args.seconds)
+    if not args.config:
+        print("laglens: --config is required (or use --replay FILE)", file=sys.stderr)
+        return 2
     try:
         cfg = cfgmod.load(args.config)
     except cfgmod.ConfigError as e:
@@ -66,13 +76,11 @@ def main(argv=None) -> int:
     if args.level:
         cfg.level_override = Level(args.level.upper())
 
-    token = os.environ.get(TOKEN_ENV, "")
+    # None = the server generates a token and writes it to a 0600 file (spec 05 task 1);
+    # LAGLENS_TOKEN is an accepted explicit override.
+    token = os.environ.get(TOKEN_ENV) or None
     use_ui = cfg.dashboard.enabled and not args.no_dashboard and not (
         args.safe_mode or args.reset)
-    if use_ui and not is_loopback(cfg.dashboard.host) and not token:
-        print(f"laglens: dashboard.host {cfg.dashboard.host!r} is not loopback and no token is set "
-              f"(set {TOKEN_ENV}); refusing to start", file=sys.stderr)
-        return 2
 
     shell = Shell(cfg.dry_run)
     log = DecisionLog(cfg.log_path)
@@ -91,7 +99,8 @@ def main(argv=None) -> int:
     state = daemon.State()
     intents: queue.Queue = queue.Queue()
     if use_ui:
-        _start_dashboard(state, log, intents, cfg.dashboard.host, cfg.dashboard.port, token)
+        _start_dashboard(state, log, intents, cfg.dashboard.host, cfg.dashboard.port, token,
+                         cfg.safety.max_boosts)
     return daemon.run(cfg, shell=shell, log=log, seconds=args.seconds,
                       loops=1 if args.once else None, intents=intents, state=state,
                       reset_on_exit=args.reset_on_exit)

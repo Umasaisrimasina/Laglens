@@ -238,7 +238,9 @@ class CliTest(unittest.TestCase):
         self.assertFalse(is_loopback("0.0.0.0"))
         self.assertFalse(is_loopback("192.168.1.1"))
 
-    def test_refuses_non_loopback_without_token(self):
+    def test_non_loopback_dashboard_gets_generated_token(self):
+        """Spec 05/1: the daemon passes token=None (server generates); no refusal in main."""
+        from unittest import mock
         with tempfile.TemporaryDirectory() as d:
             data = lab()
             data["dashboard"]["host"] = "10.0.1.1"
@@ -247,7 +249,9 @@ class CliTest(unittest.TestCase):
             write(p, data)
             old = os.environ.pop("LAGLENS_TOKEN", None)
             try:
-                self.assertEqual(main(["--config", p, "--dry-run", "--once"]), 2)
+                with mock.patch("laglens.__main__._start_dashboard") as sd:
+                    self.assertEqual(main(["--config", p, "--dry-run", "--once"]), 0)
+                self.assertIsNone(sd.call_args[0][5])
             finally:
                 if old is not None:
                     os.environ["LAGLENS_TOKEN"] = old
