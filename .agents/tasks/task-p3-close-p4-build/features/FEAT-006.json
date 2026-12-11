@@ -8,7 +8,8 @@
     "06/4 lab/run_matrix.sh: interleaved arms none,static(cake),laglens (+autorate), N runs, scenarios list flags as used in phases/P5_lab_matrix.md (--scenarios S1,S2,S3,F --arms none,static,laglens --runs 5), manifest per run, IPv6 S1 option, results/<date>/<scenario>/<arm>/<run>/ layout; never overwrite existing results.",
     "06/5 lab/demo.sh: reset -> condition -> collect -> report with dashboard.",
     "06/6 analysis/summarize_matrix.py + make_charts.py (black/grey) + anonymise.py + tests/test_analysis.py on small fake result folders; REPORT.md tables per docs/04 section 7 including 'results that do not favour us'; labels EMULATED/REAL HOME with N; matplotlib imported lazily and tests skip if missing.",
-    "Commit per task, tick tasks.md, update STATUS/INDEX/HANDOFF with small edits."
+    "Commit per task, tick tasks.md, update STATUS/INDEX/HANDOFF with small edits.",
+    "scenarios/runner.py refuses REAL HOME runs unless results/<date>/vm_gate.txt shows a PASS line, but deploy/vm_gate.sh does not write that file. Make deploy/vm_gate.sh write a vm_gate.txt (path via optional arg/env GATE_OUT, default stdout only) and keep tests/test_deploy.py green. Do not change gate semantics."
   ],
   "acceptance_criteria": [
     "summarize_matrix produces REPORT.md from a fake result tree in a test",
