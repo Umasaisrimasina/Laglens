@@ -9,6 +9,9 @@ SERVER=$1; SECS=$2; OUT=${3:-out}
 [[ $SECS =~ ^[0-9]+$ && $SECS -gt 0 && $SECS -le 600 ]] || { echo "SECONDS must be 1-600" >&2; exit 2; }
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing tool: $1 (see clients/README.md)" >&2; exit 1; }; }
 mkdir -p "$OUT"
+for f in video_chunks.log; do
+  [[ ! -e "$OUT/$f" ]] || { echo "$OUT/$f exists: use a new OUTDIR (a run is never overwritten)" >&2; exit 2; }
+done
 need iperf3
 CHUNK=${CHUNK:-4M}
 [[ $CHUNK =~ ^[0-9]+[KMG]?$ ]] || { echo "bad CHUNK" >&2; exit 2; }

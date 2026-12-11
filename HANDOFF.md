@@ -11,6 +11,10 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · FEAT-010 (P4 review v1 fixes) · Auto
+Done: laglens arm daemon now runs scenario seconds + 30 (`testbed.sh arm MODE DIR SECS`); `collect` copies this run's `decisions.jsonl` slice and fails the run if the daemon stopped early. `tick` events carry cpu, wans, queues, classes; replay and analysis read `tick` and `rate`/`params.kbit` (real-log tests added). Runner refuses an existing run folder; home static arm prints the CAKE recipe; SIM runs need `bitrate_mbps` and a budget abort prints a stop-the-load instruction. Server: JSON Content-Type + Origin checks, per-client rate limit, timeout. `vm_gate.txt` appended with commit; matrix moves failed cells aside; report flags unequal N and will not overwrite REPORT.md without `--force`; anonymiser scrubs host, home path, SIM name.
+Justified: seed stays a manifest label only (nothing is random). LAN HTTP stays plain (documented). Nothing ran on Linux.
+
 ## 2026-12-11 · 06-experiments/FEAT-009 (R4.7 gaps) · Auto
 Done: LabExecutor now runs `tv_dash` (per-TV iperf3 -R chunks, ports 5211+, writes `tv_goodput.json`), `game_udp` (ping 60 pps, 100 B, writes `game_rtt.txt`) and inject `bulk_upload` (HOME_UPLOADER, added to `scenarios/F.json` at t=43 s). `move_bulk_wan2` stays unsupported (S5 marked `star`). WIFI_STATION is not injectable in netns.
 Not done: nothing ran on Linux; the user must run S3 and F in the VM.

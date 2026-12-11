@@ -37,7 +37,8 @@ class ReplayTest(unittest.TestCase):
         st, ev = self.get(srv, "/api/events?since=1765537450")
         self.assertTrue(all(e["ts"] > 1765537450 for e in ev["events"]))
         c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
-        c.request("POST", "/api/intent/boost", body=b'{"ip":"10.0.1.2","minutes":5}')
+        c.request("POST", "/api/intent/boost", body=b'{"ip":"10.0.1.2","minutes":5}',
+                  headers={"Content-Type": "application/json"})
         r = c.getresponse()
         r.read()
         self.assertEqual(r.status, 403)

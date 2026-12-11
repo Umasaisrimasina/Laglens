@@ -229,7 +229,7 @@ One event per line: `{"ts": <unix float>, "type": "<type>", ...}`. The dashboard
 | `verify` | `action_id, outcome, before_ms, after_ms, guard, report` (← the Lag Report sentence) |
 | `intent` | `kind("boost"/"correct"/"cancel"), ip or flow, cls, minutes` |
 | `safe_mode` | `reason` |
-| `tick` | every 10 loops: `loops, level, rates{wan:{down,up}}, pending[action ids], live` (proof the loop runs) |
+| `tick` | every 10 loops: `loops, level, rates{wan:{down,up}}, pending[action ids], live`, plus the last sample: `cpu` (% of one core), `wans{name:{rx_mbps,tx_mbps,rtt_ms,loss}}`, `queues{iface:{tin:avg_delay_ms}}`, `classes{cls:flow count}` (proof the loop runs; replay and the analysis read these) |
 | `stop` | last event of every run: `reason("loops"/"seconds"/"signal SIGINT"/"errors"/"start failed"/"exception"), loops, code` |
 | `guard_skipped` | `action_id, reason` (the bulk-starvation guard could not run: empty flow list; the action is then judged on latency only) |
 | `error` | `where, message` |

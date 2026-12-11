@@ -283,7 +283,7 @@ class Daemon:
         if self.loops % TICK_EVERY == 0:
             self.log.write("tick", loops=self.loops, level=self.caps.level.value,
                            rates=self._rates_nested(), pending=self.verifier.pending(),
-                           live=len(self.live))
+                           live=len(self.live), **_tick_sample(sample))
 
     def _error(self, where, exc):
         self.log.write("error", where=where, message=f"{type(exc).__name__}: {exc}")
@@ -292,6 +292,22 @@ class Daemon:
         while self._errors and t - self._errors[0] > ERR_WINDOW_S:
             self._errors.popleft()
         return len(self._errors) >= ERR_LIMIT
+
+
+def _tick_sample(sample):
+    """Compact view of one sample for the `tick` event (read by replay and analysis)."""
+    classes = {}
+    for f in sample.flows:
+        if f.cls:
+            classes[f.cls] = classes.get(f.cls, 0) + 1
+    return {
+        "cpu": round(float(sample.cpu_percent or 0.0), 2),
+        "wans": {n: {"rx_mbps": round(w.rx_bps / 1e6, 3), "tx_mbps": round(w.tx_bps / 1e6, 3),
+                     "rtt_ms": w.rtt_ms, "loss": w.loss} for n, w in sample.wans.items()},
+        "queues": {i: {t.name: round(t.avg_delay_us / 1000.0, 3) for t in tins}
+                   for i, tins in sample.tins.items()},
+        "classes": classes,
+    }
 
 
 def run(cfg, *, collector=None, shell=None, seconds=None, loops=None, log=None,

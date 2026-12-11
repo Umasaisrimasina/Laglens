@@ -31,7 +31,8 @@ fail() { echo "FAIL $1: $2"; LOG+="FAIL $1: $2"$'\n'; fails=$((fails + 1)); }
 write_gate() {  # $1 = PASS|FAIL
   [[ -n $GATE_OUT ]] || return 0
   mkdir -p "$(dirname "$GATE_OUT")" \
-    && printf '# vm_gate.sh %s on %s\n%sgate: %s\n' "$(date -Iseconds)" "$(uname -n)" "$LOG" "$1" > "$GATE_OUT" \
+    && printf '# vm_gate.sh %s on %s commit %s\n%sgate: %s\n' "$(date -Iseconds)" "$(uname -n)" \
+         "$(git -C "$here/.." rev-parse HEAD 2>/dev/null || echo unknown)" "$LOG" "$1" >> "$GATE_OUT" \
     && echo "gate result written to $GATE_OUT"
 }
 check() { local id=$1 msg=$2; shift 2; if "$@" >/dev/null 2>&1; then pass "$id" "$msg"; else fail "$id" "$msg"; fi; }

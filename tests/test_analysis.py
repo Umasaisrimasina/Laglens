@@ -36,7 +36,7 @@ def make_s2(day, arm, k, settle_after):
         rtt.append(200.0 if 10 <= t < 10 + settle_after else 21.0)
     w(d / "idle_rtt.txt", "\n".join(["20.0"] * 50))
     w(d / "load_rtt.txt", "\n".join(map(str, rtt)))
-    ev = [{"t": 15.0, "event": "end", "op": "set_arm", "step": {"op": "set_arm"}},
+    ev = [{"t": 15.0, "event": "start", "op": "set_arm", "step": {"op": "set_arm"}},
           {"t": 20.0, "event": "start", "op": "probe", "step": {"op": "probe"}},
           {"t": 30.0, "event": "inject", "op": "inject", "t_start": 30.0, "t_end": 30.1,
            "truth": "LINE_DOWN", "step": {"op": "inject", "action": "step_rate", "rate": "20mbit"}},
@@ -113,7 +113,7 @@ class TestSummarize(unittest.TestCase):
             self.assertLess(r["s3"]["jain"], 0.9)
 
     def test_locator_scores(self):
-        events = [{"t": 15.0, "event": "end", "op": "set_arm", "step": {}},
+        events = [{"t": 15.0, "event": "start", "op": "set_arm", "step": {}},
                   {"event": "inject", "t_start": 30.0, "truth": "LINE_DOWN", "step": {}},
                   {"event": "inject", "t_start": 60.0, "truth": "ISP_PATH", "step": {}}]
         dec = [{"type": "start", "ts": 1000.0},                      # run second 15 -> t0 = 985

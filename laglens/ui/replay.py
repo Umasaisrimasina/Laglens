@@ -59,8 +59,11 @@ def build_view(events):
         t = e["type"]
         if t == "start":
             level = e.get("level", "")
-        elif t == "sample":
+        elif t in ("tick", "sample"):     # the daemon writes `tick`; `sample` is the older name
             cpu = e.get("cpu", 0.0)
+            for wn, dirs in (e.get("rates") or {}).items():
+                for dn, kb in dirs.items():
+                    rates[(wn, dn)] = kb
             classes = e.get("classes", {})
             for n, w in e.get("wans", {}).items():
                 wans[n] = {"name": n, "rx_mbps": w.get("rx_mbps", 0), "tx_mbps": w.get("tx_mbps", 0),
@@ -80,7 +83,7 @@ def build_view(events):
                                 "ttl_s": e.get("ttl_s", 0), "state": "VERIFYING"
                                 if e.get("kind") not in ("boost", "mark") else "ACTIVE"}
             if e.get("kind") == "rate_cut":
-                rates[(p.get("wan"), p.get("dir"))] = p.get("to_kbit", p.get("kbit", 0))
+                rates[(p.get("wan"), p.get("dir"))] = p.get("kbit", p.get("to_kbit", 0))
         elif t == "rate":
             rates[(e.get("wan"), e.get("dir"))] = e.get("new_kbit", 0)
         elif t == "verify":
@@ -123,9 +126,10 @@ def make_replay_server(path, host="127.0.0.1", port=8080, out=print):
 
 
 def run(path, host="127.0.0.1", port=8080, seconds=None, out=print):
+    from laglens.ui.server import ServerError
     try:
         srv = make_replay_server(path, host, port, out)
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, ServerError) as e:
         out(f"laglens: replay failed: {e}")
         return 2
     out(f"laglens: replay of {path} at http://{srv.server_address[0]}:{srv.server_address[1]}/")

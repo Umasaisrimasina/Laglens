@@ -15,12 +15,14 @@
 #   --runs N           runs per cell                          (default 5)
 #   --date YYYYMMDD    result day folder                      (default today)
 #   --results DIR      results root                           (default results)
-#   --seed N           base seed; run k uses seed N+k         (default 1)
+#   --seed N           base label; run k is labelled N+k (recorded in manifest.txt only:
+#                      nothing in the lab is random, so it does not make a run reproducible) (default 1)
 #   --ipv6             also run one S1v6 run per arm (S1 over IPv6, LL_SRV=fd00:3::2);
 #                      results go to emulated/S1v6/<arm>/run1
 #   --dry-run          print the order, run nothing, no root needed
 # Existing run folders are never overwritten or deleted: a cell that already exists is
-# skipped (move it aside to re-run it). A failed run does not stop the matrix; failures
+# skipped. A folder with status=failed or aborted is renamed to <run>.<status>-HHMMSS and the
+# cell is run again, so N stays equal across arms. A failed run does not stop the matrix; failures
 # are listed at the end and in results/<date>/matrix_failures.txt. An arm that cannot
 # start (autorate without CAKE_AUTORATE_DIR) is skipped for the rest of the matrix and
 # the reason is appended to results/<date>/skipped.txt (D6).
@@ -94,6 +96,12 @@ run_cell() {  # scenario arm k seed subfolder-label [env assignments...]
   if [[ $DRY -eq 1 ]]; then echo "[$n/$runs_total] $sc $arm run$k seed=$seed -> $out"; return; fi
   if [[ -e $out ]]; then
     local st; st=$(sed -n 's/^status=//p' "$out/manifest.txt" 2>/dev/null)
+    if [[ $st == failed || $st == aborted ]]; then   # keep the evidence, free the cell so N stays paired
+      local aside="$out.$st-$(date +%H%M%S)"
+      mv "$out" "$aside" && echo "[$n/$runs_total] $sc $arm run$k: moved $st run to $aside, re-running" || true
+    fi
+  fi
+  if [[ -e $out ]]; then
     echo "[$n/$runs_total] $sc $arm run$k: exists (status=${st:-unknown}), not overwritten"
     skip_n=$((skip_n + 1)); return
   fi

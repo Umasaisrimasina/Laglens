@@ -78,7 +78,7 @@ class Api:
         self.read_only = read_only
         self.ack_wait_s = ack_wait_s
         self.lock = threading.Lock()
-        self.posts = deque()
+        self.posts = {}                      # client address -> deque of POST times
         self.pending = {}                    # ip -> monotonic time a boost was queued
         self.hist = {}                       # "wan:x" / "dev:x" -> deque[(ts, rtt)]
         self.hist_ts = None
@@ -102,15 +102,27 @@ class Api:
             return False
         return hmac.compare_digest(header[7:].encode(), self.token.encode())
 
-    def rate_ok(self):
+    def rate_ok(self, client=""):
+        """RATE_LIMIT POSTs per window for each client address."""
         now = time.monotonic()
         with self.lock:
-            while self.posts and now - self.posts[0] > RATE_WINDOW_S:
-                self.posts.popleft()
-            if len(self.posts) >= RATE_LIMIT:
+            q = self.posts.setdefault(client, deque())
+            while q and now - q[0] > RATE_WINDOW_S:
+                q.popleft()
+            if len(q) >= RATE_LIMIT:
                 return False
-            self.posts.append(now)
+            q.append(now)
+            for k in [k for k, v in self.posts.items() if not v]:   # drop idle clients
+                del self.posts[k]
             return True
+
+    def origin_ok(self, origin, host_header):
+        """A browser sends Origin on cross-site POSTs. No Origin (curl, scripts) is fine;
+        a present one must name the same host:port the request was sent to."""
+        if origin is None:
+            return True
+        m = re.match(r"^https?://([^/]+)/?$", origin)
+        return bool(m) and bool(host_header) and m.group(1).lower() == host_header.lower()
 
     # ---- state ----------------------------------------------------------
     def _track(self, st):
@@ -277,6 +289,7 @@ class Api:
 def _make_handler(api):
     class Handler(BaseHTTPRequestHandler):
         server_version = "LagLens"
+        timeout = 10                            # a stalled client must not hold a thread
         sys_version = ""
 
         def log_message(self, fmt, *args):      # never log request lines
@@ -339,7 +352,12 @@ def _make_handler(api):
                 if not url.path.startswith(prefix) or url.path[len(prefix):] not in (
                         "boost", "correct", "cancel"):
                     return self._err(404, "not found")
-                if not api.rate_ok():
+                if not api.origin_ok(self.headers.get("Origin"), self.headers.get("Host")):
+                    return self._err(403, "cross-origin request refused")
+                ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if ctype != "application/json":
+                    return self._err(415, "Content-Type must be application/json")
+                if not api.rate_ok(self.client_address[0]):
                     return self._err(429, "rate limit: 10 POSTs per minute")
                 try:
                     n = int(self.headers.get("Content-Length", ""))

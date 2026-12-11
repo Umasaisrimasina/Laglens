@@ -10,6 +10,9 @@ SERVER=$1; SECS=$2; OUT=${3:-out}
 [[ $SECS =~ ^[0-9]+$ && $SECS -gt 0 && $SECS -le 600 ]] || { echo "SECONDS must be 1-600" >&2; exit 2; }
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing tool: $1 (see clients/README.md)" >&2; exit 1; }; }
 mkdir -p "$OUT"
+for f in call_rtt.txt call_irtt.json; do
+  [[ ! -e "$OUT/$f" ]] || { echo "$OUT/$f exists: use a new OUTDIR (a run is never overwritten)" >&2; exit 2; }
+done
 if [[ ${USE_IRTT:-0} == 1 ]] && command -v irtt >/dev/null 2>&1; then
   irtt client -i 20ms -l 160 -d "${SECS}s" -o "$OUT/call_irtt.json" "$SERVER"
   echo "irtt result: $OUT/call_irtt.json"; exit 0

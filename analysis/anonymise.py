@@ -4,7 +4,7 @@
   python3 analysis/anonymise.py results/<date> --out results/<date>_anon [--map-out private_map.json]
 
 Copies text files (.txt .json .jsonl .csv .md .log) with addresses replaced; other files are
-skipped. The input is never changed, and --out must not exist or must be empty.
+skipped. Host names (host= lines), home folder names and SIM names are replaced too. The input is never changed, and --out must not exist or must be empty.
 Known lab addresses get fixed role names (below, plus --map FILE of {"addr": "role"});
 any other address becomes host-N, numbered in order of first appearance over the sorted file
 list, so the result is deterministic. The mapping is NOT written next to the output: use
@@ -31,6 +31,9 @@ ROLES = {  # lab/testbed.sh addressing
     "fd00:4::1": "router_bridge", "fd00:4::11": "tv1", "fd00:4::12": "tv2", "fd00:4::13": "tv3",
     "fd00:4::20": "game",
 }
+HOST_RE = re.compile(r"(?m)^(host|hostname)=.*$")
+HOME_RE = re.compile(r"/(Users|home)/[^/\s\"']+")
+SIM_RE = re.compile(r"(?m)^data_sim=(.*)$")
 KEEP = {"127.0.0.1", "0.0.0.0", "::1", "::"}
 MAC_RE = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
 V4_RE = re.compile(r"(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9.]*\d)")
@@ -45,6 +48,7 @@ class Anonymiser:
         self.roles = dict(ROLES)
         self.roles.update(roles or {})
         self.seen = {}
+        self.sims = {}
         self._n = 0
 
     def role(self, addr, kind):
@@ -60,7 +64,29 @@ class Anonymiser:
             self.seen[addr] = f"host-{self._n}"
         return self.seen[addr]
 
-    def text(self, s):
+    def sim(self, name):
+        """SIM names identify the carrier and the contract: replace with sim-N."""
+        return self.sims.setdefault(name, f"sim-{len(self.sims) + 1}")
+
+    def _sim_csv(self, s):
+        import csv
+        import io
+        rows = list(csv.reader(io.StringIO(s)))
+        if rows and "sim" in rows[0]:
+            i = rows[0].index("sim")
+            for r in rows[1:]:
+                if len(r) > i:
+                    r[i] = self.sim(r[i])
+        buf = io.StringIO()
+        csv.writer(buf, lineterminator="\n").writerows(rows)
+        return buf.getvalue()
+
+    def text(self, s, csv_name=False):
+        s = HOST_RE.sub(lambda m: f"{m.group(1)}=<redacted>", s)
+        s = HOME_RE.sub(lambda m: f"/{m.group(1)}/user", s)
+        s = SIM_RE.sub(lambda m: f"data_sim={self.sim(m.group(1).strip())}", s)
+        if csv_name:
+            s = self._sim_csv(s)
         s = MAC_RE.sub(lambda m: self.role(m.group(0), "mac"), s)
         s = V6_RE.sub(lambda m: self.role(m.group(0), "v6"), s)
         return V4_RE.sub(lambda m: self.role(m.group(0), "v4"), s)
@@ -80,7 +106,7 @@ def anonymise_tree(src: Path, dst: Path, roles=None) -> dict:
             continue
         out = dst / f.relative_to(src)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(an.text(body))
+        out.write_text(an.text(body, csv_name=f.name == "data_usage.csv"))
         n += 1
     return {"files": n, "mapping": dict(an.seen)}
 

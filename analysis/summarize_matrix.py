@@ -185,18 +185,34 @@ def s2_metrics(run_dir: Path, events, decisions, idle_median) -> dict:
     if true_kbit and decisions:
         t0 = decisions_t0(decisions, events)
         target = true_kbit * 0.9
-        cuts = [a for a in decisions if a.get("type") == "action" and a.get("kind") == "rate_cut"
-                and a.get("params", {}).get("dir") == "down" and "to_kbit" in a.get("params", {})
-                and (t0 is None or t0 + drop["t_start"] <= a["ts"] <= t0 + inj[-1]["t_start"] + 1)]
-        if cuts:
-            out["est_err"] = abs(cuts[-1]["params"]["to_kbit"] - target) / target * 100.0
+        # the estimator's own rate changes (`rate` events) and policy rate cuts (`action`)
+        lo = None if t0 is None else t0 + drop["t_start"]
+        hi = None if t0 is None else t0 + (inj[1]["t_start"] if len(inj) > 1 else inj[0]["t_start"] + 60)
+        changes = []
+        for d in decisions:
+            if d.get("dir", d.get("params", {}).get("dir")) != "down":
+                continue
+            if d.get("type") == "rate" and "new_kbit" in d:
+                kbit = d["new_kbit"]
+            elif d.get("type") == "action" and d.get("kind") == "rate_cut" \
+                    and "kbit" in d.get("params", {}):
+                kbit = d["params"]["kbit"]
+            else:
+                continue
+            if lo is None or hi is None or lo <= d["ts"] <= hi:
+                changes.append((d["ts"], kbit))
+        if changes:
+            last = max(changes)[1]
+            out["est_err"] = abs(last - target) / target * 100.0
     return out
 
 
 def decisions_t0(decisions, events):
-    """Wall-clock time of run second 0: the daemon 'start' event is written in set_arm."""
+    """Wall-clock time of run second 0. The daemon 'start' event is written just after the
+    set_arm step begins (testbed.sh arm launches the daemon, then sleeps 5 s), so it is
+    anchored on the set_arm *start* event; the error is the interpreter start-up time."""
     start = next((d for d in decisions if d.get("type") == "start"), None)
-    t_arm = event_time(events, "set_arm", "end")
+    t_arm = event_time(events, "set_arm", "start")
     if start is None or t_arm is None:
         return None
     return start["ts"] - t_arm
@@ -209,7 +225,8 @@ def stability(decisions) -> dict:
         return out
     ts = [d["ts"] for d in decisions if "ts" in d]
     minutes = (max(ts) - min(ts)) / 60.0 if len(ts) > 1 else 0
-    acts = [d for d in decisions if d.get("type") == "action" and str(d.get("kind", "")).startswith("rate")]
+    acts = [d for d in decisions if (d.get("type") == "action" and str(d.get("kind", "")).startswith("rate"))
+            or d.get("type") == "rate"]
     if minutes > 0:
         out["rate_changes_per_min"] = len(acts) / minutes
         rb = [d for d in decisions if d.get("type") == "verify" and d.get("outcome") == "rollback"]
@@ -220,7 +237,7 @@ def stability(decisions) -> dict:
         if a.get("kind") != b.get("kind") and b["ts"] - a["ts"] <= 10:
             flaps += 1
     out["flaps"] = flaps
-    cpu = [d["cpu"] for d in decisions if d.get("type") == "sample" and d.get("cpu") is not None]
+    cpu = [d["cpu"] for d in decisions if d.get("type") in ("tick", "sample") and d.get("cpu") is not None]
     if cpu:
         out["cpu_mean"], out["cpu_p95"] = statistics.fmean(cpu), pct(cpu, 95)
     return out
@@ -588,6 +605,9 @@ def build_report(day: Path, ml_report: Path | None = None) -> str:
     for r in bad:
         rows.append([f"{r['ldir']}/{r['scenario']}/{r['arm']}/{r['run']} ({r['status']})",
                      r["manifest"].get("error", "no reason recorded")])
+    for item, counts in unequal_n(runs):
+        rows.append([item, "unequal N across arms (" + ", ".join(f"{a}={n}" for a, n in counts)
+                     + "): the comparison is not paired"])
     for line in _lines(day / "matrix_failures.txt"):
         rows.append(["matrix: " + line.split(":")[0], line])
     L += table(["Item", "Reason"], rows) if rows else ["Nothing skipped or failed in this folder."]
@@ -604,6 +624,23 @@ def build_report(day: Path, ml_report: Path | None = None) -> str:
     return "\n".join(L)
 
 
+def unequal_n(runs):
+    """(label/scenario, [(arm, n_ok)]) for every scenario whose arms have different ok counts."""
+    per = {}
+    for r in runs:
+        if r["status"] == "ok":
+            per.setdefault((r["ldir"], r["scenario"]), {}).setdefault(r["arm"], 0)
+            per[(r["ldir"], r["scenario"])][r["arm"]] += 1
+    out = []
+    for (ldir, sc), arms in sorted(per.items()):
+        # an arm with no ok run at all counts as 0 if some other arm of the scenario has runs
+        names = {r["arm"] for r in runs if (r["ldir"], r["scenario"]) == (ldir, sc)}
+        counts = [(a, arms.get(a, 0)) for a in ARM_ORDER if a in names]
+        if len({n for _, n in counts}) > 1:
+            out.append((f"{ldir}/{sc}", counts))
+    return out
+
+
 def _lines(path):
     try:
         return [l.strip() for l in Path(path).read_text().splitlines() if l.strip()]
@@ -615,6 +652,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("day", help="results/<date> folder")
     ap.add_argument("--out", help="output file (default <day>/REPORT.md)")
+    ap.add_argument("--force", action="store_true", help="overwrite an existing report")
     ap.add_argument("--ml-report", help="markdown from `python3 -m ml.evaluate` to include")
     a = ap.parse_args(argv)
     day = Path(a.day)
@@ -622,6 +660,10 @@ def main(argv=None):
         print(f"summarize_matrix: {day} is not a folder", file=sys.stderr)
         return 2
     out = Path(a.out) if a.out else day / "REPORT.md"
+    if out.exists() and not a.force:
+        print(f"summarize_matrix: {out} exists; use --force to overwrite or --out NEW.md",
+              file=sys.stderr)
+        return 2
     out.write_text(build_report(day, Path(a.ml_report) if a.ml_report else None))
     print(f"wrote {out}")
     return 0

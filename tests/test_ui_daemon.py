@@ -32,7 +32,8 @@ class UiDaemonTest(unittest.TestCase):
             if i == 2:
                 c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
                 c.request("POST", "/api/intent/boost",
-                          body=json.dumps({"ip": "10.0.1.2", "minutes": 30}))
+                          body=json.dumps({"ip": "10.0.1.2", "minutes": 30}),
+                          headers={"Content-Type": "application/json"})
                 r = c.getresponse()
                 posted["status"] = r.status
                 r.read()

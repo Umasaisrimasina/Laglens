@@ -96,17 +96,28 @@ def load_scenario(path) -> dict:
 
 def vm_gate_passed(day_dir) -> bool:
     """True if <day_dir>/vm_gate.txt records a pass (a line 'gate: PASS' or 'PASS').
-    Any line with FAIL, or a missing file, means not passed (D14)."""
+    vm_gate.sh appends one block per run (each starts with '# vm_gate.sh'); only the last
+    block counts. Any line with FAIL in it, or a missing file, means not passed (D14)."""
     p = Path(day_dir) / "vm_gate.txt"
     try:
         text = p.read_text()
     except OSError:
         return False
+    text = re.split(r"(?m)^# vm_gate\.sh", text)[-1]
     return bool(_GATE_RE.search(text)) and not _GATE_FAIL_RE.search(text)
 
 
 def run_dir(results, date, env, scenario, arm, run_k) -> Path:
     return (Path(results) / date / LABEL_DIRS[env] / scenario / arm / f"run{int(run_k)}")
+
+
+DAEMON_MARGIN_S = 30    # the laglens daemon runs this long after the last scenario step
+
+
+def scenario_seconds(steps):
+    """Upper bound of the scenario length: the sum of every step's `seconds`
+    (loads run beside the probe, so this overshoots a little, which is intended)."""
+    return int(sum(float(s.get("seconds", 0) or 0) for s in steps))
 
 
 # ---------------------------------------------------------------- executors
@@ -153,6 +164,7 @@ class LabExecutor(Executor):
     ARM_MODE = {"none": "none", "none-AA": "none", "static": "cake", "laglens": "laglens"}
     LOAD_KINDS = ("iperf3_download", "iperf3_upload", "tv_dash", "game_udp")
     INJECT_ACTIONS = ("step_rate", "netem_delay", "bulk_upload")  # not move_bulk_wan2
+    DECISIONS = "results/live/decisions.jsonl"   # log_path of configs/lab.json
     TV_PORT0 = 5211     # one iperf3 server port per TV (5211..)
     UPLOAD_PORT = 5202  # HOME_UPLOADER upload server
 
@@ -165,6 +177,7 @@ class LabExecutor(Executor):
         self.srv = srv or os.environ.get("LL_SRV", "10.0.3.2")
         self.sleep, self.settle_s = sleep, settle_s
         self._loads, self._servers, self._finish = [], [], []
+        self._arm_t0 = None
 
     def _cli(self, argv):
         return ["ip", "netns", "exec", "ll-cli"] + argv
@@ -178,7 +191,12 @@ class LabExecutor(Executor):
         mode = self.ARM_MODE.get(ctx.arm)
         if mode is None:
             raise RunnerError(f"arm {ctx.arm} is not available in the lab testbed")
-        self.run([self.testbed, "arm", mode, str(ctx.outdir)])
+        argv = [self.testbed, "arm", mode, str(ctx.outdir)]
+        if mode == "laglens":
+            # the daemon must outlive the whole scenario: step seconds plus a margin
+            argv.append(str(scenario_seconds(ctx.params.get("steps", [])) + DAEMON_MARGIN_S))
+            self._arm_t0 = time.time()      # decisions before this belong to an earlier run
+        self.run(argv)
 
     def _ping(self, seconds, out):
         argv = self._cli(["ping", "-n", "-i", "0.02", "-w", str(int(seconds)), self.srv])
@@ -330,6 +348,29 @@ class LabExecutor(Executor):
     def collect(self, ctx, step):
         (ctx.outdir / "qdisc_after.txt").write_text(
             self.run(["tc", "-n", "ll-rtr", "-s", "qdisc", "show"]).stdout)
+        if ctx.arm == "laglens" and self._arm_t0 is not None:
+            self._collect_decisions(ctx)
+
+    def _collect_decisions(self, ctx):
+        """Copy this run's slice of the decision log; fail if the daemon stopped early."""
+        src = self.repo / self.DECISIONS
+        kept = []
+        try:
+            with src.open(encoding="utf-8") as f:
+                for line in f:
+                    try:
+                        e = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(e, dict) and isinstance(e.get("ts"), (int, float)) \
+                            and e["ts"] >= self._arm_t0:
+                        kept.append(line.rstrip("\n"))
+        except OSError as e:
+            raise RunnerError(f"laglens arm: cannot read the decision log {src}: {e}") from e
+        (ctx.outdir / "decisions.jsonl").write_text("".join(k + "\n" for k in kept))
+        if any(json.loads(k).get("type") == "stop" for k in kept):
+            raise RunnerError("laglens daemon stopped before the scenario ended "
+                              "(see decisions.jsonl and daemon.log); the arm is not valid")
 
     def summarize(self, ctx, step):
         self.run([sys.executable, "-I", str(self.repo / "lab" / "summarize.py"),
@@ -373,12 +414,37 @@ class HomeExecutor(Executor):
     def set_arm(self, ctx, step):
         if ctx.arm in ("none", "none-AA"):
             return None
+        if ctx.arm == "static":
+            return self._static_arm()
         if ctx.arm != "laglens":
             raise RunnerError(f"arm {ctx.arm} is not supported in the home runner")
-        secs = int(sum(float(s.get("seconds", 0)) for s in ctx.params.get("steps", [])) + 30)
+        secs = scenario_seconds(ctx.params.get("steps", [])) + DAEMON_MARGIN_S
         self._daemon = self.popen([sys.executable, "-m", "laglens", "--config", self.config,
                                    "--no-dashboard", "--seconds", str(secs)])
         time.sleep(5)
+
+    def _static_arm(self):
+        """Plain CAKE at the same start rate as LagLens (shape_frac x line), no control.
+        The commands come from the same builder the daemon uses; the operator runs them."""
+        import shlex
+        from laglens.core import config as cfgmod
+        from laglens.net import commands as C
+        try:
+            cfg = cfgmod.load(self.config)
+        except (OSError, ValueError) as e:
+            raise RunnerError(f"static arm needs a readable config ({self.config}): {e}") from e
+        lines, undo = [], []
+        for w in cfg.wans:
+            cmds, u = C.cake_setup(w, cfg.lan_iface, False)
+            lines += [shlex.join(c) for c in cmds]
+            undo += [shlex.join(c) for c in u]
+        self.say("[operator] STATIC arm: run these as root on the gateway (plain CAKE, no LagLens)")
+        for ln in lines:
+            self.say("  " + ln)
+        self.say("  when this run is over, remove it with:")
+        for ln in undo:
+            self.say("  " + ln)
+        self.prompt("Press Enter when the static CAKE is in place > ")
 
     def idle_probe(self, ctx, step):
         self._ask(f"[call client] run: clients/role_call.sh {self.server} {int(step['seconds'])}"
@@ -397,6 +463,9 @@ class HomeExecutor(Executor):
         self.say(f"[operator] inject now: {step['action']} {step.get('detail', '')}")
 
     def stop(self, ctx, step):
+        if step.get("budget_abort"):
+            self.say("[operator] STOP the client load NOW (Ctrl-C clients/role_download.sh, "
+                     "or kill iperf3/curl): the mobile-data budget is used up")
         if self._daemon is not None:
             self._daemon.terminate()
             self._daemon = None
@@ -471,6 +540,10 @@ def run(scenario, env, arm, run_k, outdir, seed=0, executor=None, day_dir=None,
         from scenarios import data_budget
         if budget is None or not wan_iface:
             raise RunnerError("a SIM run needs a DataBudget and wan_iface")
+        for st in sc["steps"]:      # the client RATE cap is the only thing that limits a SIM load
+            if st["op"] == "start_load" and not st.get("bitrate_mbps"):
+                raise RunnerError("a SIM run needs bitrate_mbps on every start_load step "
+                                  "(it becomes the client RATE cap)")
         planned = data_budget.estimate_planned_mb(sc, sim=True)
         run_id = f"{sc['name']}-{arm}-run{int(run_k)}"
         try:
@@ -479,6 +552,8 @@ def run(scenario, env, arm, run_k, outdir, seed=0, executor=None, day_dir=None,
             raise RunnerError(str(e)) from e
 
     out = Path(outdir)
+    if (out / "manifest.txt").exists():
+        raise RunnerError(f"{out} already holds a run (manifest.txt); move it aside to re-run")
     out.mkdir(parents=True, exist_ok=True)
     ctx = Context(sc["name"], env, arm, run_k, out, seed, label,
                   dict(params or {}, steps=sc["steps"]))
@@ -502,7 +577,7 @@ def run(scenario, env, arm, run_k, outdir, seed=0, executor=None, day_dir=None,
                 aborted.set()
                 record("budget_abort", {"op": "stop"}, used_mb=round(meter.used_mb(), 3))
                 try:
-                    executor.stop(ctx, {"op": "stop"})
+                    executor.stop(ctx, {"op": "stop", "budget_abort": True})
                 except Exception:
                     pass
                 return

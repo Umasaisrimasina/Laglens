@@ -23,7 +23,8 @@
 #   CLIENTS=1 ./testbed.sh up       # also tv1-tv3 and game on bridge br-lan in ll-rtr (S3)
 #   ISP2=1 ./testbed.sh up          # also a second ISP namespace ll-isp2 on r2 (S5, EMULATED)
 #   ./testbed.sh clients | isp2     # add the same extras to a testbed that is already up
-#   ./testbed.sh arm MODE DIR       # set the router arm: none|cake|laglens|autorate (runner use)
+#   ./testbed.sh arm MODE DIR [SECS] # set the router arm: none|cake|laglens|autorate (runner use);
+#                                     SECS = how long the laglens daemon runs (must cover the scenario)
 #     autorate = CAKE + cake-autorate; needs CAKE_AUTORATE_DIR (clone) and CAKE_AUTORATE_CONFIG
 #     (D6: skip and document if it does not work within 30 min)
 # laglens mode also writes daemon.log and decisions.jsonl (this run's events) into the run dir.
@@ -101,7 +102,7 @@ router_mode() {
   ip -n ll-rtr link del ifb-wan 2>/dev/null || true
   [[ $mode == none ]] && return
   if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
-    local secs=${LAGLENS_SECONDS:-$(( IDLE_S + LOAD_S + 15 ))}
+    local secs=${LAGLENS_SECONDS:-${3:-$(( IDLE_S + LOAD_S + 15 ))}}
     DLOG0=$(wc -l < "$here/../results/live/decisions.jsonl" 2>/dev/null || echo 0)  # append-only log
     ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
         --config configs/lab.json --no-dashboard --seconds "$secs" \
@@ -226,7 +227,7 @@ case ${1:-} in
   step) isp_line "${2:?rate}" "$UP"; DOWN=$2; echo "ISP download rate now $2" ;;
   clients) up_clients ;;
   isp2) up_isp2 ;;
-  arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" ;;
+  arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" "${4:-}" ;;
   down) for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
   *) sed -n '2,32p' "$0"; exit 1 ;;
 esac
