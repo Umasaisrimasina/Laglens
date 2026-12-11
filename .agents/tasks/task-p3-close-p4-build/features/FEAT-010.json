@@ -1,3 +1,22 @@
-{"id":"FEAT-010","type":"fix","description":"Address the P4 semantic review (v1): daemon --seconds shorter than scenario, decisions.jsonl not collected per run, analysis/replay reading event names the daemon does not write (sample, to_kbit vs tick, kbit), unused seed, runner overwrite, no static arm at home, budget abort cannot stop client load, loopback CSRF-style POST acceptance, plus the minor items.","status":"in_progress",
-"steps":["Read the latest *-review.md in .agents/tasks/task-p3-close-p4-build/ (2026-12-11-150000-review.md)","Fix or justify every finding; add a regression test for each behavior fix; keep tests that exercise real code paths (for example make analysis and replay tests use events as the real daemon writes them, taken from daemon.py output, not hand-invented names)","Record per-issue fixed/justified in findings; update docs/02 section 4 if event schema changes; small edits to HANDOFF/STATUS/INDEX; commit with explicit paths"],
-"acceptance_criteria":["Each review finding fixed or justified","scripts/test.sh green"],"verification":["scripts/test.sh","python3 -m compileall -q laglens scenarios analysis ml","bash -n lab/*.sh deploy/*.sh clients/*.sh ml/generators/*.sh"],"blocked_reason":None,"findings":""}
+{
+ "id": "FEAT-010",
+ "type": "fix",
+ "description": "Address the P4 semantic review (v1): daemon --seconds shorter than scenario, decisions.jsonl not collected per run, analysis/replay reading event names the daemon does not write (sample, to_kbit vs tick, kbit), unused seed, runner overwrite, no static arm at home, budget abort cannot stop client load, loopback CSRF-style POST acceptance, plus the minor items.",
+ "status": "completed",
+ "steps": [
+  "Read the latest *-review.md in .agents/tasks/task-p3-close-p4-build/ (2026-12-11-150000-review.md)",
+  "Fix or justify every finding; add a regression test for each behavior fix; keep tests that exercise real code paths (for example make analysis and replay tests use events as the real daemon writes them, taken from daemon.py output, not hand-invented names)",
+  "Record per-issue fixed/justified in findings; update docs/02 section 4 if event schema changes; small edits to HANDOFF/STATUS/INDEX; commit with explicit paths"
+ ],
+ "acceptance_criteria": [
+  "Each review finding fixed or justified",
+  "scripts/test.sh green"
+ ],
+ "verification": [
+  "scripts/test.sh",
+  "python3 -m compileall -q laglens scenarios analysis ml",
+  "bash -n lab/*.sh deploy/*.sh clients/*.sh ml/generators/*.sh"
+ ],
+ "blocked_reason": null,
+ "findings": "Review 2026-12-11-150000, per issue. scripts/test.sh: 276 pass, 7 skip (new tests/test_p4_review.py).\n1 fixed: testbed.sh arm takes SECS; LabExecutor passes scenario seconds + 30; collect fails the run if a stop event is in the slice.\n2 fixed: LabExecutor.collect copies the decisions.jsonl slice (ts >= set_arm start) for the laglens arm.\n3 fixed: daemon tick carries cpu, wans, queues, classes; replay and analysis read tick (and legacy sample), rate events, params.kbit. Tests use a log written by the real daemon and Enforcer. docs/02 section 4 updated.\n4 fixed: est_err reads rate events (new_kbit) and rate_cut params.kbit, window drop to restore.\n5 fixed: decisions_t0 anchors on the set_arm start event.\n6 justified: seed is a label only (nothing in the lab is random); run_matrix header says so.\n7 fixed: run() refuses a folder holding manifest.txt.\n8 fixed: HomeExecutor static arm prints the CAKE recipe (commands.cake_setup) and teardown for the operator to run as root. Not run on hardware.\n9 fixed: SIM runs require bitrate_mbps on every start_load; budget abort makes HomeExecutor.stop print a stop-the-load instruction (it cannot kill an operator-started client).\n10 fixed: POST needs Content-Type application/json (415); Origin, if present, must equal Host (403).\n11 justified: LAN stays plain HTTP, documented as trusted-LAN in docs/09.\n12 fixed: Handler.timeout=10, rate limit per client address.\n13 fixed: replay.run catches ServerError.\n14 fixed: run_matrix renames failed/aborted cells aside and re-runs; report flags unequal N.\n15 fixed: vm_gate.sh appends with commit and host; vm_gate_passed judges the last block only.\n16 fixed: anonymiser scrubs host=, /Users|/home names, SIM names (sim-N).\n17 fixed: role scripts refuse existing output files; summarize_matrix refuses to overwrite REPORT.md without --force.\nNot verified: nothing ran on Linux (netns, run_matrix real mode, vm_gate.sh, dashboard against a live daemon)."
+}
