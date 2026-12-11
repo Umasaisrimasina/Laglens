@@ -214,6 +214,45 @@ class DaemonTest(unittest.TestCase):
         self.assertEqual(d.enforcer.rates[("wan1", "up")], 18000)
         self.assertNotIn("up", [x[0] for x in sets])
 
+    def _drive(self, d, cap_kbit, ticks, demand_kbit=1e9, t0=0):
+        """Toy ISP: achieved = min(rate, cap, demand); RTT grows when the shaper exceeds cap."""
+        out = []
+        for t in range(t0, t0 + ticks):
+            d.now = float(t)
+            rate = d.enforcer.rates[("wan1", "down")]
+            ach = min(rate, cap_kbit, demand_kbit)
+            rtt = 20.0 + 300.0 * max(0.0, rate / cap_kbit - 1.0)
+            d._estimate(Sample(t, {"wan1": WanStats("wan1", ach * 1000.0, 1.5e6, rtt)},
+                               {}, {}, {}, []))
+            out.append(d.enforcer.rates[("wan1", "down")])
+        return out
+
+    def test_kept_rate_cut_is_not_undone_by_recovery_drift(self):
+        from laglens.core.contracts import Action, ActionKind
+        d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
+        d.start()
+        d.enforcer.set_rate = lambda w, dr, k: d.enforcer.rates.__setitem__((w, dr), k)
+        d.enforcer.rates[("wan1", "down")] = 90000
+        d.enforcer.rates[("wan1", "up")] = 18000
+        self._drive(d, 100000, 15, t0=0)
+        self._drive(d, 20000, 20, t0=15)                      # ISP drops to 20 Mbps
+        cut = int(d.enforcer.rates[("wan1", "down")] * 0.85)  # policy RATE_CUT, then verified
+        a = Action("c1", ActionKind.RATE_CUT, {"wan": "wan1", "dir": "down", "kbit": cut}, {},
+                   created_ts=0.0)
+        d.live["c1"] = a
+        d.verifier.start(a, 400.0, 0.0, now=35.0)
+        d.enforcer.rates[("wan1", "down")] = cut
+        self._drive(d, 20000, 10, t0=35)                      # frozen: estimator must not move it
+        self.assertEqual(d.enforcer.rates[("wan1", "down")], cut)
+        d.verifier.cancel("c1")                               # kept
+        after = self._drive(d, 20000, 300, t0=45)             # load continues
+        self.assertLessEqual(max(after[:25]), cut)            # nothing climbs right after keep
+        self.assertLessEqual(max(after), 20000 * 1.25)        # probes stay bounded
+        self.assertLessEqual(d.ctrl[("wan1", "down")].ceiling, 20000 * 1.05)  # learned, not nominal
+        idle = self._drive(d, 20000, 120, demand_kbit=1500, t0=345)   # traffic ends
+        self.assertLessEqual(max(idle), max(after[-1], idle[0]))
+        self.assertEqual(len(set(idle)), 1)                   # held, no drift to nominal 90%
+
     def test_guard_skipped_logged_without_flow_list(self):
         d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
         d.start()

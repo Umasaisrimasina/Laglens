@@ -63,6 +63,11 @@ class EstimatorCfg:
     dec: float = 0.9
     inc: float = 1.03
     attr_load: float = 0.25
+    inc_ticks: int = 3
+    probe_margin: float = 0.2
+    probe_confirm: int = 10
+    probe_wait: int = 30
+    probe_wait_max: int = 600
 
 
 @dataclass

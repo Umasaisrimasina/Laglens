@@ -97,7 +97,8 @@ class Daemon:
                 for d, line in (("down", w.down_kbit), ("up", w.up_kbit)):
                     self.ctrl[(w.name, d)] = RateController(
                         line, w.shape_frac, w.min_frac, e.delay_thr_ms, e.load_thr, e.dec, e.inc,
-                        e.attr_load)
+                        e.attr_load, e.inc_ticks, e.probe_margin, e.probe_confirm, e.probe_wait,
+                        e.probe_wait_max)
         self.state.level = self.caps.level.value
         self.log.write("start", version=VERSION, level=self.caps.level.value,
                        caps=dataclasses.asdict(self.caps) | {"level": self.caps.level.value},
@@ -145,7 +146,11 @@ class Daemon:
                 continue
             cur = self.enforcer.rates.get((wan, d))
             if cur:
-                rc.rate = float(cur)          # policy cuts and rollbacks move the rate too
+                if abs(cur - rc.rate) > RATE_CHANGE_FRAC * cur + 1:
+                    # policy cut (kept) or rollback moved the rate: tell the controller so its
+                    # ceiling and hold state stay coordinated instead of being overwritten
+                    rc.notify_external(cur, congested=cur < rc.rate)
+                rc.rate = float(cur)
             achieved = ((ws.rx_bps if d == "down" else ws.tx_bps) or 0.0) / 1000.0
             new = rc.update(achieved, ws.rtt_ms)
             if cur and abs(new - cur) > RATE_CHANGE_FRAC * cur and new != cur:

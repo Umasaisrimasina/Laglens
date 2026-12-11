@@ -47,12 +47,11 @@ class EstimatorTest(unittest.TestCase):
         for r in rates:
             self.assertLessEqual(abs(r - start), 0.1 * start)
 
-    def test_flat_trace_below_base_drifts_up_without_oscillation(self):
+    def test_low_demand_below_base_holds_without_drift(self):
         rc = make()
         rc.rate = 50000
         rates = [rc.update(30000, 20.0 + (i % 3)) for i in range(60)]  # light load, tiny jitter
-        self.assertEqual(rates, sorted(rates))        # never cut
-        self.assertLessEqual(rates[-1], rc.base_rate)
+        self.assertEqual(set(rates), {50000})         # no pull toward base_rate without demand
 
     def test_shipped_configs_can_reach_18_mbps_floor(self):
         from laglens.core import config
@@ -141,3 +140,102 @@ class DirectionAttributionTest(unittest.TestCase):
         list(shared_wan(down, up, 100000, 20000, 40))
         self.assertGreater(down.rate, 50000)
         self.assertEqual(up.rate, 18000)
+
+
+def run(rc, cap, ticks, demand=1e9, base_rtt=20.0):
+    """Drive rc against a toy link of `cap` kbit; return the list of rates."""
+    out = []
+    for _ in range(ticks):
+        achieved = min(rc.rate, cap, demand)
+        rtt = base_rtt + 300.0 * max(0.0, rc.rate / cap - 1.0)
+        out.append(rc.update(achieved, rtt))
+    return out
+
+
+def probes(rates, cap, margin=1.15):
+    """Number of separate excursions above cap*margin."""
+    n, above = 0, False
+    for r in rates:
+        if r > cap * margin and not above:
+            n += 1
+        above = r > cap * margin
+    return n
+
+
+class RecoveryTest(unittest.TestCase):
+    def settled_then_drop(self, cap=20000):
+        rc = make()
+        run(rc, 100000, 20)
+        run(rc, cap, 15)
+        return rc
+
+    def test_sustained_drop_stays_near_capacity_with_bounded_probes(self):
+        rc = self.settled_then_drop()
+        rates = run(rc, 20000, 600)                  # load continues for 10 minutes
+        self.assertLessEqual(max(rates[:30]), 20000 * 1.15)     # after the drop settles
+        self.assertLessEqual(probes(rates, 20000), 4)          # rare, backed-off probes
+        self.assertGreaterEqual(min(rates), 20000 * 0.6)
+        changes = sum(1 for a, b in zip(rates, rates[1:]) if a != b)
+        self.assertLess(changes, 0.5 * len(rates))             # no continuous oscillation
+        self.assertIsNotNone(rc.ceiling)
+        self.assertLessEqual(rc.ceiling, 20000 * 1.2)
+
+    def test_drop_then_idle_does_not_climb(self):
+        rc = self.settled_then_drop()
+        held = rc.rate
+        rates = run(rc, 20000, 120, demand=1500)     # ACK-only traffic, load < attr_load
+        self.assertEqual(set(rates), {int(held)})
+        rates = run(rc, 20000, 120, demand=0.5 * 20000)   # real but low demand (load 0.5/0.9)
+        self.assertLessEqual(max(rates), int(held))
+
+    def test_genuine_recovery_found_by_bounded_probing_under_load(self):
+        rc = self.settled_then_drop()
+        run(rc, 20000, 100)
+        rates = run(rc, 100000, 400)                 # the line really is back at 100 Mbps
+        self.assertGreaterEqual(rates[-1], 0.9 * 100000)
+        self.assertLessEqual(rates[-1], 100000)
+        # growth is bounded per step, never a jump to the stale nominal rate
+        for a, b in zip(rates, rates[1:]):
+            self.assertLessEqual(b, a * 1.03 + 1)
+
+    def test_recovery_needs_demand(self):
+        rc = self.settled_then_drop()
+        run(rc, 20000, 100)
+        held = rc.rate
+        rates = run(rc, 100000, 300, demand=3000)    # capacity is back but nobody uses it
+        self.assertEqual(set(rates), {int(held)})
+
+    def test_repeated_congestion_backs_off_exponentially(self):
+        rc = self.settled_then_drop()
+        run(rc, 20000, 40)
+        starts, last = [], None
+        for t in range(1200):
+            r = run(rc, 20000, 1)[0]
+            if r > 20000 * 1.0 and last is not None and last <= 20000 and not starts[-1:] == [t]:
+                starts.append(t)
+            last = r
+        gaps = [b - a for a, b in zip(starts, starts[1:])]
+        self.assertGreaterEqual(len(starts), 3)
+        self.assertTrue(all(g2 >= g1 for g1, g2 in zip(gaps, gaps[1:])), gaps)
+        self.assertGreater(gaps[-1], gaps[0])
+
+    def test_external_cut_is_kept_and_not_undone_under_load(self):
+        rc = self.settled_then_drop()
+        run(rc, 20000, 60)
+        rc.notify_external(14981, congested=True)    # policy cut, verified and kept
+        rates = run(rc, 20000, 29)
+        self.assertLessEqual(max(rates), 14981)      # no climb inside the back-off window
+        self.assertLessEqual(rc.ceiling, 14981)
+
+    def test_external_rollback_keeps_ceiling(self):
+        rc = self.settled_then_drop()
+        c = rc.ceiling
+        rc.notify_external(c * 1.5, congested=False)  # rollback restored an older, higher rate
+        self.assertEqual(rc.ceiling, c)
+        self.assertEqual(rc.rate, c * 1.5)
+
+    def test_recovery_after_long_drop_is_bounded_by_probe_wait_max(self):
+        rc = self.settled_then_drop()
+        run(rc, 20000, 700)                          # long outage: back-off at its maximum
+        rates = run(rc, 100000, rc.probe_wait_max + 400)
+        self.assertGreaterEqual(rates[-1], 0.9 * 100000)
