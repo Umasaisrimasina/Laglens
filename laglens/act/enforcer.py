@@ -181,7 +181,7 @@ class Enforcer:
         cmds, _ = C.cake_rate(iface, kbit, old)
         self._run(cmds)
         self.rates[(wan, direction)] = kbit
-        self.log.write("rate", wan=wan, dir=direction, old_kbit=old, new_kbit=kbit)
+        self.log.write("rate", wan=wan, dir=direction, old_kbit=old, new_kbit=kbit, source="estimator")
         return old
 
     # ---- marks ---------------------------------------------------------
@@ -289,7 +289,10 @@ class Enforcer:
             self.log.write("error", where="enforcer.apply", message=f"{a.id} {a.kind.value}: {e}")
             raise
         if a.kind == ActionKind.RATE_CUT:
-            self.rates[(a.params["wan"], a.params["dir"])] = a.params["kbit"]
+            w, d, new = a.params["wan"], a.params["dir"], a.params["kbit"]
+            self.rates[(w, d)] = new
+            self.log.write("rate", wan=w, dir=d, old_kbit=a.undo["kbit"], new_kbit=new,
+                           source="policy", action_id=a.id)
         if a.kind != ActionKind.MARK:
             self.active[a.id] = a
 
@@ -299,7 +302,11 @@ class Enforcer:
             raise EnforcerError(f"action {a.id} has no undo (never applied)")
         self._undo_quiet(cmds)
         if a.kind == ActionKind.RATE_CUT:
-            self.rates[(a.undo["wan"], a.undo["dir"])] = a.undo["kbit"]
+            w, d, back = a.undo["wan"], a.undo["dir"], a.undo["kbit"]
+            cur = self.rates.get((w, d))
+            self.rates[(w, d)] = back
+            self.log.write("rate", wan=w, dir=d, old_kbit=cur, new_kbit=back,
+                           source="rollback", action_id=a.id)
         self.active.pop(a.id, None)
 
     # ---- safe mode / reset ---------------------------------------------

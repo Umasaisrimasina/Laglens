@@ -1,0 +1,1 @@
+{"task_id":"task-vm-gate-fixes-2","task_description":"VM validation gate fixes (netem base delay, rate events, stability recovery)","status":"in_progress","feature_order":["FEAT-001"],"blocked_reason":null}

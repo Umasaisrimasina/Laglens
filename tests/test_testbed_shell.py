@@ -144,7 +144,8 @@ class RunShellTest(unittest.TestCase):
 
     def call(self, *modes, **env_extra):
         env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
-               "HOME": self.tmp.name, "OUT": str(self.out), "LOAD_S": "4", "IDLE_S": "1"}
+               "HOME": self.tmp.name, "OUT": str(self.out), "LOAD_S": "4", "IDLE_S": "1",
+               "ALLOW_NO_NETEM": "1"}  # stubbed tc has no netem and the idle probe is empty
         env.update({k: str(v) for k, v in env_extra.items()})
         script = f'source "{TESTBED}"; ' + "; ".join(f"run {m}" for m in modes)
         try:
@@ -216,6 +217,142 @@ class RunShellTest(unittest.TestCase):
         self.assertEqual(r.returncode, 7)
         (d,) = self.dirs()
         self.assertIn("status=failed", self.manifest(d))
+
+
+TC_STUB = """#!/usr/bin/env bash
+echo "$(basename "$0") $*" >> "$STUB_LOG"
+if [[ "$*" == *"qdisc show dev i1"* ]]; then printf '%s\\n' "${STUB_I1_QDISC:-}"; exit 0; fi
+if [[ "$*" == *"qdisc show"* ]]; then printf '%s\\n' "${STUB_ISP_QDISC:-qdisc tbf 8001: dev i0 root}"; exit 0; fi
+exit 0
+"""
+
+
+class NetemGuardShellTest(unittest.TestCase):
+    """isp_line keeps a netem root on i1; check_base_rtt, record_isp, give_back, DLOG0."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.t = Path(self.tmp.name)
+        self.bin = self.t / "bin"
+        self.bin.mkdir()
+        for name in ("ip", "nft", "conntrack", "jq", "iperf3", "sysctl", "sleep", "chown", "id"):
+            (self.bin / name).write_text(STUB)
+            (self.bin / name).chmod(0o755)
+        (self.bin / "tc").write_text(TC_STUB)
+        (self.bin / "tc").chmod(0o755)
+        self.log = self.t / "stub.log"
+        self.log.write_text("")
+        self.run_dir = self.t / "run"
+        self.run_dir.mkdir()
+
+    def sh(self, body, **env_extra):
+        env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+               "HOME": self.tmp.name}
+        env.update({k: str(v) for k, v in env_extra.items()})
+        return subprocess.run(["bash", "-c", f'source "{TESTBED}"; {body}'], env=env,
+                              capture_output=True, text=True, timeout=20)
+
+    def lines(self):
+        return self.log.read_text().splitlines()
+
+    def tbf(self, dev):
+        return [ln for ln in self.lines() if "tbf rate" in ln and f"dev {dev}" in ln]
+
+    def test_isp_line_leaves_netem_root_on_i1_and_replaces_i0(self):
+        r = self.sh('isp_line 50mbit 10mbit', STUB_I1_QDISC="qdisc netem 8002: root delay 10ms")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.tbf("i0")), 1)
+        self.assertEqual(self.tbf("i1"), [])
+
+    def test_isp_line_replaces_i1_without_netem(self):
+        r = self.sh('isp_line 50mbit 10mbit', STUB_I1_QDISC="qdisc tbf 8001: root")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.tbf("i0")), 1)
+        self.assertEqual(len(self.tbf("i1")), 1)
+
+    def test_up_adds_netem_before_the_line_rate(self):
+        r = self.sh('up')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        ls = self.lines()
+        netem = next(i for i, ln in enumerate(ls) if "netem delay" in ln)
+        line = next(i for i, ln in enumerate(ls) if "tbf rate" in ln)
+        self.assertLess(netem, line)
+
+    def idle(self, text):
+        f = self.t / "idle.txt"
+        f.write_text(text)
+        return f
+
+    def start_rec(self, text):
+        (self.run_dir / "isp_qdisc_start.txt").write_text(text)
+
+    def check(self, idle, **env):
+        return self.sh(f'check_base_rtt "{idle}" "{self.run_dir}"', **env)
+
+    def test_check_fails_without_netem_record(self):
+        self.start_rec("# start 1\nqdisc tbf 8001: dev i0 root\n")
+        r = self.check(self.idle("10.5\n10.6\n"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no netem", r.stderr)
+
+    def test_check_fails_with_no_samples(self):
+        self.start_rec("qdisc netem 8002: dev i1 root delay 10ms\n")
+        r = self.check(self.idle(""))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no idle RTT samples", r.stderr)
+
+    def test_check_fails_when_p50_below_half_base_delay(self):
+        self.start_rec("qdisc netem 8002: dev i1 root delay 10ms\n")
+        r = self.check(self.idle("0.1\n0.2\n0.2\n9\n0.3\n"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("below half", r.stderr)
+
+    def test_check_passes_with_normal_idle(self):
+        self.start_rec("qdisc netem 8002: dev i1 root delay 10ms\n")
+        r = self.check(self.idle("10.5\n10.6\n10.4\n"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_check_skipped_with_allow_no_netem_or_zero_base(self):
+        self.start_rec("qdisc tbf 8001: dev i0 root\n")
+        bad = self.idle("0.1\n")
+        self.assertEqual(self.check(bad, ALLOW_NO_NETEM="1").returncode, 0)
+        self.assertEqual(self.check(bad, BASE_DELAY="0").returncode, 0)
+        self.assertEqual(self.check(bad, BASE_DELAY="0ms").returncode, 0)
+
+    def test_base_ms(self):
+        r = self.sh('for v in 10ms 2.5ms 0 20 5s ""; do BASE_DELAY=$v base_ms; done')
+        self.assertEqual(r.stdout.split(), ["10", "2.5", "0", "0", "0", "0"])
+
+    def test_record_isp_writes_stamped_snapshot_and_never_fails(self):
+        r = self.sh(f'record_isp "{self.run_dir}" start; record_isp "/nonexistent/x" end',
+                    STUB_ISP_QDISC="qdisc netem 8002: dev i1 root delay 10ms")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = (self.run_dir / "isp_qdisc_start.txt").read_text()
+        self.assertRegex(text, r"^# start \d+\n")
+        self.assertIn("netem", text)
+
+    def test_give_back_passes_user_and_group_to_chown(self):
+        (self.bin / "id").write_text('#!/usr/bin/env bash\nif [[ $1 == -gn ]]; then echo staff; else echo 0; fi\n')
+        r = self.sh(f'eval "$(declare -f give_back | sed \'s/\\$EUID/0/\')"; '   # EUID is readonly: pretend root
+                    f'give_back "{self.run_dir}" 1 "{self.t}/out"', SUDO_USER="uma")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        ch = [ln for ln in self.lines() if ln.startswith("chown")]
+        self.assertEqual(ch, [f"chown -R uma:staff {self.run_dir}", f"chown uma:staff {self.t}/out"])
+
+    def test_dlog0_prints_nothing_when_decisions_log_is_missing(self):
+        r = self.sh('here=/nonexistent/lab; '
+                    'DLOG0=$({ wc -l < "$here/../results/live/decisions.jsonl"; } 2>/dev/null || echo 0); '
+                    'echo "DLOG0=$DLOG0"')
+        self.assertEqual(r.stderr, "")
+        self.assertEqual(r.stdout.strip(), "DLOG0=0")
+
+    def test_router_mode_laglens_missing_log_is_quiet(self):
+        (self.bin / "python3").write_text(STUB)
+        (self.bin / "python3").chmod(0o755)
+        r = self.sh(f'here={self.t}/lab; mkdir -p "$here"; router_mode laglens "{self.run_dir}"')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("No such file", r.stderr)
 
 
 if __name__ == "__main__":

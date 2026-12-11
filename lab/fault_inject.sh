@@ -56,8 +56,11 @@ fault_run() {
     echo "label=EMULATED, SMOKE ONLY, UNVERIFIED until run on the VM"
     tc -n ll-rtr -s qdisc show; tc -n ll-isp qdisc show; } > "$dir/manifest.txt"
 
+  record_isp "$dir" start
   echo "[fault] idle probe ${IDLE_S}s"
   probe "$IDLE_S" > "$dir/idle_rtt.txt"
+  check_base_rtt "$dir/idle_rtt.txt" "$dir" \
+    || { FAULT_FAIL="idle RTT check failed (see $dir/isp_qdisc_start.txt)"; return 1; }
   local t_load; t_load=$(now)
   echo "[fault] ${LOAD_S}s download; ISP -> $STEP_TO at +${STEP_AT}s"
   ip netns exec ll-cli iperf3 -c 10.0.3.2 -R -P 4 -t "$LOAD_S" -J > "$dir/download.json" &
@@ -82,6 +85,7 @@ fault_run() {
     FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }laglens daemon exited before the load ended (see $dir/daemon.log)"
   fi
   tc -n ll-rtr -s qdisc show > "$dir/qdisc_after.txt"
+  record_isp "$dir" end
 
   sleep 3
   disarm "$dir"
@@ -109,8 +113,10 @@ with open(out, "w") as fh:
         r2 = f"{t - first:.1f}" if first else "n/a"
         fh.write(f"{name} {t:.3f} {t - step:+.1f} {r2}\n")
 PY
+  local sb_args=()
+  [[ -z ${t_back:-} ]] || sb_args=(--step-back-ts "$t_back" --back-isp-kbit "$(rate_kbit "$DOWN")")
   python3 -I "$here/stability.py" "$dir/decisions.jsonl" --isp-kbit "$isp_kbit" --dir down \
-    --end-ts "$t_end" --load-end-ts "$t_end" --out "$dir/stability.json" \
+    --end-ts "$t_end" --load-end-ts "$t_end" ${sb_args[@]+"${sb_args[@]}"} --out "$dir/stability.json" \
     || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }stability.py failed"
   python3 -I "$here/summarize.py" "$dir" \
     || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }summarize.py failed"

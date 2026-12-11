@@ -79,11 +79,11 @@ up() {
   else
     echo "note: kernel has no IPv6; running IPv4 only" >&2
   fi
-  isp_line "$DOWN" "$UP"
-  # base RTT on the core link, if netem exists in this kernel
+  # base RTT on the core link, if netem exists in this kernel (before isp_line, which keeps a netem root)
   if ! tc -n ll-isp qdisc add dev i1 root netem delay "$BASE_DELAY" 2>/dev/null; then
     echo "note: netem unavailable; base RTT not emulated (queueing delay still is)" >&2
   fi
+  isp_line "$DOWN" "$UP"
   ip netns exec ll-srv iperf3 -s -D >/dev/null
   echo "testbed up: DOWN=$DOWN UP=$UP (EMULATED)"
   if [[ ${CLIENTS:-0} == 1 ]]; then up_clients; fi
@@ -93,8 +93,10 @@ up() {
 
 isp_line() {  # bloated FIFO bottleneck: tbf with ~500 ms of buffer each way
   tc -n ll-isp qdisc replace dev i0 root tbf rate "$1" burst 64kbit latency 500ms  # download
-  tc -n ll-isp qdisc replace dev i1 root tbf rate "$2" burst 32kbit latency 500ms 2>/dev/null \
-    || true  # i1 may carry netem; upload shaping then sits on rtr in cake mode
+  # i1 may carry the netem base delay: leave a netem root alone (upload shaping then sits on rtr)
+  if ! tc -n ll-isp qdisc show dev i1 2>/dev/null | grep -q netem; then
+    tc -n ll-isp qdisc replace dev i1 root tbf rate "$2" burst 32kbit latency 500ms 2>/dev/null || true
+  fi
 }
 
 router_clear() {  # remove any router qdisc/IFB config; safe to call at any point
@@ -115,7 +117,7 @@ router_mode() {
   trap '_rc=$?; router_clear; run_abort "$_rc"; exit "$_rc"' EXIT
   if [[ $mode == laglens ]]; then  # the daemon does its own setup (static CAKE, marks, control)
     local secs=${LAGLENS_SECONDS:-${3:-$(( IDLE_S + LOAD_S + 15 ))}}
-    DLOG0=$(wc -l < "$here/../results/live/decisions.jsonl" 2>/dev/null || echo 0)  # append-only log
+    DLOG0=$({ wc -l < "$here/../results/live/decisions.jsonl"; } 2>/dev/null || echo 0)  # append-only log
     disarm "$2"   # never leave an earlier daemon running beside this one
     # exec keeps the subshell pid as the daemon pid, so disarm can signal it
     ( cd "$here/.." && exec ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
@@ -222,10 +224,48 @@ probe() {  # call-like probe: ping every 20 ms, prints one RTT (ms) per line
     | sed -n 's/.*time=\([0-9.]*\) ms.*/\1/p'
 }
 
+base_ms() {  # BASE_DELAY like "10ms" -> 10; 0 when it is not a plain ms value
+  local v=${BASE_DELAY:-0}
+  case $v in
+    *[!0-9.ms]*|"") echo 0 ;;
+    *ms) v=${v%ms}; case $v in ""|*[!0-9.]*) echo 0 ;; *) echo "$v" ;; esac ;;
+    *) echo 0 ;;
+  esac
+}
+
+record_isp() {  # record_isp DIR start|end: ISP qdisc snapshot; never fails the run
+  { echo "# $2 $(date +%s)"; tc -n ll-isp qdisc show; } > "$1/isp_qdisc_$2.txt" 2>&1 || true
+  return 0
+}
+
+check_base_rtt() {  # check_base_rtt IDLEFILE DIR: the idle RTT must show the emulated base delay
+  local bms; bms=$(base_ms)
+  if awk -v b="$bms" 'BEGIN { exit !(b + 0 == 0) }' || [[ ${ALLOW_NO_NETEM:-0} == 1 ]]; then
+    return 0
+  fi
+  if ! grep -q netem "$2/isp_qdisc_start.txt" 2>/dev/null; then
+    echo "base RTT check failed: no netem on ll-isp i1 (see $2/isp_qdisc_start.txt); set ALLOW_NO_NETEM=1 to accept" >&2
+    return 1
+  fi
+  local n=0 p50
+  [[ ! -s $1 ]] || n=$(grep -c . "$1" || true)
+  if [[ $n -eq 0 ]]; then
+    echo "base RTT check failed: no idle RTT samples in $1" >&2
+    return 1
+  fi
+  p50=$(sort -n "$1" | awk '{ v[NR] = $1 } END { print (NR % 2) ? v[(NR + 1) / 2] : (v[NR / 2] + v[NR / 2 + 1]) / 2 }')
+  if awk -v p="$p50" -v b="$bms" 'BEGIN { exit !(p + 0 < b / 2) }'; then
+    echo "base RTT check failed: idle p50 ${p50} ms is below half of BASE_DELAY=$BASE_DELAY (netem not effective)" >&2
+    return 1
+  fi
+  return 0
+}
+
 give_back() {  # under sudo, hand the run output back to the invoking user
   [[ $EUID -eq 0 && -n ${SUDO_USER:-} && $SUDO_USER != root ]] || return 0
-  chown -R "$SUDO_USER": "$1" 2>/dev/null || true
-  if [[ $2 -eq 1 ]]; then chown "$SUDO_USER": "$3" 2>/dev/null || true; fi
+  local own; own="$SUDO_USER:$(id -gn "$SUDO_USER" 2>/dev/null || echo "$SUDO_USER")"
+  chown -R "$own" "$1" 2>/dev/null || true
+  if [[ $2 -eq 1 ]]; then chown "$own" "$3" 2>/dev/null || true; fi
   return 0
 }
 
@@ -270,7 +310,9 @@ run() {
   trap '_rc=$?; if [[ $_rc -ne 0 ]]; then run_abort "$_rc"; fi' EXIT   # router_mode clears its own trap
   { echo "mode=$mode DOWN=$DOWN UP=$UP BASE_DELAY=$BASE_DELAY kernel=$(uname -r)"
     tc -n ll-rtr -s qdisc show; tc -n ll-isp qdisc show; } > "$dir/manifest.txt"
+  record_isp "$dir" start
   echo "[$mode] idle probe ${IDLE_S}s"; probe "$IDLE_S" > "$dir/idle_rtt.txt"
+  check_base_rtt "$dir/idle_rtt.txt" "$dir" || return 1
   echo "[$mode] probe under 4-flow download ${LOAD_S}s"
   ip netns exec ll-cli iperf3 -c 10.0.3.2 -R -P 4 -t "$LOAD_S" -J > "$dir/download.json" &
   local ipf=$!; sleep 1
@@ -278,6 +320,7 @@ run() {
   local irc=0; wait "$ipf" || irc=$?
   [[ $irc -eq 0 ]] || fail="iperf3 load exited $irc (see $dir/download.json)"
   tc -n ll-rtr -s qdisc show > "$dir/qdisc_after.txt"
+  record_isp "$dir" end
   if [[ $mode == laglens ]]; then  # the daemon must outlive the load and must not fail
     local dpid; dpid=$(cat "$dir/daemon.pid" 2>/dev/null || true)
     if ! daemon_alive "$dir"; then

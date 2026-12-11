@@ -38,3 +38,6 @@ Each item has a **recommendation** and a **decide-by** time. All times are IST. 
 - **Official submission deadline: UNVERIFIED.** `docs/reference/round2_updates_and_ideas.md` says the portal closes 13 Dec 2026, 23:59 IST with a self-set target of 18:00, from a portal screenshot of unclear source. Confirm on the portal or the brief. Until then the plan treats Sun 13 Dec 18:00 as the internal target and 23:59 as unverified and does not rely on it (plan to 18:00).
 - Hackathon rules on public repositories (D12): confirm they permit a public repo.
 - Whether the Windows PC's virtualisation software gives the VM direct access to a NIC or USB tether (D14 gate).
+
+## Follow-up: ISP-side upload shaping (deferred)
+Optional: shape upload on ll-isp i1 with a tbf child under the netem root. Deferred because it would change none-mode upload behaviour and make earlier smoke results non-comparable. For now isp_line leaves the netem root on i1 alone (EMULATED, SMOKE ONLY).

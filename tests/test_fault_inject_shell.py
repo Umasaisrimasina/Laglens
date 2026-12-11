@@ -45,7 +45,8 @@ class FaultInjectShellTest(unittest.TestCase):
     def call(self, up=True, **env_extra):
         env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
                "STUB_CLOCK": str(Path(self.tmp.name) / "clock"), "HOME": self.tmp.name,
-               "OUT": str(self.out), "IDLE_S": "1", "LOAD_S": "40", "STEP_AT": "5"}
+               "OUT": str(self.out), "IDLE_S": "1", "LOAD_S": "40", "STEP_AT": "5",
+               "ALLOW_NO_NETEM": "1"}  # stubbed tc has no netem
         if up:
             env["STUB_UP"] = "1"
         env.update(env_extra)
@@ -87,6 +88,15 @@ class FaultInjectShellTest(unittest.TestCase):
         r = self.call()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("status=ok", (next(self.out.iterdir()) / "manifest.txt").read_text())
+
+    def test_missing_netem_fails_idle_check_and_keeps_evidence(self):
+        r = self.call(ALLOW_NO_NETEM="0")
+        self.assertNotEqual(r.returncode, 0)
+        d = next(self.out.iterdir())
+        m = (d / "manifest.txt").read_text()
+        self.assertIn("idle RTT check failed", m)
+        self.assertIn("status=failed", m)
+        self.assertTrue((d / "isp_qdisc_start.txt").exists())
 
     def test_bad_settings_rejected(self):
         r = self.call(STEP_AT="50")

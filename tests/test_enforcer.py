@@ -252,6 +252,31 @@ class ApplyUndoTests(unittest.TestCase):
         e.apply(a)
         self.assertEqual(e.rates[("wan1", "up")], 15000)
 
+    def rate_events(self, log):
+        return [x for x in log.tail(50) if x["type"] == "rate"]
+
+    def test_rate_cut_apply_and_undo_log_rate_events(self):
+        e, _, log = mk()
+        e.setup()
+        a = act(ActionKind.RATE_CUT, {"wan": "wan1", "dir": "down", "kbit": 76500}, id="a7")
+        e.apply(a)
+        ev = self.rate_events(log)[-1]
+        self.assertEqual((ev["wan"], ev["dir"], ev["old_kbit"], ev["new_kbit"], ev["source"], ev["action_id"]),
+                         ("wan1", "down", 90000, 76500, "policy", "a7"))
+        e.undo(a)
+        ev = self.rate_events(log)[-1]
+        self.assertEqual((ev["old_kbit"], ev["new_kbit"], ev["source"], ev["action_id"]),
+                         (76500, 90000, "rollback", "a7"))
+        self.assertEqual(e.rates[("wan1", "down")], 90000)
+
+    def test_set_rate_logs_estimator_source(self):
+        e, _, log = mk()
+        e.setup()
+        e.set_rate("wan1", "down", 50000)
+        ev = self.rate_events(log)[-1]
+        self.assertEqual(ev["source"], "estimator")
+        self.assertNotIn("action_id", ev)
+
     def test_host_bulk_v4_v6(self):
         for ip, s in (("10.0.1.2", "bulkhost4"), ("2001:db8::5", "bulkhost6")):
             c, u = C.nft_refresh(s, ip, 120)

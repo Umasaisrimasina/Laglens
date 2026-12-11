@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-001",
+  "type": "fix",
+  "description": "Apply VM validation fixes: keep netem root on ll-isp i1 + check_base_rtt guard + isp_qdisc records; DLOG0 stderr noise; give_back user:group chown; log rate events from Enforcer apply/undo with source; stability.py effective rate timeline and step-back recovery fields; tests; DECISIONS.md follow-up.",
+  "status": "completed",
+  "steps": [
+    "lab/testbed.sh: up() adds netem on i1 before isp_line (keep note fallback); isp_line replaces i1 tbf only when no netem root on i1; add base_ms, record_isp, check_base_rtt after probe(); run(): record_isp start before idle probe, check_base_rtt after (|| return 1), record_isp end after qdisc_after.txt; line 118 DLOG0=$({ wc -l < file; } 2>/dev/null || echo 0); give_back uses own=$SUDO_USER:$(id -gn ...)",
+    "lab/fault_inject.sh: record_isp/check_base_rtt (FAULT_FAIL message), sb_args array for stability.py with --step-back-ts/--back-isp-kbit, expanded as ${sb_args[@]+\"${sb_args[@]}\"}",
+    "laglens/act/enforcer.py: set_rate rate log gets source=estimator; apply/undo RATE_CUT log rate with source policy/rollback and action_id",
+    "lab/stability.py: effective_rates, _rate_at, stability() new params and fields, CLI flags --step-back-ts --back-isp-kbit --regain-frac",
+    "tests per orchestrator briefing in test_testbed_shell.py, test_enforcer.py, test_stability.py (incl. VM regression fixture: rate_at_keep 14872, final_rate 15169); update existing tests whose rate-event counts change and report which; check test_p4_review.py, test_analysis.py, analysis/summarize_matrix.py, laglens/ui/replay.py",
+    "DECISIONS.md: short follow-up on deferred ISP-side upload shaping"
+  ],
+  "acceptance_criteria": [
+    "scripts/test.sh passes on Mac",
+    "new tests cover each listed behaviour"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "python3 -m unittest discover -s tests -v 2>&1 | grep -i skipped"
+  ],
+  "blocked_reason": null,
+  "findings": "scripts/test.sh: Ran 375 tests, OK (skipped=9). Skips: matplotlib, Linux lab namespace, lightgbm/sklearn, nft refresh (x2, root+nft+unshare), real_{conntrack,iw,ping,tc} fixtures. Changed existing tests: RunShellTest.call (test_testbed_shell) and FaultInjectShellTest.call (test_fault_inject_shell) now set ALLOW_NO_NETEM=1 because stub tc has no netem (9 + 3 tests failed otherwise). No existing enforcer/daemon/p4/analysis/replay assertions on rate counts changed. summarize_matrix.py and replay.py need no change (rate events now include policy and rollback changes, which is correct). Not committed. EMULATED, SMOKE ONLY."
+}
