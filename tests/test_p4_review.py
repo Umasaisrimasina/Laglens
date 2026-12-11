@@ -459,6 +459,20 @@ class TestbedShell(unittest.TestCase):
             time.sleep(0.1)
         self.assertFalse(self.alive(pid))
         self.assertNotEqual(self.sh("alive", str(self.out)).returncode, 0)
+        self.assertFalse((self.out / "daemon.pid").exists())
+
+    def test_disarm_removes_the_pid_file_of_a_daemon_that_already_exited(self):
+        proc = subprocess.Popen(["/bin/sleep", "0"])
+        proc.wait()
+        (self.out / "daemon.pid").write_text(str(proc.pid))
+        self.assertEqual(self.sh("disarm", str(self.out)).returncode, 0)
+        self.assertFalse((self.out / "daemon.pid").exists())
+
+    def test_run_laglens_disarms_after_the_daemon_finishes(self):
+        src = (REPO / "lab" / "testbed.sh").read_text()
+        tail = src.split("if [[ $mode == laglens ]]; then  # leave")[1]
+        self.assertLess(tail.index("wait || true"), tail.index('disarm "$dir"'))
+        self.assertLess(tail.index('disarm "$dir"'), tail.index("--reset"))
 
     def test_alive_fails_without_a_daemon(self):
         self.assertNotEqual(self.sh("alive", str(self.out)).returncode, 0)

@@ -29,7 +29,7 @@ How to run (VM, one command per line, in this order; paste back the output named
 `cd ~/Laglens && D=$(ls -d results/*-laglens | tail -1) && tail -20 $D/daemon.log && tc -n ll-rtr qdisc show && sudo ip netns exec ll-rtr nft list tables` (PASTE: the reset left no `inet laglens` table)
 `cd ~/Laglens && sudo ip netns exec ll-rtr bash -c 'nft add table inet tt; nft "add set inet tt s { type ipv4_addr; flags timeout; timeout 60s; }"; nft add element inet tt s { 10.9.9.9 }; sleep 20; nft add element inet tt s { 10.9.9.9 }; nft list set inet tt s; nft delete table inet tt'` (PASTE: if `expires` is near 60s the re-add refreshes the timeout; near 40s it does not)
 
-**C. 06/9 smoke, S1 and S2 once per arm** (PASTE: the printed summary and `results/<date>/emulated/matrix_failures.txt` if it exists)
+**C. 06/9 smoke, S1 and S2 once per arm** (PASTE: the printed summary and `results/<date>/matrix_failures.txt` and `results/<date>/skipped.txt` if they exist)
 `cd ~/Laglens && ./lab/run_matrix.sh --scenarios S1,S2 --arms none,static,laglens --runs 1 --dry-run`
 `cd ~/Laglens && sudo ./lab/run_matrix.sh --scenarios S1,S2 --arms none,static,laglens --runs 1`
 `cd ~/Laglens && python3 analysis/summarize_matrix.py results/$(date +%Y%m%d)` (PASTE: the first 40 lines of REPORT.md)
@@ -52,8 +52,10 @@ How to run (VM, one command per line, in this order; paste back the output named
 4. Locator 300 s baseline tuning needs real traces (pending, after D and the P5 matrix).
 Next: user runs A-E and pastes output; then tick 06/9 and 07/3, fill 07/5 numbers, tune the locator, and only then tag `p4-done`.
 
+## 2026-12-11 · FEAT-011 (P4 review v2 fixes) · Auto
+`testbed.sh arm laglens` writes `daemon.pid` in the run dir; new `testbed.sh disarm DIR` (SIGTERM, wait) and `alive DIR`; the runner checks the daemon is alive at `collect`, then disarms it, and always disarms in `cleanup`. Rate changes are counted from `rate` events only. Manual `arm`/`run` usage is unchanged (`arm MODE DIR [SECS]`). `run laglens` also removes `daemon.pid` once the daemon has exited. Justified: `disarm` does not check `/proc/PID/cmdline` (not available on macOS, run dirs are timestamped and the pid file is removed on every normal path); the home static arm stays an unrun recipe until the user runs it on hardware.
+
 ## 2026-12-11 · FEAT-010 (P4 review v1 fixes) · Auto
-Review v3 (FEAT-011): `testbed.sh arm laglens` writes `daemon.pid` in the run dir; new `testbed.sh disarm DIR` (SIGTERM, wait) and `alive DIR`; the runner checks the daemon is alive at `collect`, then disarms it, and always disarms in `cleanup`. Rate changes are counted from `rate` events only. Manual `arm`/`run` usage is unchanged (`arm MODE DIR [SECS]`).
 
 Done: laglens arm daemon now runs scenario seconds + 30 (`testbed.sh arm MODE DIR SECS`); `collect` copies this run's `decisions.jsonl` slice and fails the run if the daemon stopped early. `tick` events carry cpu, wans, queues, classes; replay and analysis read `tick` and `rate`/`params.kbit` (real-log tests added). Runner refuses an existing run folder; home static arm prints the CAKE recipe; SIM runs need `bitrate_mbps` and a budget abort prints a stop-the-load instruction. Server: JSON Content-Type + Origin checks, per-client rate limit, timeout. `vm_gate.txt` appended with commit; matrix moves failed cells aside; report flags unequal N and will not overwrite REPORT.md without `--force`; anonymiser scrubs host, home path, SIM name.
 Justified: seed stays a manifest label only (nothing is random). LAN HTTP stays plain (documented). Nothing ran on Linux.

@@ -232,6 +232,7 @@ run() {
   python3 -I "$here/summarize.py" "$dir"
   if [[ $mode == laglens ]]; then  # leave the namespace clean for the next run
     wait || true
+    disarm "$dir"   # daemon has exited by --seconds; drop its pid file so the pid is never reused
     ( cd "$here/.." && ip netns exec ll-rtr env PYTHONPATH="$PWD" python3 -m laglens \
         --config configs/lab.json --reset >> "$dir/daemon.log" 2>&1 ) || true
     tail -n +"$(( ${DLOG0:-0} + 1 ))" "$here/../results/live/decisions.jsonl" \
