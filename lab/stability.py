@@ -139,7 +139,7 @@ def stability(events, isp_kbit, direction="down", end_ts=None, load_end_ts=None,
         for p in rows:
             if p[3] != "policy":
                 continue
-            if any(q[3] == "estimator" and p[0] - 2.0 - 1e-6 <= q[0] <= p[0]
+            if any(q[3] == "estimator" and q[2] < q[1] and p[0] - 2.0 - 1e-6 <= q[0] <= p[0]
                    and (p[4] is None or q[4] is None or p[4] == q[4]) for q in tl):
                 n += 1
         return n

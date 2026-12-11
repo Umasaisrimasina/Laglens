@@ -184,6 +184,13 @@ class StabilityTest(unittest.TestCase):
         self.assertEqual(r["policy_cuts_after_estimator_cut"], 0)
         self.assertEqual(r["policy_cuts_after_estimator_cut_total"], 1)
 
+    def test_estimator_increase_is_not_a_preceding_cut(self):
+        evs = BASE + [rate(20, 10000, 12000), ev(21, "rate", wan="wan1", dir="down", old_kbit=12000,
+                                                 new_kbit=9000, source="policy", action_id="p1")]
+        r = stability.stability(evs, 20000, end_ts=100)
+        self.assertEqual(r["policy_cuts_after_estimator_cut"], 0)
+        self.assertEqual(r["policy_cuts_after_estimator_cut_total"], 0)
+
     def test_boundaries_and_epoch_float_gap(self):
         evs = BASE + [rate(20, 17000, 22000), rate(40, 22000, 15000)]
         r = stability.stability(evs, 20000, end_ts=100, step_back_ts=40, back_isp_kbit=100000)
