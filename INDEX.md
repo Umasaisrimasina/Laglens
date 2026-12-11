@@ -63,6 +63,7 @@
 | `fixtures/` | Synthetic tool outputs + `EXPECTED.md` + `sample_decisions.jsonl` |
 | `configs/lab.json` · `configs/home_pc.json` | Lab and home config (home = placeholders; real values go in git-ignored `configs/home_pc.local.json`, D16) |
 | `lab/testbed.sh` · `lab/summarize.py` | Existing emulated-home testbed (CAKE arm not yet run on a real kernel; `tests/test_testbed_shell.py` covers `router_mode` and `run` with stubbed tools; `testbed.sh clear` resets the router) |
+| `tests/test_regression_headroom.py` | Closed-loop regression on a simulated link (headroom cap, estimator/policy coordination, double cuts, settle). Simulation, NOT VM evidence |
 | `lab/fault_inject.sh` · `lab/mark_check.sh` · `lab/nft_expires.py` · `tests/test_mark_check_shell.py` · `tests/test_nft_expires.py` · `lab/stability.py` · `tests/test_stability.py` · `tests/test_fault_inject_shell.py` | Fault-injection run (ISP rate step under load) and rate-stability report after a verified cut (EMULATED, SMOKE ONLY; Linux run UNVERIFIED) |
 | `tests/test_matrix_shell.py` | `run_matrix.sh` retries, naming and dry-run with stubs (Mac-safe) |
 | `tools/split_rtt.py` | Passive split RTT from a pcap (research tool) |

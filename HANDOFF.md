@@ -11,6 +11,38 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-12 · task-estimator-headroom-coordination/FEAT-007 (Option C wrap-up) · Auto
+Done (software only, VM UNVERIFIED; EMULATED, SMOKE ONLY): estimator cap `line x shape_frac`, `policy_settle_s` 5.0 with `suppressed` events, stability.py single window and regain target 72000, lab harness additions, docs/04 section 10. 436 tests OK, 9 skipped on the Mac.
+Why (user-reported from Uma's pasted VM output of `results/20261212-025005-fault-laglens`, HEAD 1738690, before the cap; `results/` is not in this workspace, so not re-checked here): double cuts a1 98345->83906->71320, `time_to_regain_s` 102.1 vs old target 80000, goodput 63.4 Mbps, rate_sources 96/3/0. Not comparable to the new 72000 target.
+Not done: all VM checks below. No ISP-side upload shaping (upload congestion untested). The base RTT guard step needs the sudoers rule; Uma re-adds it first. P4 matrix, ML recording and P5 stay stopped until the gate passes.
+How to run (Mac, from `laglens-build`): `PATH=.venv/bin:$PATH scripts/test.sh` ; `git log --oneline -8` ; `git push` (Uma runs the push).
+How to run (Ubuntu VM, one line each, in this order; all UNVERIFIED until Uma pastes the output):
+`cd /home/uma/Laglens && git pull`
+`cd /home/uma/Laglens && scripts/test.sh`
+`cd /home/uma/Laglens && sudo OUT=results LOAD_S=420 STEP_AT=20 STEP_BACK_AT=60 ./lab/fault_inject.sh`
+`cd /home/uma/Laglens && D=$(ls -d results/*-fault-laglens* | tail -1); cat $D/stability.json` (expect regain_target_kbit 72000, rate_sources.policy about 0, status=ok)
+`cd /home/uma/Laglens && sudo OUT=results LOAD_DIR=up STEP_DIR=up STEP_TO=10mbit ./lab/fault_inject.sh; echo exit=$?` (expect exit 1, refused)
+`cd /home/uma/Laglens && sudo OUT=results LOAD_DIR=both ./lab/fault_inject.sh`
+`cd /home/uma/Laglens && D=$(ls -d results/*-fault-laglens* | tail -1); cat $D/stability.json $D/stability_other.json`
+`cd /home/uma/Laglens && sudo OUT=results ./lab/mark_check.sh`
+`cd /home/uma/Laglens && D=$(ls -d results/*-markcheck-laglens* | tail -1); cat $D/mark_check.json; tail -n 12 $D/mark_samples.txt`
+`cd /home/uma/Laglens && sudo OUT=results BOOST=1 ./lab/mark_check.sh`
+`cd /home/uma/Laglens && D=$(ls -d results/*-markcheck-laglens* | tail -1); cat $D/boost_response.json $D/boost_samples.txt | tail -n 20`
+Base RTT guard (needs the sudoers rule), docs/04 section 10 item 4:
+`sudo ip netns exec ll-isp tc qdisc del dev i1 root`
+`cd /home/uma/Laglens && sudo OUT=results IDLE_S=3 LOAD_S=30 STEP_AT=5 ./lab/fault_inject.sh; echo exit=$?`
+`cd /home/uma/Laglens && D=$(ls -d results/*-fault-laglens* | tail -1); tail -n 3 $D/manifest.txt`
+`sudo ./lab/testbed.sh down`
+`sudo ./lab/testbed.sh up`
+Cleanup checks (set `D` to the run dir first; expected output in docs/04 section 10 item 5):
+`grep -rl 'No such file or directory' $D`
+`ls -l $D`
+`tail -n 20 $D/daemon.log`
+`sudo tc -n ll-rtr qdisc show`
+`sudo ip -n ll-rtr link show | grep -c ifb`
+`sudo ip netns exec ll-rtr nft list tables`
+Next: Uma runs the lines above and pastes the output; only then are the VM items marked verified.
+
 ## 2026-12-11 · vm-validation-fixes/FEAT-006 review fixes v2 · Auto
 Done (software only, VM UNVERIFIED): a failed atomic refresh batch no longer runs the undo (it deleted the old element); the probe also requires kernel >= 6.3 (`uname -r`) for `destroy element`; `run_abort` calls `give_back` so a `router_mode` failure keeps the result dir owned by the invoking user; Linux-gated test for the `destroy=False` recipe added to `tests/test_nft_refresh_linux.py`.
 Not done: the fallback recipe and the give_back-after-failure path need the VM (`sudo python3 -m unittest tests.test_nft_refresh_linux -v`, forced `router_mode` failure under sudo).

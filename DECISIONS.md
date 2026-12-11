@@ -34,6 +34,12 @@ Each item has a **recommendation** and a **decide-by** time. All times are IST. 
 - Update `HANDOFF.md` with hardware checks, conditional outcomes, skipped experiments and reasons. Label simulated (EMULATED) and real-world (REAL HOME) results separately.
 - The D1 time slot is tentative. Verify the actual hackathon submission deadline independently; the decide-by dates are internal checkpoints.
 
+## Estimator and policy coordination (Option C, chosen by Uma)
+- The estimator cap is `max_rate = line x shape_frac` (0.9), the same rate as static CAKE.
+- A policy line cut is suppressed within `estimator.policy_settle_s` (5.0 s) of an estimator cut on the same wan and direction; the suppression is logged as a `suppressed` event.
+- The stability regain target is relative to the cap: 0.8 x min(back_isp, cap) = 72000 kbit for the 100000 line. Earlier runs used 80000 and are not comparable.
+- Effect so far is software only (EMULATED, SMOKE ONLY); VM validation is UNVERIFIED.
+
 ## Open items for Uma
 - **Official submission deadline: UNVERIFIED.** `docs/reference/round2_updates_and_ideas.md` says the portal closes 13 Dec 2026, 23:59 IST with a self-set target of 18:00, from a portal screenshot of unclear source. Confirm on the portal or the brief. Until then the plan treats Sun 13 Dec 18:00 as the internal target and 23:59 as unverified and does not rely on it (plan to 18:00).
 - Hackathon rules on public repositories (D12): confirm they permit a public repo.

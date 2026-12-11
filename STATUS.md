@@ -61,9 +61,14 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | CPU % | | | | |
 
 ## Blocked
+- Estimator headroom cap, estimator/policy coordination and the stability changes (Option C) are software done and UNVERIFIED on the VM until Uma pastes the output of the commands in the top HANDOFF entry (docs/04 section 10). The 20261212-025005 run (HEAD 1738690) predates the cap and the coordination and stays as is.
+- Validation gate: the P4 matrix, ML recording and P5 do not start until the gate passes.
+- Base RTT guard step needs sudo; Uma re-adds the NOPASSWD sudoers rule before running it.
 - VM validation fixes (Issues 1 to 5, commits up to FEAT-005) are software done and UNVERIFIED until Uma runs the commands in the top HANDOFF entry (static CAKE exit, nft refresh, fault-injection stability, matrix retries, reset inspection).
 - Official submission deadline UNVERIFIED (not a build blocker).
 - Whether the PC VM can do real traffic control is unknown until the P0 gate runs (D14).
 
 ## Noticed (later), not in scope now
 - Issue 3 and 4 follow-ups (ceiling time decay, per-direction RTT) are not planned; the capped probe back-off bounds missed recovery (docs/02 5.5). All existing results stay EMULATED, SMOKE ONLY.
+- ISP-side upload shaping is absent on the testbed, so upload congestion detection, cut and regain are untested on the VM (see DECISIONS.md follow-up).
+- Probe-induced congestion: a regain probe above the ceiling can itself congest the line; bounded by the probe back-off (docs/02 5.5), not eliminated.
