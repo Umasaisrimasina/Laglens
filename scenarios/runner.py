@@ -269,16 +269,16 @@ class HomeExecutor(Executor):
 
     def idle_probe(self, ctx, step):
         self._ask(f"[call client] run: clients/role_call.sh {self.server} {int(step['seconds'])}"
-                  f" (idle). Save its output as {ctx.outdir / step.get('out', 'idle_rtt.txt')}")
+                  f" (idle). Copy call_rtt.txt to {ctx.outdir / step.get('out', 'idle_rtt.txt')}")
 
     def probe(self, ctx, step):
         self._ask(f"[call client] run: clients/role_call.sh {self.server} {int(step['seconds'])}"
-                  f" (under load). Save as {ctx.outdir / step.get('out', 'load_rtt.txt')}")
+                  f" (under load). Copy call_rtt.txt to {ctx.outdir / step.get('out', 'load_rtt.txt')}")
 
     def start_load(self, ctx, step):
         cap = step.get("bitrate_mbps")
-        self.say(f"[download client] start: clients/role_download.sh {self.server} "
-                 f"{int(step['seconds'])}" + (f" {cap}" if cap else "") + " (do not wait)")
+        self.say("[download client] start: " + (f"RATE={int(cap)}M " if cap else "")
+                 + f"clients/role_download.sh {self.server} {int(step['seconds'])} (do not wait)")
 
     def inject(self, ctx, step):
         self.say(f"[operator] inject now: {step['action']} {step.get('detail', '')}")
