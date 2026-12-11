@@ -11,6 +11,47 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-11 · p3-close-p4-build/FEAT-008 (P4 software wrap-up, manual list) · Auto
+Done: P4 code for specs 05, 06 (tasks 1-8, 10) and 07 (tasks 1, 2; task 4 code written, unticked until data exists) is written and unit-tested on the Mac. Nothing below has run on Linux or hardware. Manual tasks (06/9, 07/3, 07/5 numbers) stay unticked, `p4-done` is NOT created, 06/9 and 07/3 evidence is pending.
+Not done: items 1-5 below. The checklist item "tune locator 300 s baseline" needs real traces (pending, after 07/3 and the matrix). P3 review items 1-2 and the nft timeout check are also pending.
+How to run (VM, one command per line, in this order; paste back the output named after "PASTE"):
+
+**A. Sync and tests** (PASTE: last 5 lines of each)
+`cd ~/Laglens && git pull`
+`cd ~/Laglens && scripts/test.sh 2>&1 | tail -5`
+`cd ~/Laglens && bash -n lab/testbed.sh lab/run_matrix.sh lab/demo.sh deploy/vm_gate.sh && echo SYNTAX_OK`
+
+**B. P3 evidence on a kernel** (review 2026-12-11-120000 issues 1-2 plus the nft timeout check)
+`cd ~/Laglens && sudo ./lab/testbed.sh up`
+`cd ~/Laglens && sudo OUT=results ./lab/testbed.sh run cake` (PASTE: the summary line; this is the static-CAKE arm, same rates)
+`cd ~/Laglens && (sudo OUT=results ./lab/testbed.sh run laglens & sleep 25; sudo ./lab/testbed.sh step 20mbit; wait)` (fault-injected: the ISP rate drops mid-load)
+`cd ~/Laglens && D=$(ls -d results/*-laglens | tail -1) && grep -o '"type": "[a-z_]*"' $D/decisions.jsonl | sort | uniq -c` (PASTE: expect verdict, action and verify events, no error)
+`cd ~/Laglens && D=$(ls -d results/*-laglens | tail -1) && tail -20 $D/daemon.log && tc -n ll-rtr qdisc show && sudo ip netns exec ll-rtr nft list tables` (PASTE: the reset left no `inet laglens` table)
+`cd ~/Laglens && sudo ip netns exec ll-rtr bash -c 'nft add table inet tt; nft "add set inet tt s { type ipv4_addr; flags timeout; timeout 60s; }"; nft add element inet tt s { 10.9.9.9 }; sleep 20; nft add element inet tt s { 10.9.9.9 }; nft list set inet tt s; nft delete table inet tt'` (PASTE: if `expires` is near 60s the re-add refreshes the timeout; near 40s it does not)
+
+**C. 06/9 smoke, S1 and S2 once per arm** (PASTE: the printed summary and `results/<date>/emulated/matrix_failures.txt` if it exists)
+`cd ~/Laglens && ./lab/run_matrix.sh --scenarios S1,S2 --arms none,static,laglens --runs 1 --dry-run`
+`cd ~/Laglens && sudo ./lab/run_matrix.sh --scenarios S1,S2 --arms none,static,laglens --runs 1`
+`cd ~/Laglens && python3 analysis/summarize_matrix.py results/$(date +%Y%m%d)` (PASTE: the first 40 lines of REPORT.md)
+
+**D. 07/3 recording, 6 sessions per class (3 fixed port, 3 random), 3 min each, about 1.5 h** (the testbed from B must still be up; PASTE: `wc -l ml/data/flows.csv`)
+`cd ~/Laglens && sudo bash -c 'for c in voice game video bulk best_effort; do for i in 1 2 3 4 5 6; do m=fixed; [ $i -gt 3 ] && m=random; ml/generators/$c.sh 190 $m & sleep 3; ip netns exec ll-rtr env PYTHONPATH=$PWD python3 -m ml.record_flows --config configs/lab.json --label $c --session $c-$i --minutes 3; wait; done; done'`
+`cd ~/Laglens && python3 -c "import csv,collections;r=list(csv.DictReader(open('ml/data/flows.csv')));print(collections.Counter((x['label'],x['session_id']) for x in r))"` (PASTE: rows per class and session)
+
+**E. Training and evaluation** (needs Python 3.12; PASTE: `results/ml/report.md`)
+`cd ~/Laglens && python3.12 -m venv .venv-ml && .venv-ml/bin/pip install -r requirements-ml.txt`
+`cd ~/Laglens && .venv-ml/bin/python -m ml.train_classifier --data ml/data/flows.csv --out ml/models`
+`cd ~/Laglens && .venv-ml/bin/python -m ml.evaluate --data ml/data/flows.csv --model ml/models/flow_lgbm.json --out results/ml/report.md`
+`cd ~/Laglens && cat results/ml/report.md`
+`cd ~/Laglens && sudo ./lab/testbed.sh down`
+
+**Non-VM manual items (Mac / people):**
+1. Flash the ESP32 sketch `clients/esp32_slow_station` from the Mac (copy `secrets.example.h` to `secrets.h`; it is git-ignored).
+2. View the dashboard in a browser: `python -m laglens --replay fixtures/sample_decisions.jsonl` then open http://127.0.0.1:8080 (check layout against `docs/10_UI_STYLE.md`).
+3. Prepare client devices per `docs/12` section 2 (Windows laptops need iperf3 and irtt); message Kesav or install on test day.
+4. Locator 300 s baseline tuning needs real traces (pending, after D and the P5 matrix).
+Next: user runs A-E and pastes output; then tick 06/9 and 07/3, fill 07/5 numbers, tune the locator, and only then tag `p4-done`.
+
 ## 2026-12-11 · FEAT-010 (P4 review v1 fixes) · Auto
 Done: laglens arm daemon now runs scenario seconds + 30 (`testbed.sh arm MODE DIR SECS`); `collect` copies this run's `decisions.jsonl` slice and fails the run if the daemon stopped early. `tick` events carry cpu, wans, queues, classes; replay and analysis read `tick` and `rate`/`params.kbit` (real-log tests added). Runner refuses an existing run folder; home static arm prints the CAKE recipe; SIM runs need `bitrate_mbps` and a budget abort prints a stop-the-load instruction. Server: JSON Content-Type + Origin checks, per-client rate limit, timeout. `vm_gate.txt` appended with commit; matrix moves failed cells aside; report flags unequal N and will not overwrite REPORT.md without `--force`; anonymiser scrubs host, home path, SIM name.
 Justified: seed stays a manifest label only (nothing is random). LAN HTTP stays plain (documented). Nothing ran on Linux.

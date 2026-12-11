@@ -44,6 +44,7 @@ tasks/STATUS/INDEX/HANDOFF. For VM steps give me commands and wait for output.
 ```
 
 ## Exit checklist
+_Status 11 Dec: software for R4.1-R4.12 is written and unit-tested on the Mac. Pending (VM/hardware/user): 06/9 smoke, 07/3 recording, R4.13-R4.14 numbers, locator tuning, ESP32 flash, browser check, client prep. Exact commands: HANDOFF.md top entry._
 - [ ] R4.1–R4.14 (☆ items optional)
 - [ ] Tune the locator 300 s baseline on real traces: a long congestion episode can be absorbed into the baseline and flip the verdict to NONE (deferred from P2, see HANDOFF.md)
 - [ ] tag `p4-done`

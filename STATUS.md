@@ -9,7 +9,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [x] **P1** Spec 01 Foundation
 - [x] **P2** Specs 02 Sense + 03 Brain (parallel)
 - [ ] **P3** Spec 04 Act & safety: software done, checkpoint p3-software-done; task 8 hardware pending (P5)
-- [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel)
+- [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel): software written; pending manual: 06/9 VM smoke, 07/3 recording, 07/5 numbers, ESP32 flash, browser check, client prep, locator tuning (commands in HANDOFF top entry); no `p4-done` yet
 - [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
 - [ ] **P6** Test day with Kesav (Sat 12 Dec 10:00–15:00, tentative): real home, Wi-Fi, video recordings; 2 GB per SIM limit · **code freeze Sat 12 Dec 18:00**
 - [ ] **P7** Spec 08 Deliverables: SETUP, LICENSES, diagram, deck content + charts (Uma designs the slides by hand)
