@@ -96,7 +96,8 @@ class Daemon:
             for w in cfg.wans:
                 for d, line in (("down", w.down_kbit), ("up", w.up_kbit)):
                     self.ctrl[(w.name, d)] = RateController(
-                        line, w.shape_frac, w.min_frac, e.delay_thr_ms, e.load_thr, e.dec, e.inc)
+                        line, w.shape_frac, w.min_frac, e.delay_thr_ms, e.load_thr, e.dec, e.inc,
+                        e.attr_load)
         self.state.level = self.caps.level.value
         self.log.write("start", version=VERSION, level=self.caps.level.value,
                        caps=dataclasses.asdict(self.caps) | {"level": self.caps.level.value},

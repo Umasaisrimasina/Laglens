@@ -288,6 +288,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
     - `load > load_thr` and `delta ≤ delay_thr` → `rate *= inc` (room: grow);
     - low load → drift 10% per step back toward the base rate.
   - **Change-point:** CUSUM on `delta`. A sustained jump (e.g. the line dropped 100→20) → snap `rate = max(min, achieved × 0.9)` in one step. This is our addition beyond cake-autorate.
+  - **Direction attribution:** the RTT probe is shared by both directions of a WAN. Delay (cut, CUSUM snap, probe loss) is only blamed on a direction with `load >= attr_load` (default 0.25, `estimator.attr_load`). An idle direction (e.g. upload carrying only ACKs during a download-only drop) holds, drifts toward base and resets its CUSUM.
 - **States:** `HOLD | DECREASE | INCREASE`, baseline RTT, CUSUM sums.
 - **Failure:** `rtt_ms is None` (probe lost) → treat as high delay for one step, then hold.
 - **Success:**

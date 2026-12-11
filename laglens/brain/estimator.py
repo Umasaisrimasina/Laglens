@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 HOLD, DECREASE, INCREASE = "HOLD", "DECREASE", "INCREASE"
+ATTR_HOLD = 10      # steps a direction stays 'loaded' after its load last reached attr_load
 
 
 class Cusum:
@@ -11,6 +12,15 @@ class Cusum:
         self.k = k
         self.h = h
         self.s = 0.0
+
+    def _loaded(self, achieved_kbit: float) -> bool:
+        """True if this direction carries real demand (recently, so a line drop that cuts
+        achieved/rate below attr_load is still attributed for ATTR_HOLD steps)."""
+        if self.rate > 0 and achieved_kbit / self.rate >= self.attr_load:
+            self._attr_ttl = ATTR_HOLD
+        elif self._attr_ttl > 0:
+            self._attr_ttl -= 1
+        return self._attr_ttl > 0
 
     def update(self, x: float) -> bool:
         self.s = max(0.0, self.s + x - self.k)
@@ -29,7 +39,7 @@ class RateController:
 
     def __init__(self, line_kbit: float, shape_frac: float = 0.9, min_frac: float = 0.1,
                  delay_thr_ms: float = 15, load_thr: float = 0.75,
-                 dec: float = 0.9, inc: float = 1.03):
+                 dec: float = 0.9, inc: float = 1.03, attr_load: float = 0.25):
         self.line = float(line_kbit)
         self.base_rate = self.line * shape_frac
         self.min_rate = self.line * min_frac
@@ -37,20 +47,32 @@ class RateController:
         self.load_thr = load_thr
         self.dec = dec
         self.inc = inc
+        self.attr_load = attr_load      # min load for delay to be blamed on this direction
         self.rate = self.base_rate
         self.state = HOLD
         self.baseline_rtt: float | None = None
         self.cusum = Cusum(k=delay_thr_ms / 2, h=4 * delay_thr_ms)
         self._lost_prev = False
+        self._attr_ttl = 0
 
     def _clamp(self, rate: float) -> float:
         return max(self.min_rate, min(self.line, rate))
 
+    def _loaded(self, achieved_kbit: float) -> bool:
+        """True if this direction carries real demand (recently, so a line drop that cuts
+        achieved/rate below attr_load is still attributed for ATTR_HOLD steps)."""
+        if self.rate > 0 and achieved_kbit / self.rate >= self.attr_load:
+            self._attr_ttl = ATTR_HOLD
+        elif self._attr_ttl > 0:
+            self._attr_ttl -= 1
+        return self._attr_ttl > 0
+
     def update(self, achieved_kbit: float, rtt_ms: float | None) -> int:
         """Feed one measurement; return the new shaped rate in kbit/s."""
         if rtt_ms is None:
-            # Probe lost: treat as high delay for one step, then hold.
-            if self._lost_prev:
+            # Probe lost: treat as high delay for one step, then hold. An idle direction is
+            # not blamed (the probe is shared by both directions of the WAN).
+            if self._lost_prev or not self._loaded(achieved_kbit):
                 self.state = HOLD
             else:
                 self.rate = self._clamp(self.rate * self.dec)
@@ -69,7 +91,12 @@ class RateController:
         delta = rtt_ms - b
         load = achieved_kbit / self.rate if self.rate > 0 else 0.0
 
-        if self.cusum.update(delta):
+        if not self._loaded(achieved_kbit):
+            # The RTT probe is shared by both directions. An idle direction cannot have
+            # caused the delay, so it is never cut or snapped for it.
+            self.cusum.reset()
+            delta = min(delta, 0.0)
+        elif self.cusum.update(delta):
             # Sustained jump: the line itself changed. Snap to what is actually achieved.
             self.cusum.reset()
             snap = max(self.min_rate, achieved_kbit * 0.9)

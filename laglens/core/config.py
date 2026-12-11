@@ -62,6 +62,7 @@ class EstimatorCfg:
     load_thr: float = 0.75
     dec: float = 0.9
     inc: float = 1.03
+    attr_load: float = 0.25
 
 
 @dataclass

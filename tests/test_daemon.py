@@ -194,6 +194,26 @@ class DaemonTest(unittest.TestCase):
         d.verifier.cancel("c1")
         self.assertEqual(d._cut_pending(), set())
 
+    def test_download_only_drop_does_not_cut_idle_upload(self):
+        d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
+        d.start()
+        sets = []
+        d.enforcer.set_rate = lambda w, dr, k: (sets.append((dr, k)), d.enforcer.rates.__setitem__((w, dr), k))
+        d.enforcer.rates[("wan1", "down")] = 90000
+        d.enforcer.rates[("wan1", "up")] = 18000
+
+        def s(ts, rtt, rx_bps):         # shared RTT; upload carries ACKs only (1.5 Mbps)
+            return Sample(ts, {"wan1": WanStats("wan1", rx_bps, 1.5e6, rtt)}, {}, {}, {}, [])
+        for t in range(5):
+            d.now = float(t)
+            d._estimate(s(t, 20.0, 80e6))
+        for t in range(5, 30):          # download-only drop: 20 Mbps line, RTT inflates
+            d.now = float(t)
+            d._estimate(s(t, 120.0, 20e6))
+        self.assertLess(d.enforcer.rates[("wan1", "down")], 30000)
+        self.assertEqual(d.enforcer.rates[("wan1", "up")], 18000)
+        self.assertNotIn("up", [x[0] for x in sets])
+
     def test_guard_skipped_logged_without_flow_list(self):
         d = daemon.Daemon(cfg(), Fake([]), self.shell, self.log)
         d.start()

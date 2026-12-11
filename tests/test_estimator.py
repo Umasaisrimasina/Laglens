@@ -15,6 +15,15 @@ def link(rate_kbit, cap_kbit, base_rtt=20.0):
     return achieved, base_rtt + 300.0 * over
 
 
+def shared_wan(down, up, dcap, ucap, steps, base_rtt=20.0):
+    """Two controllers on one WAN: one shared RTT, per-direction demand and capacity."""
+    for _ in range(steps):
+        dach, uach = min(down.rate, dcap), min(up.rate, ucap)
+        over = max(down.rate / dcap - 1.0, up.rate / ucap - 1.0, 0.0)
+        rtt = base_rtt + 300.0 * over
+        yield down.update(dach, rtt), up.update(min(uach, up.demand), rtt)
+
+
 class EstimatorTest(unittest.TestCase):
     def test_step_100_to_20_converges(self):
         rc = make()
@@ -80,3 +89,55 @@ class EstimatorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DirectionAttributionTest(unittest.TestCase):
+    def pair(self, up_demand):
+        down = RateController(100000)
+        up = RateController(20000)
+        up.demand = up_demand           # kbit/s the upload side actually wants to send
+        return down, up
+
+    def test_download_drop_leaves_idle_upload_alone(self):
+        down, up = self.pair(1500)      # ACK-only upload
+        list(shared_wan(down, up, 100000, 20000, 10))
+        up0 = up.rate
+        list(shared_wan(down, up, 20000, 20000, 30))   # download-only ISP drop
+        self.assertLessEqual(down.rate, 20000 * 1.1)
+        self.assertEqual(up.rate, up0)
+        self.assertEqual(up0, 18000)
+
+    def test_upload_congestion_leaves_download_alone(self):
+        down, up = self.pair(1e9)
+        for _ in range(5):               # settle both baselines at low delay
+            up.update(min(up.rate, 20000), 20.0)
+            down.update(1000, 20.0)
+        for _ in range(30):
+            a_up = min(up.rate, 8000)
+            over = max(up.rate / 8000 - 1.0, 0.0)
+            rtt = 20.0 + 300.0 * over
+            up.update(a_up, rtt)
+            down.update(1000, rtt)       # download is nearly idle
+        self.assertLessEqual(up.rate, 8000 * 1.1)
+        self.assertGreaterEqual(down.rate, down.base_rate * 0.99)   # idle: only base drift
+
+    def test_both_loaded_both_decrease(self):
+        down, up = self.pair(1e9)
+        list(shared_wan(down, up, 100000, 20000, 5))
+        list(shared_wan(down, up, 40000, 8000, 30))
+        self.assertLessEqual(down.rate, 40000 * 1.1)
+        self.assertLessEqual(up.rate, 8000 * 1.1)
+
+    def test_idle_direction_ignores_lost_probe(self):
+        rc = RateController(20000)
+        r0 = rc.rate
+        rc.update(1000, None)
+        self.assertEqual(rc.rate, r0)
+        self.assertEqual(rc.state, HOLD)
+
+    def test_download_probes_up_while_upload_unchanged(self):
+        down, up = self.pair(1500)
+        down.rate = 50000
+        list(shared_wan(down, up, 100000, 20000, 40))
+        self.assertGreater(down.rate, 50000)
+        self.assertEqual(up.rate, 18000)
