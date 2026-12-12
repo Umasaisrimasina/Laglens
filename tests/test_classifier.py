@@ -103,8 +103,12 @@ class MLFacadeTest(unittest.TestCase):
                     lan_port=1, remote_ip="1.2.3.4", remote_port=port)
 
     def test_missing_model_falls_back_to_rules(self):
+        import os
+        import tempfile
         from laglens.brain.classifier import Classifier
-        c = Classifier(self.cfg)
+        with tempfile.TemporaryDirectory() as d:
+            self.cfg.classifier.model_path = os.path.join(d, "absent.txt")
+            c = Classifier(self.cfg)
         self.assertIn("using rules", c.note)
         f = self._flow()
         for _ in range(3):
