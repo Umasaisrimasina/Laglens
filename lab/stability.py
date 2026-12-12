@@ -1,23 +1,35 @@
 #!/usr/bin/env python3
 """Post-verification stability of the shaped rate in one LagLens run (EMULATED, SMOKE ONLY).
 
-Reads a run's decisions.jsonl and measures what the estimator did after the first kept
-RATE_CUT in one direction: highest rate, number of upward rate events, time spent above
+Reads a run's decisions.jsonl and measures what the estimator did after the shaped rate
+settled in one direction: highest rate, number of upward rate events, time spent above
 margin x the true ISP rate, and (if given) upward events after the load ended.
 
   stability.py DECISIONS.jsonl --isp-kbit 20000 [--dir down] [--end-ts T] [--load-end-ts T]
-               [--margin 1.15] [--step-back-ts T --back-isp-kbit K [--regain-frac 0.8]]
-               [--cap-kbit C] [--out stability.json]
+               [--margin 1.15] [--step-ts T] [--step-back-ts T --back-isp-kbit K
+               [--regain-frac 0.8]] [--cap-kbit C] [--out stability.json]
 
 The ISP rate is an input (the experiment script derives it from STEP_TO); nothing is hardcoded.
 
+Anchor precedence: the window starts at an anchor timestamp chosen by precedence and reported
+as anchor_kind. keep_found is an independent boolean (True only for case 1):
+  1. kept_policy_cut: the first kept policy RATE_CUT in the direction (keep_found True);
+  2. estimator_settled: else the first estimator `rate` event in the direction at or below
+     isp_kbit x margin whose ts is after --step-ts (needs --step-ts);
+  3. step: else --step-ts itself (needs --step-ts);
+  4. start: else the run start (the first event ts, or 0 when there are no events).
+Only the WINDOWED fields depend on the anchor. The *_total and recovery/regain fields are
+ALWAYS computed so a run with no kept policy cut (the estimator absorbed the congestion) still
+reports whole-run and recovery numbers.
+
 Window: upward_events, max_rate_kbit, rate_events, rate_sources, seconds_above_margin,
-excursions_above_margin, window_s and policy_cuts_after_estimator_cut all use ONE window
-(keep_ts, window_end_ts], window_end_ts = min(end, step_back_ts) if a step-back is given, else
-end. Whole-run values are kept in the *_total fields (rate_events_total, max_rate_kbit_total,
-upward_events_total, window_s_total = end - keep_ts, rate_sources_total,
-policy_cuts_after_estimator_cut_total). final_rate_kbit is the END-OF-RUN rate;
-rate_at_window_end_kbit is the rate at window_end_ts.
+excursions_above_margin, window_s, rate_at_window_end_kbit, policy_cuts_after_estimator_cut and
+policy_suppressed all use ONE window (anchor_ts, window_end_ts], window_end_ts =
+min(end, step_back_ts) if a step-back is given, else end. Whole-run values are in the *_total
+fields (rate_events_total, max_rate_kbit_total, upward_events_total, window_s_total =
+end - anchor_ts, rate_sources_total, policy_cuts_after_estimator_cut_total). final_rate_kbit is
+the END-OF-RUN rate; rate_at_window_end_kbit is the rate at window_end_ts. rate_at_anchor_kbit
+is the rate at the anchor; rate_at_keep_kbit is kept as an alias for backward compatibility.
 policy_cuts_after_estimator_cut counts policy rate events with an estimator rate event for the
 same wan and direction in [policy_ts - 2.0, policy_ts] (a missing wan matches).
 --cap-kbit is the estimator ceiling (line x shape_frac); when given, the regain target is
@@ -94,36 +106,55 @@ def _rate_at(tl, ts, default=None):
 
 
 def stability(events, isp_kbit, direction="down", end_ts=None, load_end_ts=None, margin=1.15,
-              step_back_ts=None, back_isp_kbit=None, regain_frac=0.8, cap_kbit=None):
+              step_back_ts=None, back_isp_kbit=None, regain_frac=0.8, cap_kbit=None, step_ts=None):
     cuts = {e["id"]: e for e in events
             if e.get("type") == "action" and e.get("kind") == "rate_cut"
             and e.get("params", {}).get("dir") == direction}
     keep = next((e for e in events if e.get("type") == "verify" and e.get("outcome") == "keep"
                  and e.get("action_id") in cuts), None)
-    if keep is None:
-        return {"keep_found": False, "dir": direction, "isp_kbit": isp_kbit,
-                "label": "EMULATED, SMOKE ONLY"}
-    t0 = keep["ts"]
-    end = end_ts if end_ts is not None else max(e["ts"] for e in events)
     tl = sorted(effective_rates(events, direction), key=lambda x: x[0])
-    cut_params = cuts[keep["action_id"]]["params"]
-    default = cut_params.get("to_kbit") or cut_params.get("kbit")
+    limit = isp_kbit * margin
+    end = end_ts if end_ts is not None else (max(e["ts"] for e in events) if events else None)
+
+    # Choose the window anchor by precedence; keep_found is True only for a kept policy cut.
+    if keep is not None:
+        keep_found, anchor_kind, t0 = True, "kept_policy_cut", keep["ts"]
+        cut_params = cuts[keep["action_id"]]["params"]
+        default = cut_params.get("to_kbit") or cut_params.get("kbit")
+    else:
+        keep_found, default = False, None
+        settle = None
+        if step_ts is not None:
+            settle = next((e for e in tl if e[3] == "estimator" and e[0] > step_ts
+                           and e[2] is not None and e[2] <= limit), None)
+        if settle is not None:
+            anchor_kind, t0 = "estimator_settled", settle[0]
+        elif step_ts is not None:
+            anchor_kind, t0 = "step", step_ts
+        else:
+            anchor_kind = "start"
+            t0 = min((e["ts"] for e in events if e.get("ts") is not None), default=0)
+    if end is None:
+        end = t0
+
+    def above(v):
+        return v is not None and v > limit
+
     rate_keep = _rate_at(tl, t0, default)
     after = [e for e in tl if t0 < e[0] <= end]
-    win_end = max(t0, min(end, step_back_ts)) if step_back_ts is not None else end   # never before the keep
+    win_end = max(t0, min(end, step_back_ts)) if step_back_ts is not None else end   # never before the anchor
     win = [e for e in after if e[0] <= win_end]
-    limit = isp_kbit * margin
     rate = rate_keep
-    above_s, t, excursions, was_above = 0.0, t0, 0, rate > limit
+    above_s, t, excursions, was_above = 0.0, t0, 0, above(rate)
     excursions += 1 if was_above else 0
     for e in win:
-        if rate > limit:
+        if above(rate):
             above_s += e[0] - t
         t, rate = e[0], e[2]
-        now_above = rate > limit
+        now_above = above(rate)
         excursions += 1 if (now_above and not was_above) else 0
         was_above = now_above
-    if rate > limit:
+    if above(rate):
         above_s += max(win_end - t, 0.0)
     ups = [e for e in win if e[2] > e[1]]
     all_ups = [e for e in after if e[2] > e[1]]
@@ -147,12 +178,13 @@ def stability(events, isp_kbit, direction="down", end_ts=None, load_end_ts=None,
     suppressed = [e for e in events if e.get("type") == "suppressed" and e.get("dir") == direction
                   and t0 < e["ts"] <= win_end]
     rep = {
-        "keep_found": True, "dir": direction, "isp_kbit": isp_kbit, "margin": margin,
-        "keep_ts": t0, "window_end_ts": win_end,
+        "keep_found": keep_found, "anchor_kind": anchor_kind,
+        "dir": direction, "isp_kbit": isp_kbit, "margin": margin,
+        "anchor_ts": t0, "keep_ts": t0, "window_end_ts": win_end,
         "window_s": round(max(win_end - t0, 0.0), 1), "window_s_total": round(end - t0, 1),
-        "rate_at_keep_kbit": rate_keep,
-        "max_rate_kbit": max([e[2] for e in win] + [rate_keep or 0]),
-        "max_rate_kbit_total": max([e[2] for e in after] + [rate_keep or 0]),
+        "rate_at_anchor_kbit": rate_keep, "rate_at_keep_kbit": rate_keep,
+        "max_rate_kbit": max([e[2] for e in win if e[2] is not None] + [rate_keep or 0]),
+        "max_rate_kbit_total": max([e[2] for e in after if e[2] is not None] + [rate_keep or 0]),
         "rate_events": len(win), "rate_events_total": len(after),
         "upward_events": len(ups), "upward_events_total": len(all_ups),
         "seconds_above_margin": round(above_s, 1), "excursions_above_margin": excursions,
@@ -198,6 +230,7 @@ def main(argv=None):
     ap.add_argument("--end-ts", type=float)
     ap.add_argument("--load-end-ts", type=float)
     ap.add_argument("--margin", type=float, default=1.15)
+    ap.add_argument("--step-ts", type=float)
     ap.add_argument("--step-back-ts", type=float)
     ap.add_argument("--back-isp-kbit", type=float)
     ap.add_argument("--regain-frac", type=float, default=0.8)
@@ -205,7 +238,7 @@ def main(argv=None):
     ap.add_argument("--out")
     a = ap.parse_args(argv)
     rep = stability(read_events(a.decisions), a.isp_kbit, a.dir, a.end_ts, a.load_end_ts, a.margin,
-                    a.step_back_ts, a.back_isp_kbit, a.regain_frac, a.cap_kbit)
+                    a.step_back_ts, a.back_isp_kbit, a.regain_frac, a.cap_kbit, a.step_ts)
     text = json.dumps(rep, indent=2)
     if a.out:
         Path(a.out).write_text(text + "\n")

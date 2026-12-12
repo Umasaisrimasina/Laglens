@@ -59,6 +59,7 @@ class StabilityTest(unittest.TestCase):
     def test_stable_run(self):
         r = stability.stability(BASE + [rate(40, 17000, 15000)], 20000, end_ts=100)
         self.assertTrue(r["keep_found"])
+        self.assertEqual(r["anchor_kind"], "kept_policy_cut")
         self.assertEqual((r["upward_events"], r["seconds_above_margin"], r["max_rate_kbit"]),
                          (0, 0.0, 17000))
 
@@ -74,8 +75,13 @@ class StabilityTest(unittest.TestCase):
     def test_no_keep_and_other_direction_ignored(self):
         r = stability.stability([rate(1, 1, 2)], 20000)
         self.assertFalse(r["keep_found"])
+        self.assertEqual(r["anchor_kind"], "start")
+        self.assertIn("rate_events_total", r)        # totals are always computed now
+        self.assertIn("rate_sources_total", r)
         r = stability.stability(BASE, 20000, direction="up")
-        self.assertFalse(r["keep_found"])
+        self.assertFalse(r["keep_found"])            # BASE only cuts "down"
+        self.assertEqual(r["anchor_kind"], "start")
+        self.assertIn("window_s_total", r)
 
     def test_old_format_action_only_cuts_are_derived(self):
         tl = stability.effective_rates(
@@ -141,8 +147,55 @@ class StabilityTest(unittest.TestCase):
 
     def test_no_step_back_keeps_old_fields_only(self):
         r = stability.stability(BASE, 20000, end_ts=100)
+        self.assertTrue(r["keep_found"])
+        self.assertEqual(r["anchor_kind"], "kept_policy_cut")
         self.assertNotIn("time_to_regain_s", r)
+        self.assertIn("rate_events_total", r)        # totals present even without a step-back
         self.assertEqual(r["label"], "EMULATED, SMOKE ONLY")
+
+    def test_no_policy_cut_estimator_settled_anchor(self):
+        # No kept policy cut; the estimator absorbs the step and settles at/below isp*margin.
+        evs = [rate(100, 90000, 90000), rate(110, 90000, 50000), rate(125, 50000, 22000),
+               rate(130, 22000, 21000), rate(140, 21000, 20000)]
+        r = stability.stability(evs, 20000, end_ts=200, step_ts=120)   # limit = 23000
+        self.assertFalse(r["keep_found"])
+        self.assertEqual(r["anchor_kind"], "estimator_settled")
+        self.assertEqual(r["anchor_ts"], 125)                 # first estimator event <= 23000 after step
+        self.assertEqual(r["rate_at_anchor_kbit"], 22000)
+        self.assertEqual(r["rate_at_keep_kbit"], 22000)       # alias kept for compatibility
+        self.assertEqual(r["rate_events"], 2)                 # entries after the anchor (130, 140)
+        self.assertEqual(r["rate_events_total"], 2)
+        self.assertIn("rate_sources_total", r)
+
+    def test_no_policy_cut_no_settle_step_anchor(self):
+        # Estimator never settles at/below isp*margin after the step; anchor falls back to the step.
+        evs = [rate(100, 90000, 90000), rate(130, 90000, 80000)]
+        r = stability.stability(evs, 20000, end_ts=200, step_ts=120)
+        self.assertFalse(r["keep_found"])
+        self.assertEqual(r["anchor_kind"], "step")
+        self.assertEqual(r["anchor_ts"], 120)
+        self.assertIn("window_s_total", r)
+
+    def test_no_policy_cut_no_step_start_anchor(self):
+        evs = [rate(100, 90000, 80000), rate(130, 80000, 70000)]
+        r = stability.stability(evs, 20000, end_ts=200)
+        self.assertFalse(r["keep_found"])
+        self.assertEqual(r["anchor_kind"], "start")
+        self.assertEqual(r["anchor_ts"], 100)                 # first event ts
+        self.assertIn("rate_events_total", r)
+
+    def test_totals_and_recovery_present_when_not_kept(self):
+        # keep_found False, but step-back info is given: _total and recovery fields must be present.
+        evs = [rate(100, 90000, 80000), rate(130, 80000, 20000), rate(200, 20000, 70000)]
+        r = stability.stability(evs, 20000, end_ts=300, step_ts=120, step_back_ts=150,
+                                back_isp_kbit=100000, cap_kbit=90000)
+        self.assertFalse(r["keep_found"])
+        self.assertEqual(r["anchor_kind"], "estimator_settled")
+        self.assertEqual(r["regain_target_kbit"], 72000)      # round(min(100000, 90000) * 0.8)
+        self.assertIn("rate_sources_total", r)
+        self.assertIn("policy_cuts_after_estimator_cut_total", r)
+        self.assertIn("final_rate_vs_cap", r)
+        self.assertIn("max_rate_kbit_total", r)
 
     def test_window_is_single_and_totals_are_whole_run(self):
         evs = BASE + [rate(20, 17000, 22000), rate(30, 22000, 15000),

@@ -78,6 +78,7 @@ class FaultInjectShellTest(unittest.TestCase):
         line = next(l for l in self.log.read_text().splitlines() if l.startswith("stability "))
         self.assertIn("--cap-kbit 90000", line)    # DOWN 100mbit x shape_frac 0.9
         self.assertIn("--back-isp-kbit 100000", line)
+        self.assertIn("--step-ts", line)           # the step timestamp is passed through
         # SHAPE_FRAC in the environment must not change the cap
         self.log.write_text("")
         r = self.call(STEP_BACK_AT="20", SHAPE_FRAC="0.5")
@@ -136,6 +137,7 @@ class FaultInjectShellTest(unittest.TestCase):
         self.assertIn("--isp-kbit 5000", line)
         self.assertIn("--back-isp-kbit 20000", line)
         self.assertIn("--cap-kbit 18000", line)          # UP 20mbit x shape_frac 0.9
+        self.assertIn("--step-ts", line)                 # the step timestamp is passed through
         calls = self.log.read_text()
         self.assertIn("-P 4 -t 40 -J", calls)
         self.assertNotIn(" -R ", calls)                   # upload only: no reverse download

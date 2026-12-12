@@ -169,7 +169,8 @@ print(json.load(open(sys.argv[1]))["wans"][0]["shape_frac"])' "$here/../configs/
     sb_args=(--step-back-ts "$t_back" --back-isp-kbit "$nominal_kbit" --cap-kbit "$cap_kbit")
   fi
   python3 -I "$here/stability.py" "$dir/decisions.jsonl" --isp-kbit "$isp_kbit" --dir "$STEP_DIR" \
-    --end-ts "$t_end" --load-end-ts "$t_end" ${sb_args[@]+"${sb_args[@]}"} --out "$dir/stability.json" \
+    --end-ts "$t_end" --load-end-ts "$t_end" --step-ts "$t_step" ${sb_args[@]+"${sb_args[@]}"} \
+    --out "$dir/stability.json" \
     || FAULT_FAIL="${FAULT_FAIL:+$FAULT_FAIL; }stability.py failed"
   if [[ $LOAD_DIR != down ]]; then   # upload is loaded: report the non-stepped direction's rate events
     local other=up loaded=0; [[ $STEP_DIR == up ]] && other=down
