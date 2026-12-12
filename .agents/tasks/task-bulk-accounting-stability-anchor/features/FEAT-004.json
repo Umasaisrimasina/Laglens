@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-004",
+  "type": "docs",
+  "description": "ITEM 3 (EXPLAIN ONLY, NO code change to estimator or policy): document the known limitation that with a single shared RTT probe per WAN a simultaneously-loaded upload and download cannot be cleanly separated. In LOAD_DIR=both the VM showed the upload estimator snap down during TCP slow-start and pin near ~5489 kbit, oscillating up to ~6360 every ~35 s and never nearing the 20 Mbit line. Explain the mechanism from the code and numbers, and note the deferred fix without implementing it. This is one commit, separate from items 1 and 2. Do NOT change laglens/brain/estimator.py or laglens/act/policy.py. Do NOT touch HANDOFF.md or STATUS.md.",
+  "status": "completed",
+  "steps": [
+    "docs/02_MODULES_AND_INTERFACES.md §5.5 (estimator): add a short 'Known limitation (shared RTT probe, loaded up+down)' note. Explain from the code: the RTT probe is shared by both directions (see the Direction attribution paragraph); in LOAD_DIR=both the running download keeps the shared RTT high, so every upward probe on the upload reads as congestion. Walk the numbers: UP line 20000 kbit, shape_frac 0.9 -> base/cap 18000; dec 0.9 -> 16200; the CUSUM change-point snaps rate = max(min, achieved*0.9) during TCP slow-start, so achieved ~= 5489/0.9 ~= 6099 kbps gives the observed 18000->16200->5489 within ~1 s; the snap sets ceiling=5489, so the climb ceiling is ceiling*(1+probe_margin)=5489*1.2=6587, matching the observed oscillation 5489..~6360 every ~35 s; the upload therefore never nears the 20 Mbit line. State that this is expected behaviour of the shared-probe design, not a bug. No em dashes.",
+    "docs/02_MODULES_AND_INTERFACES.md §5.5: note the deferred fix (a per-direction delay signal, or separate up/down probes) and that it is tied to the already-deferred ISP-side upload shaping; do NOT implement it. Keep it labelled EMULATED, SMOKE ONLY where appropriate.",
+    "DECISIONS.md: add a short follow-up entry (in the existing 'Follow-up' area near the end, e.g. after the 'Follow-up: ISP-side upload shaping (deferred)' section) recording this shared-RTT-probe limitation for loaded up+down and the deferred per-direction/separate-probe fix, cross-referencing docs/02 §5.5. Keep the authoritative tone of DECISIONS.md and do not alter the D1-D17 table. No em dashes.",
+    "Run python3 -m compileall (docs-only change should not affect it) and scripts/test.sh to confirm nothing regressed. Then make ONE commit for item 3 with message like `docs: shared-RTT-probe limitation for loaded up+down (estimator) and deferred fix`. Stage only docs/02_MODULES_AND_INTERFACES.md and DECISIONS.md. Do NOT stage HANDOFF.md, STATUS.md, results/, or item-1/item-2 files. Do NOT push."
+  ],
+  "acceptance_criteria": [
+    "docs/02 §5.5 contains a known-limitation note explaining the shared-RTT-probe effect with the 18000->16200->5489 and 5489*1.2=6587 numbers and names the deferred fix (per-direction delay signal / separate up-down probes, tied to deferred ISP-side upload shaping)",
+    "DECISIONS.md records the same limitation and deferred fix as a follow-up, cross-referencing docs/02 §5.5, without altering the D1-D17 table",
+    "No code change to laglens/brain/estimator.py or laglens/act/policy.py",
+    "scripts/test.sh still passes and compileall reports no SyntaxError",
+    "Exactly one local commit is created for item 3; HANDOFF.md, STATUS.md and results/ untouched; nothing pushed"
+  ],
+  "verification": [
+    "scripts/test.sh",
+    "python3 -m compileall laglens lab deploy analysis tests scenarios",
+    "git show --stat HEAD  (confirm the item-3 commit touches only docs/02 and DECISIONS.md)",
+    "git diff --name-only eb5f3ba..HEAD -- laglens/brain/estimator.py laglens/act/policy.py  (must be empty)"
+  ],
+  "blocked_reason": null,
+  "findings": "Docs-only change, no code touched. Added to docs/02_MODULES_AND_INTERFACES.md §5.5 (after the Direction attribution bullet) two bullets: 'Known limitation (shared RTT probe, loaded up+down)' with the full number trace (18000 -> 16200 -> 5489 within ~1 s via CUSUM snap rate=max(min,achieved*0.9) with achieved~=6099; ceiling=5489 via _congested; climb cap ceiling*(1+probe_margin)=5489*1.2=6587 matching 5489..~6360 every ~35 s; never nears 20 Mbit), and 'Deferred fix (not implemented)' naming a per-direction delay signal / separate up-down probes tied to the deferred ISP-side upload shaping. Added a matching 'Follow-up: shared RTT probe cannot separate a loaded up+down (deferred)' section to DECISIONS.md right after the existing ISP-side upload shaping follow-up, cross-referencing docs/02 §5.5; D1-D17 table untouched. Grounded the numbers against laglens/brain/estimator.py: line 162 cap=ceiling*(1+probe_margin); _congested() (lines 82-98) sets ceiling=new on a settled cut; probe_margin default 0.2 (line 36). Verification: python3 -m compileall laglens lab deploy analysis tests scenarios => OK; scripts/test.sh => 445 OK, skipped=9 (matches baseline, no regression). One local commit 86d9d10 touching only DECISIONS.md and docs/02_MODULES_AND_INTERFACES.md (5 insertions). git diff eb5f3ba..HEAD for estimator.py and policy.py is empty. HANDOFF.md, STATUS.md, results/ untouched; nothing pushed. No em dashes used. Note: steering workflow.md normally asks for STATUS.md/HANDOFF.md/INDEX.md updates on task completion, but the user instruction explicitly forbids touching HANDOFF.md/STATUS.md until items 1-3 are resolved and this change adds/moves no files, so those were intentionally left alone."
+}

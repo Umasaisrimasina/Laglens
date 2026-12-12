@@ -1,0 +1,17 @@
+scenario=S1
+label=EMULATED
+env=lab
+arm=static
+run=1
+seed=2
+date=20261212
+started=2026-12-12T02:15:13
+status=failed
+error=Command '['/home/uma/Laglens/lab/testbed.sh', 'arm', 'cake', 'results/20261212/emulated/S1/static/run1']' returned non-zero exit status 1.
+kernel=7.0.0-48-generic
+version_python=3.14.4
+version_iperf3=iperf 3.20 (cJSON 1.7.15)
+version_irtt=not installed
+version_tc=not installed
+impairment_0=isp line down=100mbit up=20mbit
+impairment_1=base_delay=10ms

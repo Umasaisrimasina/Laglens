@@ -1,6 +1,6 @@
 {
   "name": "S1",
-  "description": "ISO download during a call. Line 100/20 Mbps, base RTT 20 ms (docs/04 section 3). Idle probe 10 s, then iperf3 -R -P 4 for 30 s with the call probe running.",
+  "description": "ISO download during a call. Line 100/20 Mbps, base RTT 10 ms (docs/04 section 3). Idle probe 10 s, then iperf3 -R -P 4 for 30 s with the call probe running.",
   "envs": ["lab", "home"],
   "wan": "fibre",
   "planned_mb": 400,

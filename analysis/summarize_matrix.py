@@ -379,7 +379,7 @@ def section_s1(runs, label, name="S1", title="ISO download during a call"):
     if not rs:
         return [], {}
     arms = by_arm(rs)
-    lines = [f"### {name} . {title} ({label}, 100/20 Mbps, base RTT 20 ms, N={n_of(rs)}, "
+    lines = [f"### {name} . {title} ({label}, 100/20 Mbps, base RTT 10 ms, N={n_of(rs)}, "
              "median [min to max])", ""]
     rows, meds = [], {}
     for arm in arms_of(rs):

@@ -1,0 +1,13 @@
+== matrix started 2026-12-12T02:15:06+05:30
+scenarios=S1 arms=static runs=1 retries=1 seed_base=1 ipv6=0 label=EMULATED
+kernel=7.0.0-48-generic
+git_commit=1dd06db204ef39a869d7072cf9f97c740d1cccb2
+git_dirty=1
+host=uma-QEMU-Virtual-Machine
+S1 static run1 attempt 1 kept as results/20261212/emulated/S1/static/run1.failed-021508
+== matrix started 2026-12-12T08:42:40+05:30
+scenarios=S1,S2 arms=none,static,laglens runs=1 retries=1 seed_base=1 ipv6=0 label=EMULATED
+kernel=7.0.0-48-generic
+git_commit=b48bfde9e210a41d3888bff303f5524d40853125
+git_dirty=1
+host=uma-QEMU-Virtual-Machine

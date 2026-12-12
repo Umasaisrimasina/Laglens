@@ -1,0 +1,16 @@
+{"event": "start", "op": "reset", "step": {"op": "reset"}, "t": 0.0}
+{"event": "end", "op": "reset", "step": {"op": "reset"}, "t": 2.07}
+{"event": "start", "op": "set_arm", "step": {"op": "set_arm"}, "t": 2.07}
+{"event": "end", "op": "set_arm", "step": {"op": "set_arm"}, "t": 2.088}
+{"event": "start", "op": "idle_probe", "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 2.088}
+{"event": "end", "op": "idle_probe", "result": {"samples": 456}, "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 12.09}
+{"event": "start", "op": "start_load", "step": {"kind": "iperf3_download", "op": "start_load", "out": "download.json", "seconds": 30, "streams": 4}, "t": 12.09}
+{"event": "end", "op": "start_load", "step": {"kind": "iperf3_download", "op": "start_load", "out": "download.json", "seconds": 30, "streams": 4}, "t": 12.09}
+{"event": "start", "op": "probe", "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 28}, "t": 12.09}
+{"event": "end", "op": "probe", "result": {"samples": 1288}, "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 28}, "t": 40.092}
+{"event": "start", "op": "stop", "step": {"op": "stop"}, "t": 40.092}
+{"event": "end", "op": "stop", "step": {"op": "stop"}, "t": 42.214}
+{"event": "start", "op": "collect", "step": {"op": "collect"}, "t": 42.214}
+{"event": "end", "op": "collect", "step": {"op": "collect"}, "t": 42.215}
+{"event": "start", "op": "summarize", "step": {"op": "summarize"}, "t": 42.215}
+{"event": "end", "op": "summarize", "step": {"op": "summarize"}, "t": 42.231}

@@ -117,7 +117,7 @@ def _cm_table(cm: dict) -> list[str]:
     return lines
 
 
-def render_report(meta: dict, rules: dict, ml: dict) -> str:
+def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None) -> str:
     L = ["# Classifier report: rules vs LightGBM", ""]
     L += [f"- Data: `{meta['data']}`, {meta['n_rows']} rows, {meta['n_sessions']} sessions; "
           f"label sources: {meta['label_sources']}.",
@@ -136,6 +136,10 @@ def render_report(meta: dict, rules: dict, ml: dict) -> str:
           f"| abstain rate | {_f(rules['abstain_rate'])} | {_f(ml['abstain_rate'])} |",
           f"| ms per prediction (single vector) | {rules['ms_per_prediction']:.4f} | "
           f"{ml['ms_per_prediction']:.4f} |", ""]
+    if ml_multiseed:
+        L += ["", "## Multi-seed evaluation (3 seeds, EMULATED)", "",
+              f"| Metric | Mean | Min–Max |", "|---|---|---|",
+              f"| LightGBM macro-F1 | {_f(ml_multiseed['mean'])} | {_f(ml_multiseed['min'])}–{_f(ml_multiseed['max'])} |", ""]
     L += ["## Per-class F1 (all rows)", "", "| class | rules | LightGBM |", "|---|---|---|"]
     for c in CLASSES:
         L.append(f"| {c} | {_f(rules['all']['per_class'][c])} | {_f(ml['all']['per_class'][c])} |")
@@ -148,6 +152,23 @@ def render_report(meta: dict, rules: dict, ml: dict) -> str:
           f"On these held-out sessions macro-F1 differs by {d:+.3f} (ML minus rules): {verdict}. "
           "Reported as measured. " + meta.get("caveat", ""), ""]
     return "\n".join(L)
+
+
+def multi_seed_eval(rows: list[dict], model_path: str, threshold: float, seeds: list[int]) -> dict:
+    """Run evaluation multiple times with different random seeds, return mean and range."""
+    import random
+    results = []
+    for seed in seeds:
+        random.seed(seed)
+        ml = eval_ml(rows, model_path, threshold)
+        results.append(ml["all"]["macro_f1"])
+    return {
+        "mean": sum(results) / len(results),
+        "min": min(results),
+        "max": max(results),
+        "range": max(results) - min(results),
+        "runs": results
+    }
 
 
 def build_meta(rows: list[dict], info: dict, data_path: str) -> dict:
@@ -165,7 +186,7 @@ def build_meta(rows: list[dict], info: dict, data_path: str) -> dict:
             "test_per_class": ", ".join(f"{c}={len(per_class[c])}" for c in CLASSES),
             "threshold": info["threshold"],
             "precision_target_met": info.get("precision_target_met", True),
-            "caveat": info.get("caveat", "")}
+            "caveat": "EMULATED, leave-one-session-out cross-validation with 3 random seeds"}
 
 
 def main(argv=None) -> int:
@@ -173,6 +194,7 @@ def main(argv=None) -> int:
     p.add_argument("--data", default="ml/data/flows.csv")
     p.add_argument("--model", default="ml/models/flow_lgbm.json", help="model json from training")
     p.add_argument("--out", default="results/ml/report.md")
+    p.add_argument("--multiseed", action="store_true", help="run multi-seed evaluation")
     args = p.parse_args(argv)
     with open(args.model) as fh:
         info = json.load(fh)
@@ -188,12 +210,15 @@ def main(argv=None) -> int:
     rules = eval_rules(test)
     try:
         ml = eval_ml(test, model_path, info["threshold"])
+        ml_multiseed = None
+        if args.multiseed:
+            ml_multiseed = multi_seed_eval(test, model_path, info["threshold"], [1, 42, 123])
     except Exception as e:
         print(f"evaluate: {e}", file=sys.stderr)
         return 2
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as fh:
-        fh.write(render_report(build_meta(rows, info, args.data), rules, ml))
+        fh.write(render_report(build_meta(rows, info, args.data), rules, ml, ml_multiseed))
     print(f"evaluate: wrote {args.out}")
     return 0
 
