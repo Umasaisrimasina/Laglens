@@ -99,8 +99,8 @@
 - S4 (Wi-Fi vs WAN) is not in the N=3 matrix. Locator accuracy is UNVERIFIED for this deck.
 
 **Estimator (LagLens, S2 100 to 20 Mbps, EMULATED, N=3):**
-- Capacity estimate error 2.0 % median (range 1.9-11.9 %)
-- Settle time is being re-measured. Earlier values were an index-time artifact and are not shown.
+- Capacity estimate error 2.0 % median (range 1.9-2.0 %)
+- Settle time 2.0 s (2.0-2.0), measured from per-probe timestamps (`results_s2ts/20261212/REPORT.md`).
 
 ---
 
@@ -141,14 +141,15 @@
 
 | Metric | None | Static CAKE | LagLens |
 |--------|------|-------------|---------|
-| Added latency p95 after drop | 497.9 ms | 498.8 ms | -0.4 ms |
-| Goodput (Mbps) | about 49.6 | 45.8 | 29.5-30.8 |
-| Estimator error (median) | n/a | n/a | 2.0 % (1.9-11.9) |
-| Rate changes/min | n/a | n/a | 7.9 (3.0-7.9) |
+| Settle time | never (3/3) | never (3/3) | 2.0 s (2.0-2.0) |
+| Added latency p95 after drop | 498.9 ms | 499.8 ms | 0.1 ms |
+| Goodput (Mbps) | 49.6 / 49.7 / 49.4 | 45.8 (all 3) | 30.7 (all 3) |
+| Estimator error (median) | n/a | n/a | 2.0 % (1.9-2.0) |
+| Rate changes/min | n/a | n/a | 7.9 (7.8-7.9) |
 
 - LagLens keeps latency low after the drop where static CAKE does not.
-- The cost is goodput: about a third lower than static CAKE (29.5-30.8 vs 45.8 Mbps).
-- Settle time: being re-measured. Earlier values were an index-time artifact and are not shown.
+- The cost is goodput: about a third lower than static CAKE (30.7 vs 45.8 Mbps).
+- Settle time comes from per-probe timestamps (`results_s2ts/20261212/REPORT.md`). Static CAKE and none never settle after the drop; LagLens settles in 2.0 s. Earlier index-based values were artifacts and are superseded.
 
 **What did not favour us:**
 - S1: LagLens is the same as static CAKE, and goodput is below the 90% target.
