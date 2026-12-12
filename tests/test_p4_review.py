@@ -436,6 +436,31 @@ class TestbedShell(unittest.TestCase):
         except OSError:
             return False
 
+    def test_down_stops_the_pidfile_iperf3_server_only(self):
+        """The leak: the last run's `iperf3 -s -D` must die on `down`; an unrelated process must not."""
+        if not Path("/proc/self/cmdline").exists():
+            try:
+                ok = subprocess.run(["ps", "-p", str(os.getpid()), "-o", "args="],
+                                    capture_output=True).returncode == 0
+            except OSError:
+                ok = False
+            if not ok:
+                self.skipTest("no /proc and ps is not permitted here")
+        # ps shows "... iperf3 -s -D" on Linux and macOS (bash keeps $0 and the extra args)
+        mine = subprocess.Popen([BASH, "-c", "while :; do /bin/sleep 1; done", "iperf3", "-s", "-D"])
+        other = subprocess.Popen(["/bin/sleep", "60"])
+        self.addCleanup(lambda: [p.kill() for p in (mine, other) if p.poll() is None])
+        time.sleep(0.3)
+        pidfile = self.root / "srv.pid"
+        pidfile.write_text(f"{mine.pid}\n")
+        env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", LL_SRV_PIDFILE=str(pidfile))
+        r = subprocess.run([BASH, str(REPO / "lab" / "testbed.sh"), "down"], env=env,
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIsNotNone(mine.wait(timeout=10))
+        self.assertIsNone(other.poll())
+        self.assertFalse(pidfile.exists())
+
     def test_arm_passes_seconds_and_records_the_pid(self):
         r = self.sh("arm", "laglens", str(self.out), "123")
         self.assertEqual(r.returncode, 0, r.stderr)

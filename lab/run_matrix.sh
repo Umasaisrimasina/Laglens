@@ -81,6 +81,18 @@ give_back() {  # under sudo, hand the matrix output back to the invoking user (n
   return 0
 }
 
+teardown() {  # after the last run: `testbed.sh down` stops the last run's iperf3 -s -D (pidfile) and
+  # removes the namespaces. Runs only at matrix end (never between runs), so no measured window moves.
+  # MATRIX_TESTBED overrides the script (tests); the stubbed-shell mode (MATRIX_SKIP_PRIV_CHECK=1)
+  # does nothing unless it is set. Never fatal.
+  local tb=${MATRIX_TESTBED:-}
+  [[ -n $tb || ${MATRIX_SKIP_PRIV_CHECK:-0} != 1 ]] || return 0
+  [[ -n $tb ]] || tb="$repo/lab/testbed.sh"
+  [[ -x $tb ]] || return 0
+  "$tb" down >/dev/null 2>&1 || true
+  return 0
+}
+
 if [[ $DRY -eq 0 ]]; then
   if [[ ${MATRIX_SKIP_PRIV_CHECK:-0} != 1 ]]; then   # =1 is for the stubbed shell tests only
   [[ $(uname -s) == Linux ]] || { echo "run_matrix.sh needs Linux (use --dry-run elsewhere)" >&2; exit 1; }
@@ -89,7 +101,7 @@ if [[ $DRY -eq 0 ]]; then
   mkdir -p "$day"
   # real runs only (never --dry-run): chown the day tree back to the invoking user on every
   # exit path (success, exit 1, or interrupt). _rc keeps the script's own exit status intact.
-  trap '_rc=$?; give_back; trap - EXIT; exit $_rc' EXIT INT TERM
+  trap '_rc=$?; teardown; give_back; trap - EXIT; exit $_rc' EXIT INT TERM
   mf="$day/matrix_manifest.txt"
   {  # appended, never overwritten: one block per invocation
     echo "== matrix started $(date -Iseconds)"

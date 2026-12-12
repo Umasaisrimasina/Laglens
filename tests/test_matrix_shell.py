@@ -47,6 +47,8 @@ class MatrixRetryTest(unittest.TestCase):
                "STUB_COUNT": str(self.count), "STUB_FAILS": str(fails), "STUB_RC": str(rc),
                "STUB_SKIP": skip, "MATRIX_SKIP_PRIV_CHECK": "1", "MATRIX_RETRY_PAUSE": "0",
                "HOME": self.tmp.name}
+        if getattr(self, "testbed", None):
+            env["MATRIX_TESTBED"] = str(self.testbed)
         argv = ["bash", str(MATRIX), "--scenarios", "S1", "--arms", arms, "--runs", "1",
                 "--date", "20260101", "--results", str(self.res), *args]
         try:
@@ -65,6 +67,38 @@ class MatrixRetryTest(unittest.TestCase):
 
     def asides(self):
         return sorted(p.name for p in self.cell().glob("run1.failed-*"))
+
+    def stub_testbed(self):
+        tb = Path(self.tmp.name) / "testbed_stub.sh"
+        tb.write_text('#!/usr/bin/env bash\necho "testbed $*" >> "$STUB_LOG"\n')
+        tb.chmod(0o755)
+        self.testbed = tb
+
+    def testbed_calls(self):
+        if not self.log.exists():
+            return []
+        return [ln for ln in self.log.read_text().splitlines() if ln.startswith("testbed")]
+
+    def test_testbed_down_runs_once_after_the_last_run(self):
+        self.stub_testbed()
+        r = self.call("--runs", "2", arms="none,static")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = self.log.read_text().splitlines()
+        self.assertEqual(self.testbed_calls(), ["testbed down"])
+        self.assertTrue(lines[-1].startswith("testbed down"), lines)   # after every runner call
+        self.assertEqual(self.calls() - 1, 4)
+
+    def test_testbed_down_runs_after_a_failed_matrix(self):
+        self.stub_testbed()
+        r = self.call("--retries", "0", fails=99)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(self.testbed_calls(), ["testbed down"])
+
+    def test_dry_run_does_not_tear_down(self):
+        self.stub_testbed()
+        r = self.call("--dry-run")
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(self.testbed_calls(), [])
 
     def test_fails_twice_then_succeeds_with_two_retries(self):
         r = self.call("--retries", "2", fails=2)
