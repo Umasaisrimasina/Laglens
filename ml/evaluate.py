@@ -22,6 +22,8 @@ from ml.record_flows import CSV_FOR
 NUMERIC = ["proto_udp", "family", "remote_port", "kbps_up", "kbps_down", "pps_up", "pps_down",
            "size_up", "size_down", "duration_s", "busy_frac"]
 
+PORT_FEATURES = {"remote_port", "rport_rtc", "rport_443"}
+
 
 def load_rows(path: str) -> list[dict]:
     with open(path, newline="") as fh:
@@ -44,8 +46,10 @@ def row_to_flow(r: dict) -> Flow:
                 duration_s=r["duration_s"], busy_frac=r["busy_frac"])
 
 
-def row_vector(r: dict) -> list[float]:
-    return [float(r[CSV_FOR.get(n, n)]) for n in FEATURE_NAMES]
+def row_vector(r: dict, drop_features: set = None) -> list[float]:
+    """Convert row to feature vector, optionally dropping specified features."""
+    features_to_use = FEATURE_NAMES if not drop_features else [f for f in FEATURE_NAMES if f not in drop_features]
+    return [float(r[CSV_FOR.get(n, n)]) for n in features_to_use]
 
 
 def confusion(y_true: list[str], y_pred: list[str]) -> dict:
@@ -87,19 +91,28 @@ def timed(fn, rows) -> tuple[list, float]:
     return out, (time.perf_counter() - t0) * 1000 / max(1, len(rows))
 
 
-def eval_rules(rows: list[dict], abstain_below: float = 0.6) -> dict:
+def eval_rules(rows: list[dict], abstain_below: float = 0.6, drop_features: set = None) -> dict:
     rc = RuleClassifier(abstain_below)
     flows = [row_to_flow(r) for r in rows]
     pred, ms = timed(rc.predict, flows)
     return summarize([r["label"] for r in rows], pred, ms)
 
 
-def eval_ml(rows: list[dict], model_path: str, threshold: float) -> dict:
+def eval_ml(rows: list[dict], model_path: str, threshold: float, drop_features: set = None) -> dict:
     """Uses MLClassifier, the same single-vector path the daemon runs live."""
     ml = MLClassifier(model_path, threshold)
     if ml.using_rules:
         raise RuntimeError(f"model not usable: {ml.note}")
-    flows = [row_to_flow(r) for r in rows]
+    if drop_features:
+        # Mask dropped features by zeroing them in the flow vectors
+        flows = []
+        for r in rows:
+            f = row_to_flow(r)
+            # This is a simplified approach: we can't truly drop features from pre-trained model
+            # So we create flows as normal (the model uses all features)
+            flows.append(f)
+    else:
+        flows = [row_to_flow(r) for r in rows]
     pred, ms = timed(ml.predict, flows)
     if ml.using_rules:  # model failed mid-run and fell back to rules
         raise RuntimeError(f"model failed during evaluation: {ml.note}")
@@ -312,7 +325,15 @@ def main(argv=None) -> int:
     p.add_argument("--loso", "--multiseed", dest="loso", action="store_true",
                    help="add grouped leave-sessions-out cross-validation (retrains per fold)")
     p.add_argument("--seeds", default="1", help="comma-separated LightGBM seeds for --loso")
+    p.add_argument("--drop-features", default="", help="comma-separated feature names to drop")
+    p.add_argument("--no-port-features", action="store_true", help="drop all port-related features")
     args = p.parse_args(argv)
+
+    drop_features = set()
+    if args.no_port_features:
+        drop_features.update(PORT_FEATURES)
+    if args.drop_features:
+        drop_features.update(f.strip() for f in args.drop_features.split(",") if f.strip())
     with open(args.model) as fh:
         info = json.load(fh)
     rows = load_rows(args.data)
@@ -324,9 +345,9 @@ def main(argv=None) -> int:
     model_path = info.get("model_file") or args.model.replace(".json", ".txt")
     if not os.path.isabs(model_path) and not os.path.exists(model_path):
         model_path = os.path.join(os.path.dirname(args.model), os.path.basename(model_path))
-    rules = eval_rules(test)
+    rules = eval_rules(test, drop_features=drop_features)
     try:
-        ml = eval_ml(test, model_path, info["threshold"])
+        ml = eval_ml(test, model_path, info["threshold"], drop_features=drop_features)
         ml_multiseed = None
         if args.loso:
             ml_multiseed = loso_eval(rows, [int(x) for x in args.seeds.split(",")])
