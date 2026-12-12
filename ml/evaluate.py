@@ -267,10 +267,35 @@ def loso_eval(rows: list[dict], seeds: list[int] = None, threshold_default: floa
 def _loso_section(m: dict) -> list[str]:
     def rng(d):
         return f"{_f(d['mean'])} ({_f(d['min'])} to {_f(d['max'])})"
+
+    # Detect if seeds produce deterministic results
+    runs_by_fold = {}
+    if "runs" in m:
+        for run in m["runs"]:
+            fold = run["fold"]
+            if fold not in runs_by_fold:
+                runs_by_fold[fold] = []
+            runs_by_fold[fold].append(run)
+
+    seeds_identical = True
+    if runs_by_fold and len(next(iter(runs_by_fold.values()))) > 1:
+        for fold_runs in runs_by_fold.values():
+            f1_scores = [r["ml"]["macro_f1"] for r in fold_runs]
+            if len(set(f1_scores)) > 1:
+                seeds_identical = False
+                break
+
+    sample_desc = f"{m['n_folds']} folds"
+    if seeds_identical and m['n_runs'] > m['n_folds']:
+        determinism_note = f"LightGBM seeds {m['seeds']} produced identical metrics; effective sample = {m['n_folds']} folds."
+    else:
+        sample_desc = f"{m['n_runs']} runs"
+        determinism_note = ""
+
     L = ["## Leave-sessions-out cross-validation (EMULATED, generator traffic)", "",
-         f"{m['n_sessions']} sessions, {m['n_folds']} folds, each fold holds out whole sessions "
-         f"(one per class) and retrains LightGBM on the rest; LightGBM seeds: {m['seeds']}; "
-         f"{m['n_runs']} runs. Values are mean (min to max) over runs.", "",
+         f"{m['n_sessions']} sessions, {sample_desc}, each fold holds out whole sessions "
+         f"(one per class) and retrains LightGBM on the rest; LightGBM seeds: {m['seeds']}. "
+         + (determinism_note if determinism_note else f"Values are mean (min to max) over {m['n_runs']} runs."), "",
          "| Metric | rules (baseline) | LightGBM |", "|---|---|---|",
          f"| macro-F1 (all rows) | {rng(m['rules']['macro_f1'])} | {rng(m['ml']['macro_f1'])} |",
          f"| abstain rate | {rng(m['rules']['abstain_rate'])} | {rng(m['ml']['abstain_rate'])} |", ""]
