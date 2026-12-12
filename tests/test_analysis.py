@@ -25,7 +25,23 @@ def make_s1(day, arm, k, load_ms, goodput, ldir="emulated", status="ok"):
       + ("error=boom\n" if status != "ok" else ""))
 
 
-def make_s2(day, arm, k, settle_after):
+def write_ts(d, spike_from, spike_to, spacing=0.0227, loss_from=None, loss_to=None,
+             start_epoch=1000.0, total=50.0):
+    """load_rtt_ts.txt as the runner writes it: replies only, real spacing, optional lost gap.
+    RTT is 200 ms for probe-seconds [spike_from, spike_to), else 21 ms."""
+    lines = [f"# start_epoch={start_epoch}"]
+    t, seq = 0.0, 0
+    while t < total:
+        seq += 1
+        lost = loss_from is not None and loss_from <= t < loss_to
+        if not lost:
+            rtt = 200.0 if spike_from <= t < spike_to else 21.0
+            lines.append(f"{start_epoch + t + rtt / 1000.0:.6f} {seq} {rtt}")
+        t += spacing
+    w(d / "load_rtt_ts.txt", "\n".join(lines))
+
+
+def make_s2(day, arm, k, settle_after, ts=None):
     """probe starts at t=20 s; drop at 30 s (10 s in), back at 60 s. RTT is high for
     `settle_after` seconds after the drop, then idle-like."""
     d = day / "emulated" / "S2" / arm / f"run{k}"
@@ -36,6 +52,8 @@ def make_s2(day, arm, k, settle_after):
         rtt.append(200.0 if 10 <= t < 10 + settle_after else 21.0)
     w(d / "idle_rtt.txt", "\n".join(["20.0"] * 50))
     w(d / "load_rtt.txt", "\n".join(map(str, rtt)))
+    if ts is not None:
+        write_ts(d, **ts)
     ev = [{"t": 15.0, "event": "start", "op": "set_arm", "step": {"op": "set_arm"}},
           {"t": 20.0, "event": "start", "op": "probe", "step": {"op": "probe"}},
           {"t": 30.0, "event": "inject", "op": "inject", "t_start": 30.0, "t_end": 30.1,
@@ -94,12 +112,50 @@ class TestSummarize(unittest.TestCase):
     def test_s2_settle_time(self):
         with tempfile.TemporaryDirectory() as t:
             day = Path(t)
-            make_s2(day, "laglens", 1, settle_after=8)
-            make_s2(day, "static", 1, settle_after=100)  # never settles inside the 30 s window
+            make_s2(day, "laglens", 1, settle_after=8, ts=dict(spike_from=10, spike_to=18))
+            # never settles inside the 30 s drop window
+            make_s2(day, "static", 1, settle_after=100, ts=dict(spike_from=10, spike_to=100))
             runs = {r["arm"]: r for r in sm.load_runs(day)}
             self.assertAlmostEqual(runs["laglens"]["s2"]["settle_s"], 8, delta=1.01)
             self.assertIsNone(runs["static"]["s2"]["settle_s"])
+            self.assertEqual(runs["static"]["s2"]["settle_basis"], "timestamps")
             self.assertIn("never settled", sm.build_report(day))
+
+    def test_s2_settle_uses_timestamps_not_index(self):
+        # spike 1.2 s long right after the drop at probe second 10, ping spacing 22.7 ms and a
+        # 3 s gap of lost probes before the drop: the index maps the drop to the wrong place
+        with tempfile.TemporaryDirectory() as t:
+            day = Path(t)
+            make_s2(day, "laglens", 1, settle_after=0,
+                    ts=dict(spike_from=10, spike_to=11.2, loss_from=5, loss_to=8))
+            r = sm.load_runs(day)[0]
+            self.assertAlmostEqual(r["s2"]["settle_s"], 1.2, delta=1.01)
+            self.assertGreater(r["s2"]["settle_s"], 0.0)
+
+    def test_s2_restore_is_not_settling(self):
+        # static-like: bloated through the whole drop (probe s 10 to 40), fine once the line is
+        # restored at 40. The restore must not count as settling.
+        with tempfile.TemporaryDirectory() as t:
+            day = Path(t)
+            make_s2(day, "static", 1, settle_after=0, ts=dict(spike_from=10, spike_to=40.5))
+            r = sm.load_runs(day)[0]
+            self.assertIsNone(r["s2"]["settle_s"])
+            self.assertEqual(r["s2"]["settle_basis"], "timestamps")
+            self.assertGreater(r["s2"]["after_p95"], 100)
+            self.assertIn("never settled", sm.build_report(day))
+
+    def test_s2_without_timestamps_is_na(self):
+        with tempfile.TemporaryDirectory() as t:
+            day = Path(t)
+            make_s2(day, "laglens", 1, settle_after=8)
+            make_s2(day, "static", 1, settle_after=100)
+            r = sm.load_runs(day)[0]
+            self.assertIsNone(r["s2"]["settle_s"])
+            self.assertEqual(r["s2"]["settle_basis"], "index (unreliable)")
+            rep = sm.build_report(day)
+            self.assertIn("n/a (no probe timestamps)", rep)
+            self.assertNotIn("never settled", rep)
+            self.assertNotIn("S2 settle time", rep)
 
     def test_s3_jain_and_starvation(self):
         with tempfile.TemporaryDirectory() as t:

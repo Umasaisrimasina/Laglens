@@ -74,7 +74,7 @@ For each scenario × arm × run k = 1…5:
 | Jitter | Mean absolute difference of consecutive probe RTTs (under load) |
 | Loss | Lost probes / sent probes (%) |
 | Goodput | iperf3 `end.sum_received.bits_per_second` (Mbps) |
-| Settle time (S2) | Seconds from the rate step until the rolling-1 s p95 probe RTT ≤ idle median + 30 ms **and stays there 5 s** |
+| Settle time (S2) | Seconds from the rate step until the rolling-1 s p95 probe RTT ≤ idle median + 30 ms **and stays there 5 s**, finishing before the line is restored. Time comes from per-probe `ping -D` timestamps (`load_rtt_ts.txt`), not from the sample index; runs without them report n/a |
 | Estimator error (S2) | Mean absolute % error of the shaped rate vs the true line rate × 0.9, after settling; time to within 10% |
 | Jain fairness (S3) | `(Σx)² / (n·Σx²)` over TV goodputs (1.0 = perfectly fair) |
 | Starvation | Any backlogged tin or host with < 5% of its fair share for > 5 s → **fail** |

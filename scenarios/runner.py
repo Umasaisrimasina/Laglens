@@ -164,6 +164,8 @@ def _sh(argv, **kw):
 
 
 _RTT_RE = re.compile(r"time=([0-9.]+) ms")
+# `ping -D` lines: [1765540000.123456] 64 bytes from ...: icmp_seq=7 ttl=63 time=10.5 ms
+_TS_RE = re.compile(r"^\[(\d+(?:\.\d+)?)\].*?icmp_seq=(\d+).*?time=([0-9.]+) ms", re.M)
 
 
 class LabExecutor(Executor):
@@ -207,10 +209,17 @@ class LabExecutor(Executor):
         self.run(argv)
 
     def _ping(self, seconds, out):
-        argv = self._cli(["ping", "-n", "-i", "0.02", "-w", str(int(seconds)), self.srv])
+        argv = self._cli(["ping", "-n", "-D", "-i", "0.02", "-w", str(int(seconds)), self.srv])
+        start = time.time()
         p = self.run(argv)
         rtts = _RTT_RE.findall(p.stdout)
         Path(out).write_text("".join(r + "\n" for r in rtts))
+        # per-reply receive time, so analysis does not have to guess time from the sample index
+        # (lost probes and ping's real spacing make index-time drift)
+        out = Path(out)
+        ts = [f"{t} {seq} {rtt}" for t, seq, rtt in _TS_RE.findall(p.stdout)]
+        out.with_name(out.stem + "_ts" + out.suffix).write_text(
+            f"# start_epoch={start}\n" + "".join(x + "\n" for x in ts))
         return {"samples": len(rtts)}
 
     def idle_probe(self, ctx, step):

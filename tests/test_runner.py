@@ -197,6 +197,23 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("-R", seen[1])
         ex.stop(ctx, {})
         self.assertEqual((self.root / "idle_rtt.txt").read_text(), "10.5\n11.0\n")
+        self.assertIn("-D", seen[2])
+
+    def test_lab_executor_ping_writes_timestamps(self):
+        seen = []
+
+        class R:
+            stdout = ("PING x\n"
+                      "[1765540000.100000] 64 bytes from 10.0.0.1: icmp_seq=1 ttl=63 time=10.5 ms\n"
+                      "[1765540000.145000] 64 bytes from 10.0.0.1: icmp_seq=3 ttl=63 time=11.0 ms\n")
+
+        ex = runner.LabExecutor(repo=self.root, run=lambda a, **k: seen.append(a) or R())
+        ctx = runner.Context("S2", "lab", "none", 1, self.root, 0, "EMULATED", {})
+        ex.probe(ctx, {"seconds": 2})
+        self.assertEqual((self.root / "load_rtt.txt").read_text(), "10.5\n11.0\n")
+        ts = (self.root / "load_rtt_ts.txt").read_text().splitlines()
+        self.assertRegex(ts[0], r"^# start_epoch=\d+(\.\d+)?$")
+        self.assertEqual(ts[1:], ["1765540000.100000 1 10.5", "1765540000.145000 3 11.0"])
 
 
 class TestLabExecutorS3F(unittest.TestCase):

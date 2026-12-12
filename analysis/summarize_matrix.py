@@ -26,7 +26,7 @@ from pathlib import Path
 
 LABEL_DIRS = {"emulated": "EMULATED", "real_home": "REAL HOME"}
 ARM_ORDER = ["none", "none-AA", "static", "autorate", "laglens"]
-PROBE_INTERVAL_S = 0.02        # ping -i 0.02 / irtt 20 ms: converts a sample index to time
+PROBE_INTERVAL_S = 0.02        # ping -i 0.02: nominal only; used for the approximate index-based after_p95
 SETTLE_MARGIN_MS = 30.0        # docs/04 section 6 (settle time)
 SETTLE_HOLD_S = 5
 STARVE_FRACTION = 0.05         # docs/04 section 6 (starvation)
@@ -52,6 +52,35 @@ def read_floats(path):
         return [float(x) for x in Path(path).read_text().split()]
     except (OSError, ValueError):
         return []
+
+
+def read_probe_ts(path):
+    """load_rtt_ts.txt (runner, `ping -D`): first line `# start_epoch=<t>`, then
+    `<recv_epoch> <icmp_seq> <rtt_ms>`. Returns [(t_send, rtt_ms)] in seconds since probe start
+    (t_send = recv - rtt - start), or None when the file is missing or has no usable samples."""
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:
+        return None
+    start, out = None, []
+    for ln in lines:
+        if ln.startswith("# start_epoch="):
+            try:
+                start = float(ln.split("=", 1)[1])
+            except ValueError:
+                return None
+            continue
+        parts = ln.split()
+        if len(parts) != 3:
+            continue
+        try:
+            recv, rtt = float(parts[0]), float(parts[2])
+        except ValueError:
+            continue
+        out.append((recv - rtt / 1000.0, rtt))
+    if start is None or not out:
+        return None
+    return sorted((t - start, r) for t, r in out)
 
 
 def read_json(path):
@@ -150,7 +179,7 @@ def event_time(events, op, kind="start"):
 
 def s2_metrics(run_dir: Path, events, decisions, idle_median) -> dict:
     """Settle time, added p95 after the drop, estimator error (docs/04 section 6)."""
-    out = {"settle_s": None, "after_p95": None, "est_err": None}
+    out = {"settle_s": None, "after_p95": None, "est_err": None, "settle_basis": None}
     load = read_floats(run_dir / "load_rtt.txt")
     inj = sorted((e for e in events if e.get("event") == "inject"
                   and e.get("step", {}).get("action") == "step_rate"), key=lambda e: e["t_start"])
@@ -166,21 +195,39 @@ def s2_metrics(run_dir: Path, events, decisions, idle_median) -> dict:
         return load[max(i0, 0):max(i1, 0)]
 
     limit = idle_median + SETTLE_MARGIN_MS
-    t, ok_since = t_drop, None
-    while t + 1 <= t_back:
-        w = window(t, t + 1)
-        good = bool(w) and pct(w, 95) <= limit
-        if good and ok_since is None:
-            ok_since = t
-        if not good:
-            ok_since = None
-        if ok_since is not None and (t + 1 - ok_since) >= SETTLE_HOLD_S:
-            out["settle_s"] = ok_since - t_drop
-            break
-        t += 1
-    after = window(t_drop, t_back)
-    if after:
-        out["after_p95"] = pct(after, 95) - idle_median
+    samples = read_probe_ts(run_dir / "load_rtt_ts.txt")
+    if samples is None:
+        # No per-probe timestamps (runs recorded before `ping -D`): the sample index drifts from
+        # time (lost probes, ping spacing 21 to 23 ms instead of 20), so no settle time is
+        # reported. after_p95 stays index-based and is approximate.
+        out["settle_basis"] = "index (unreliable)"
+        after = window(t_drop, t_back)
+        if after:
+            out["after_p95"] = pct(after, 95) - idle_median
+    else:
+        out["settle_basis"] = "timestamps"
+        if len(inj) < 2:
+            t_back = samples[-1][0]
+
+        def tw(t0, t1):
+            return [r for ts, r in samples if t0 <= ts < t1]
+
+        t, ok_since = t_drop, None
+        while t + 1 <= t_back:
+            w = tw(t, t + 1)
+            good = bool(w) and pct(w, 95) <= limit
+            if good and ok_since is None:
+                ok_since = t
+            if not good:
+                ok_since = None
+            # the hold must finish before the line is restored (t_back)
+            if ok_since is not None and (t + 1 - ok_since) >= SETTLE_HOLD_S:
+                out["settle_s"] = ok_since - t_drop
+                break
+            t += 1
+        after = tw(t_drop, t_back)
+        if after:
+            out["after_p95"] = pct(after, 95) - idle_median
     true_kbit = rate_to_kbit(drop.get("step", {}).get("rate"))
     if true_kbit and decisions:
         t0 = decisions_t0(decisions, events)
@@ -403,16 +450,29 @@ def section_s2(runs, label):
     rows, meds = [], {}
     for arm in arms_of(rs):
         g = arms[arm]
-        settle = agg([r["s2"]["settle_s"] for r in g])
-        unsettled = sum(1 for r in g if r["s2"]["settle_s"] is None)
+        timed = [r for r in g if r["s2"].get("settle_basis") == "timestamps"]
+        settle = agg([r["s2"]["settle_s"] for r in timed])
+        unsettled = sum(1 for r in timed if r["s2"]["settle_s"] is None)
+        untimed = len(g) - len(timed)
         after = agg([r["s2"]["after_p95"] for r in g])
         err = agg([r["s2"]["est_err"] for r in g])
         rc = agg([r["stab"]["rate_changes_per_min"] for r in g])
         meds[arm] = {"settle": settle, "after": after}
-        rows.append([f"{arm} (n={len(g)})", fmt(settle) + (f" ({unsettled} never settled)" if unsettled else ""),
-                     fmt(after), fmt(err), fmt(rc)])
+        if not timed:
+            cell = "n/a (no probe timestamps)"
+        else:
+            cell = fmt(settle) + (f" ({unsettled} never settled)" if unsettled else "")
+            if untimed:
+                cell += f" ({untimed} run(s) without timestamps excluded)"
+        rows.append([f"{arm} (n={len(g)})", cell, fmt(after), fmt(err), fmt(rc)])
     lines += table(["Arm", "Settle time (s)", "Added latency p95 after drop (ms)",
                     "Estimator error %", "Rate changes/min"], rows)
+    lines += ["", "Settle time needs per-probe timestamps (`ping -D`, load_rtt_ts.txt). Runs recorded "
+              "before that converted the sample index to time, which drifts with lost probes and "
+              "ping's real spacing (about 22 ms, not 20 ms): a static arm's earlier 21 s was the "
+              "line returning to 100 Mbps at t=40 s, not settling, and a laglens 0.0 s put its "
+              "roughly 1 s spike before the computed drop. Those runs show n/a, and their "
+              "added latency after the drop is approximate (index-based)."]
     return lines + [""], meds
 
 
