@@ -2,14 +2,14 @@
 
 Tick `[x]` when done. Kiro updates this at the end of every task. Details per task live in `.kiro/specs/*/tasks.md`.
 
-**Now:** Phase 3 · **Blocked:** — · **Credits used / left:** — / ~9000 · **Last update:** Fri 11 Dec 2026 (P2 sense + brain done, tag `p2-done`)
+**Now:** Phase 3 · **Blocked:** — · **Credits used / left:** — / ~9000 · **Last update:** Sat 12 Dec 2026 (VM validation gate for the estimator headroom cap, estimator-policy coordination and stability reporting PASSED, EMULATED SMOKE ONLY; nothing blocked)
 
 ## Phases (`docs/03_BUILD_PLAN.md`)
 - [ ] **P0** Setup (Thu 10 Dec): Kiro opens the repo; UTM Ubuntu VM on the Mac; **Ubuntu VM on the PC's Windows (D14)** + VM network gate G1–G7; tool checks; first lab baseline in the PC VM
 - [x] **P1** Spec 01 Foundation
 - [x] **P2** Specs 02 Sense + 03 Brain (parallel)
-- [ ] **P3** Spec 04 Act & safety: software done, checkpoint p3-software-done; task 8 hardware pending (P5)
-- [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel): software written; pending manual: 06/9 VM smoke, 07/3 recording, 07/5 numbers, ESP32 flash, browser check, client prep, locator tuning (commands in HANDOFF top entry); no `p4-done` yet
+- [ ] **P3** Spec 04 Act & safety: software done, checkpoint p3-software-done; estimator/policy/stability VM gate passed Sat 12 Dec 2026 (EMULATED SMOKE ONLY); task 8 hardware still pending (P5)
+- [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel): software written; headroom cap + estimator-policy coordination + stability validated on the VM Sat 12 Dec 2026 (EMULATED SMOKE ONLY); pending manual: 06/9 matrix smoke, 07/3 recording, 07/5 numbers, browser check, ESP32 flash, client prep, locator tuning (commands in HANDOFF top entry); matrix/ML and P5 not started; no `p4-done` yet
 - [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
 - [ ] **P6** Test day with Kesav (Sat 12 Dec 10:00–15:00, tentative): real home, Wi-Fi, video recordings; 2 GB per SIM limit · **code freeze Sat 12 Dec 18:00**
 - [ ] **P7** Spec 08 Deliverables: SETUP, LICENSES, diagram, deck content + charts (Uma designs the slides by hand)
@@ -61,10 +61,10 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | CPU % | | | | |
 
 ## Blocked
-- Estimator headroom cap, estimator/policy coordination and the stability changes (Option C) are software done and UNVERIFIED on the VM until Uma pastes the output of the commands in the top HANDOFF entry (docs/04 section 10). The 20261212-025005 run (HEAD 1738690) predates the cap and the coordination and stays as is.
-- Validation gate: the P4 matrix, ML recording and P5 do not start until the gate passes.
+- Estimator headroom cap, estimator/policy coordination and the stability changes (Option C) are fixed and VM-verified on Sat 12 Dec 2026 (EMULATED SMOKE ONLY): the rate holds at the headroom cap (`shape_frac x line` = 90000), not the 100000 line, and the coordination suppresses stacked policy cuts (`policy_cuts_after_estimator_cut_total=0`, `policy_suppressed=1`). The 20261212-025005 run (HEAD 1738690) predates the cap and the coordination and stays as is.
+- Validation gate: the code validation gate has passed. What remains is the P4 manual evidence (06/9 matrix smoke, 07/3 ML recording, 07/5 numbers) and P5, which have not started; the matrix, ML recording and P5 are deliberately not started yet.
 - Base RTT guard step needs sudo; Uma re-adds the NOPASSWD sudoers rule before running it.
-- VM validation fixes (Issues 1 to 5, commits up to FEAT-005) are software done and UNVERIFIED until Uma runs the commands in the top HANDOFF entry (static CAKE exit, nft refresh, fault-injection stability, matrix retries, reset inspection).
+- VM validation fixes (Issues 1 to 5, commits up to FEAT-005) are software done and VM-verified (EMULATED, SMOKE ONLY) on 2026-12-12: static CAKE exit, nft refresh, fault-injection stability with the headroom cap, matrix retries and reset inspection all passed on the VM.
 - Official submission deadline UNVERIFIED (not a build blocker).
 - Whether the PC VM can do real traffic control is unknown until the P0 gate runs (D14).
 
