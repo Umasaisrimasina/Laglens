@@ -117,5 +117,46 @@ class TrainEvalTest(unittest.TestCase):
             self.assertIn("LightGBM", open(report).read())
 
 
+class LosoFoldsTest(unittest.TestCase):
+    def test_every_session_held_out_once_one_per_class(self):
+        rows = synthetic_rows(sessions_per_class=4, n=3)
+        folds = ev.loso_folds(rows)
+        self.assertEqual(len(folds), 4)
+        flat = [s for f in folds for s in f]
+        self.assertEqual(sorted(flat), sorted({r["session_id"] for r in rows}))
+        for f in folds:
+            self.assertEqual(sorted(s.rsplit("-", 1)[0] for s in f), sorted(CLASSES))
+
+    def test_too_few_sessions(self):
+        with self.assertRaises(ValueError):
+            ev.loso_folds(synthetic_rows(sessions_per_class=2, n=3))
+
+    def test_report_section_labelled_emulated(self):
+        rows = synthetic_rows(sessions_per_class=3, n=5)
+        rules = ev.eval_rules(rows)
+        spread = {"mean": 0.5, "min": 0.4, "max": 0.6}
+        side = {"macro_f1": spread, "abstain_rate": spread, "per_class": {c: spread for c in CLASSES}}
+        loso = {"n_sessions": 15, "n_folds": 3, "seeds": [1], "n_runs": 3, "ml": side, "rules": side}
+        meta = ev.build_meta(rows, {"test_sessions": ["voice-0"], "threshold": 0.7}, "x.csv", True)
+        text = ev.render_report(meta, rules, rules, loso)
+        self.assertIn("EMULATED", text)
+        self.assertIn("0.500 (0.400 to 0.600)", text)
+        self.assertNotIn("one-way", text)
+
+
+@unittest.skipUnless(HAVE_ML, "lightgbm/scikit-learn/numpy not installed")
+class LosoEvalTest(unittest.TestCase):
+    def test_real_retraining_per_fold_and_seed(self):
+        rows = synthetic_rows(sessions_per_class=4, n=10)
+        res = ev.loso_eval(rows, seeds=[1, 2])
+        self.assertEqual((res["n_folds"], res["n_runs"]), (4, 8))
+        for run in res["runs"]:
+            held = set(run["held_out"])
+            self.assertEqual(len(held), len(CLASSES))
+        self.assertLessEqual(res["ml"]["macro_f1"]["min"], res["ml"]["macro_f1"]["max"])
+        self.assertTrue(0.0 <= res["rules"]["macro_f1"]["mean"] <= 1.0)
+        self.assertEqual(set(res["ml"]["per_class"]), set(CLASSES))
+
+
 if __name__ == "__main__":
     unittest.main()

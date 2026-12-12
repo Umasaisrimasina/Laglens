@@ -137,9 +137,7 @@ def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None) 
           f"| ms per prediction (single vector) | {rules['ms_per_prediction']:.4f} | "
           f"{ml['ms_per_prediction']:.4f} |", ""]
     if ml_multiseed:
-        L += ["", "## Multi-seed evaluation (3 seeds, EMULATED)", "",
-              f"| Metric | Mean | Min–Max |", "|---|---|---|",
-              f"| LightGBM macro-F1 | {_f(ml_multiseed['mean'])} | {_f(ml_multiseed['min'])}–{_f(ml_multiseed['max'])} |", ""]
+        L += _loso_section(ml_multiseed)
     L += ["## Per-class F1 (all rows)", "", "| class | rules | LightGBM |", "|---|---|---|"]
     for c in CLASSES:
         L.append(f"| {c} | {_f(rules['all']['per_class'][c])} | {_f(ml['all']['per_class'][c])} |")
@@ -154,24 +152,115 @@ def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None) 
     return "\n".join(L)
 
 
-def multi_seed_eval(rows: list[dict], model_path: str, threshold: float, seeds: list[int]) -> dict:
-    """Run evaluation multiple times with different random seeds, return mean and range."""
+def loso_folds(rows: list[dict], seed: int = 1) -> list[list[str]]:
+    """Grouped folds. Each fold holds out whole sessions, one per class (a fold has fewer only
+    when a class runs out). Number of folds = sessions in the smallest class, so every session
+    is held out exactly once. Needs >= 3 sessions per class (train, validation, held-out)."""
     import random
-    results = []
-    for seed in seeds:
-        random.seed(seed)
-        ml = eval_ml(rows, model_path, threshold)
-        results.append(ml["all"]["macro_f1"])
-    return {
-        "mean": sum(results) / len(results),
-        "min": min(results),
-        "max": max(results),
-        "range": max(results) - min(results),
-        "runs": results
-    }
+    by_class: dict[str, set] = {c: set() for c in CLASSES}
+    for r in rows:
+        by_class[r["label"]].add(r["session_id"])
+    n_folds = min(len(v) for v in by_class.values())
+    if n_folds < 3:
+        raise ValueError(f"LOSO needs >= 3 sessions in every class, smallest class has {n_folds}")
+    rng = random.Random(seed)
+    folds: list[list[str]] = [[] for _ in range(n_folds)]
+    for c in CLASSES:
+        ids = sorted(by_class[c])
+        rng.shuffle(ids)
+        for i, sid in enumerate(ids):
+            folds[i % n_folds].append(sid)
+    return [sorted(f) for f in folds]
 
 
-def build_meta(rows: list[dict], info: dict, data_path: str) -> dict:
+def _val_sessions(rows: list[dict], rest: set, seed: int) -> list[str]:
+    """One validation session per class from the non-held-out sessions (for the threshold)."""
+    import random
+    label = {r["session_id"]: r["label"] for r in rows}
+    rng = random.Random(seed)
+    out = []
+    for c in CLASSES:
+        ids = sorted(s for s in rest if label[s] == c)
+        out.append(rng.choice(ids))
+    return out
+
+
+def _spread(vals: list[float]) -> dict:
+    return {"mean": sum(vals) / len(vals), "min": min(vals), "max": max(vals)}
+
+
+def loso_eval(rows: list[dict], seeds: list[int] = None, threshold_default: float = None,
+              work_dir: str = None) -> dict:
+    """Real grouped leave-sessions-out cross-validation. For each fold and each LightGBM seed:
+    retrain with ml.train_classifier.train on the other sessions (one validation session per
+    class picks the abstain threshold), then score the held-out sessions with the model and
+    with the rules baseline. Needs lightgbm, numpy and scikit-learn."""
+    import tempfile
+    from ml import train_classifier as tc
+    seeds = seeds or [1]
+    folds = loso_folds(rows)
+    runs = []
+    ctx = tempfile.TemporaryDirectory() if work_dir is None else None
+    base = work_dir or ctx.name
+    try:
+        for fi, held in enumerate(folds):
+            held_set = set(held)
+            test = [r for r in rows if r["session_id"] in held_set]
+            rest = {r["session_id"] for r in rows} - held_set
+            val = _val_sessions(rows, rest, fi + 1)
+            split = {"train": sorted(rest - set(val)), "val": sorted(val), "test": held}
+            rules = eval_rules(test)
+            for sd in seeds:
+                out = os.path.join(base, f"fold{fi}_seed{sd}")
+                info = tc.train(rows, split, out, seed=sd)
+                ml = eval_ml(test, info["model_file"], info["threshold"])
+                runs.append({"fold": fi, "seed": sd, "held_out": held, "n_rows": len(test),
+                             "threshold": info["threshold"],
+                             "ml": {"macro_f1": ml["all"]["macro_f1"],
+                                    "per_class": ml["all"]["per_class"],
+                                    "abstain_rate": ml["abstain_rate"]},
+                             "rules": {"macro_f1": rules["all"]["macro_f1"],
+                                       "per_class": rules["all"]["per_class"],
+                                       "abstain_rate": rules["abstain_rate"]}})
+    finally:
+        if ctx:
+            ctx.cleanup()
+    res = {"n_folds": len(folds), "seeds": list(seeds), "n_runs": len(runs),
+           "n_sessions": len({r["session_id"] for r in rows}), "runs": runs}
+    for k in ("ml", "rules"):
+        res[k] = {"macro_f1": _spread([r[k]["macro_f1"] for r in runs]),
+                  "abstain_rate": _spread([r[k]["abstain_rate"] for r in runs]),
+                  "per_class": {c: _spread([r[k]["per_class"][c] for r in runs]) for c in CLASSES}}
+    # kept for callers of the old name
+    res["mean"], res["min"], res["max"] = (res["ml"]["macro_f1"][x] for x in ("mean", "min", "max"))
+    return res
+
+
+def _loso_section(m: dict) -> list[str]:
+    def rng(d):
+        return f"{_f(d['mean'])} ({_f(d['min'])} to {_f(d['max'])})"
+    L = ["## Leave-sessions-out cross-validation (EMULATED, generator traffic)", "",
+         f"{m['n_sessions']} sessions, {m['n_folds']} folds, each fold holds out whole sessions "
+         f"(one per class) and retrains LightGBM on the rest; LightGBM seeds: {m['seeds']}; "
+         f"{m['n_runs']} runs. Values are mean (min to max) over runs.", "",
+         "| Metric | rules (baseline) | LightGBM |", "|---|---|---|",
+         f"| macro-F1 (all rows) | {rng(m['rules']['macro_f1'])} | {rng(m['ml']['macro_f1'])} |",
+         f"| abstain rate | {rng(m['rules']['abstain_rate'])} | {rng(m['ml']['abstain_rate'])} |", ""]
+    L += ["| class F1 | rules | LightGBM |", "|---|---|---|"]
+    for c in CLASSES:
+        L.append(f"| {c} | {rng(m['rules']['per_class'][c])} | {rng(m['ml']['per_class'][c])} |")
+    L.append("")
+    return L
+
+
+# old name, now the real thing
+def multi_seed_eval(rows: list[dict], model_path: str = None, threshold: float = None,
+                    seeds: list[int] = None) -> dict:
+    """Deprecated alias for loso_eval (model_path and threshold are ignored; folds retrain)."""
+    return loso_eval(rows, seeds)
+
+
+def build_meta(rows: list[dict], info: dict, data_path: str, loso: bool = False) -> dict:
     test = set(info["test_sessions"])
     per_class: dict[str, set] = {c: set() for c in CLASSES}
     sources: dict[str, int] = {}
@@ -186,7 +275,9 @@ def build_meta(rows: list[dict], info: dict, data_path: str) -> dict:
             "test_per_class": ", ".join(f"{c}={len(per_class[c])}" for c in CLASSES),
             "threshold": info["threshold"],
             "precision_target_met": info.get("precision_target_met", True),
-            "caveat": "EMULATED, leave-one-session-out cross-validation with 3 random seeds"}
+            "caveat": "EMULATED, generator traffic, "
+                      f"{len({r['session_id'] for r in rows})} sessions; not real-device traffic."
+                      + (" The cross-validation section above retrains per fold." if loso else "")}
 
 
 def main(argv=None) -> int:
@@ -194,7 +285,9 @@ def main(argv=None) -> int:
     p.add_argument("--data", default="ml/data/flows.csv")
     p.add_argument("--model", default="ml/models/flow_lgbm.json", help="model json from training")
     p.add_argument("--out", default="results/ml/report.md")
-    p.add_argument("--multiseed", action="store_true", help="run multi-seed evaluation")
+    p.add_argument("--loso", "--multiseed", dest="loso", action="store_true",
+                   help="add grouped leave-sessions-out cross-validation (retrains per fold)")
+    p.add_argument("--seeds", default="1", help="comma-separated LightGBM seeds for --loso")
     args = p.parse_args(argv)
     with open(args.model) as fh:
         info = json.load(fh)
@@ -211,14 +304,14 @@ def main(argv=None) -> int:
     try:
         ml = eval_ml(test, model_path, info["threshold"])
         ml_multiseed = None
-        if args.multiseed:
-            ml_multiseed = multi_seed_eval(test, model_path, info["threshold"], [1, 42, 123])
+        if args.loso:
+            ml_multiseed = loso_eval(rows, [int(x) for x in args.seeds.split(",")])
     except Exception as e:
         print(f"evaluate: {e}", file=sys.stderr)
         return 2
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as fh:
-        fh.write(render_report(build_meta(rows, info, args.data), rules, ml, ml_multiseed))
+        fh.write(render_report(build_meta(rows, info, args.data, bool(ml_multiseed)), rules, ml, ml_multiseed))
     print(f"evaluate: wrote {args.out}")
     return 0
 

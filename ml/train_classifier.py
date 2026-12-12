@@ -64,7 +64,7 @@ def choose_threshold(confs: list[float], correct: list[bool],
     return (best, True) if best is not None else (DEFAULT_THRESHOLD, False)
 
 
-def train(rows: list[dict], split: dict[str, list[str]], out_dir: str) -> dict:
+def train(rows: list[dict], split: dict[str, list[str]], out_dir: str, seed: int = 1) -> dict:
     import numpy as np
     from lightgbm import LGBMClassifier
 
@@ -79,7 +79,7 @@ def train(rows: list[dict], split: dict[str, list[str]], out_dir: str) -> dict:
     if set(ytr) != set(range(len(CLASSES))):
         missing = [CLASSES[i] for i in range(len(CLASSES)) if i not in set(ytr)]
         raise ValueError(f"training split lacks classes: {missing}")
-    clf = LGBMClassifier(n_estimators=200, num_leaves=31, random_state=1, verbose=-1)
+    clf = LGBMClassifier(n_estimators=200, num_leaves=31, random_state=seed, verbose=-1)
     clf.fit(xtr, ytr)
     proba = clf.predict_proba(xva)  # columns follow clf.classes_ == 0..4 == CLASSES order
     best = proba.argmax(axis=1)
