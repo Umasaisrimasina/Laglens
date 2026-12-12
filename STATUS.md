@@ -54,11 +54,43 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 ## Headline numbers (fill only from `results/`; label + N)
 | Metric | none | static | laglens | Label (EMULATED / REAL HOME), N |
 |---|---|---|---|---|
-| S1 added latency p95 (ms) | | | | |
-| S2 settle time (s) | | | | |
+| S1 added latency p95 (ms) | 493.0 | -1.0 | -1.0 | EMULATED, N=3 |
+| S2 settle time (s) | n/a | n/a | n/a | not measured, rerun S2 (EMULATED, N=3) |
 | S3 Jain / game p95 | | | | |
-| Classifier macro-F1 (rules / ML) | | | | |
+| Classifier macro-F1 (rules / ML) | | rules 0.458 | ML 0.871, 0.595 without remote_port | EMULATED, 6 folds |
 | CPU % | | | | |
+
+## Verified results (EMULATED)
+Source: `results_n3/20261212/REPORT.md` and `results/ml/report.md`. One Linux host, network namespaces, generator traffic, not real. Matrix: N=3 per arm (none/static/laglens), base RTT 10 ms, 100/20 Mbps, all 18 runs ok on the first attempt. Values are median [min to max].
+- **S1 (ISO download during a call), EMULATED, N=3:** added latency p95 none 493.0 [492.9 to 493.9] ms, static -1.0 [-1.0], laglens -1.0 [-1.0]. Goodput none 95.5, static 85.8, laglens 85.8 Mbps (89.8-89.9% of none, below the 90% target). LagLens made 0.0 rate changes/min in all S1 runs. Static and laglens are identical in S1: LagLens equals static CAKE there, no S1 advantage.
+- **S2 (100 to 20 Mbps drop), EMULATED, N=3:** added p95 after the drop none 497.9, static 498.8 [498.8 to 499.4], laglens -0.4 [-0.5 to -0.4] ms. LagLens estimator error 2.0 [1.9 to 11.9] %, rate changes/min 7.9 [3.0 to 7.9]. Goodput per run: none 49.6/49.7/49.6, static 45.8 x3, laglens 30.7/29.5/30.8 Mbps. The latency gain costs goodput.
+- **S2 settle time: not measured.** The REPORT.md values (static 21.0 s, laglens 0.0 s) are invalid. They came from converting the ping sample index to time, which drifts with lost probes and ping spacing. Static's 21 s was the line returning to 100 Mbps at t=40 s (static stays bloated for the whole drop); laglens' 0.0 s placed its ~1 s spike before the computed drop. Settle time is now computed from per-probe `ping -D` timestamps (commit 863d210) and shows `n/a (no probe timestamps)` for the current runs until S2 is rerun.
+- **ML (results/ml/report.md), EMULATED, 30 sessions, generator labels, LightGBM LOSO 6 folds (seeds identical, effective N = 6 folds):** macro-F1 rules 0.458 (0.351 to 0.590); LightGBM all features 0.871 (0.691 to 0.950), abstain 0.056; LightGBM without `remote_port` 0.595 (0.515 to 0.631), abstain 0.928. Per class without the port: voice 0.764, game 0.735, video 0.659, bulk 0.600, best_effort 0.215. Fold 4 (held-out voice-05, not on port 3478): voice F1 0.000 with the port, 0.753 without. The rules also read the port and were not ablated. The single-split numbers (0.897 vs 0.590) are optimistic. Conclusion: the ML lead on this generator data rests mostly on `remote_port`.
+
+## Open items
+- [ ] Rerun S2 on the VM with the timestamp fix: `sudo ./lab/run_matrix.sh --scenarios S2 --arms none,static,laglens --runs 3`, then `python3 analysis/summarize_matrix.py results/<date>`.
+- [ ] Regenerate the N=3 report on the VM (settle becomes n/a there): `python3 analysis/summarize_matrix.py results_n3/20261212 --force`.
+- [ ] One-off VM cleanup of the 18 stray iperf3 daemons: `sudo pkill -x -f 'iperf3 -s -D'` (does not match the system service `/usr/bin/iperf3 --server --interval 0`).
+- [ ] On the VM, check that a new run manifest has `version_tc` and `version_irtt` filled (UNVERIFIED, fix is in 473e594).
+- [ ] S1 goodput is below the 90% target (89.8-89.9% of none).
+- [ ] Only S1 and S2 are in the N=3 matrix; S3, S4, S5 and the fault scenario have no N=3 results.
+- [ ] No real (non-emulated) data: `fixtures/real_*` are empty.
+- [ ] Deck correction in `deck/CONTENT.md` (FEAT-004) pending.
+
+## Known limitations
+- All numbers are EMULATED (one Linux host, netns, generator traffic). N=3 per arm for S1 and S2; ML effective N = 6 folds.
+- Added latency is negative for static and laglens (idle median 11.2 ms vs 13.0-13.1 ms for none, slightly above the loaded p95). Cause UNVERIFIED.
+- S2 settle time is invalid in the current reports (see above).
+- LagLens has no S1 advantage over static CAKE.
+- In S2 the latency gain comes with about 33% lower goodput than static (laglens 30.7/29.5/30.8 vs static 45.8 Mbps).
+- The ML lead depends on `remote_port` (0.871 vs 0.595 macro-F1 without it).
+- The old N=1 smoke results in `results/20261212` (S1 static run1 had two failed `testbed.sh arm cake` attempts) are superseded by `results_n3`.
+
+## Mac batch (12 Dec 2026)
+- [x] iperf3 teardown and manifest tc/irtt versions (commit 473e594)
+- [x] S2 settle metric from probe timestamps (commit 863d210)
+- [x] STATUS/HANDOFF update with verified EMULATED numbers (this commit)
+- [ ] Deck correction in `deck/CONTENT.md` (pending FEAT-004)
 
 ## Blocked
 - Estimator headroom cap, estimator/policy coordination and the stability changes (Option C) are fixed and VM-verified on Sat 12 Dec 2026 (EMULATED SMOKE ONLY): the rate holds at the headroom cap (`shape_frac x line` = 90000), not the 100000 line, and the coordination suppresses stacked policy cuts (`policy_cuts_after_estimator_cut_total=0`, `policy_suppressed=1`). The 20261212-025005 run (HEAD 1738690) predates the cap and the coordination and stays as is.

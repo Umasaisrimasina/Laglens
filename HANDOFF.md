@@ -11,6 +11,12 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-12 · task-mac-batch-fixes/FEAT-003 (STATUS/HANDOFF with verified numbers) · Auto
+Done (Mac, docs only): commits 473e594 (testbed iperf3 pid-file teardown, manifest tc/irtt versions) and 863d210 (S2 settle from `ping -D` timestamps); STATUS.md now has the verified results, open items and limitations. Numbers (EMULATED, generator traffic): S1 N=3 added p95 none 493.0, static -1.0, laglens -1.0 ms, goodput 95.5/85.8/85.8 Mbps, LagLens equals static CAKE. S2 N=3 p95 after drop none 497.9, static 498.8, laglens -0.4 ms, goodput laglens 30.7/29.5/30.8 vs static 45.8 Mbps. ML 6-fold LOSO macro-F1 rules 0.458, LightGBM 0.871, 0.595 without `remote_port`.
+UNVERIFIED: S2 settle time (old 21.0 s and 0.0 s are index artifacts, now n/a); `version_tc`/`version_irtt` filled on the VM; real `ping -D` format; negative added latency cause.
+How to run (VM): `sudo pkill -x -f 'iperf3 -s -D'` ; `sudo ./lab/run_matrix.sh --scenarios S2 --arms none,static,laglens --runs 3` then `python3 analysis/summarize_matrix.py results/<date>` ; `python3 analysis/summarize_matrix.py results_n3/20261212 --force`
+Next: run those on the VM, then the deck correction (FEAT-004).
+
 ## 2026-12-12 · ml/evaluate.py real grouped LOSO cross-validation (code only, NOT RUN on real data) · Auto
 Done (Mac, synthetic data only): the old `multi_seed_eval` re-scored one trained model on the same rows for every seed, so all seeds gave the same value and it was not LOSO. Replaced by `ml.evaluate.loso_eval` (`--loso`, `--multiseed` kept as an alias, `--seeds 1,2,3`): folds hold out one whole session per class (`loso_folds`, folds = sessions in the smallest class), retrain with `ml.train_classifier.train` (new optional `seed` arg) on the rest with one validation session per class for the threshold, then score rules and LightGBM on the held-out sessions. Report section lists mean (min to max) macro-F1, abstain rate and per-class F1 for both, labelled EMULATED, generator traffic, N sessions. The single-split report is unchanged. The earlier text calling 10 ms "one-way" is wrong: it is the emulated base RTT (idle p50 about 10.2 ms).
 Not done / UNVERIFIED: not run on `ml/data/flows.csv` (VM only). The LightGBM tests skip on the Mac (system Python lacks lightgbm); fold logic and report text are tested, and the retrain path ran only with a stubbed trainer. Mac suite: 452 tests OK, 10 skipped.
