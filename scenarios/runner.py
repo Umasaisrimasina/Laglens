@@ -23,6 +23,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -151,6 +152,11 @@ class Executor:
 
     def impairments(self, ctx) -> list:
         return []
+
+
+# tool, version argv. tc takes -V and irtt takes the subcommand `version`; neither takes --version.
+TOOL_VERSION_ARGV = (("iperf3", ["--version"]), ("irtt", ["version"]), ("tc", ["-V"]))
+EXTRA_PATH = "/usr/sbin:/sbin:/usr/local/sbin:/usr/local/bin"  # sudo often drops these from PATH
 
 
 def _sh(argv, **kw):
@@ -431,13 +437,27 @@ class LabExecutor(Executor):
     def versions(self):
         v = super().versions()
         v["kernel"] = platform.release()
-        for tool in ("iperf3", "irtt", "tc"):
-            try:
-                out = self.run([tool, "--version"]).stdout.strip().splitlines()
-                v[tool] = out[0] if out else ""
-            except (OSError, subprocess.CalledProcessError):
-                v[tool] = "not installed"
+        for tool, flag in TOOL_VERSION_ARGV:
+            v[tool] = self._tool_version(tool, flag)
         return v
+
+    def _tool_version(self, tool, argv):
+        """First line of the tool's version output, or "not installed" only if it is not found.
+
+        tc and irtt do not take --version (tc -V, irtt version), and tc lives in /usr/sbin,
+        which is not on a sudo PATH. A tool that exists but prints nothing useful is
+        reported as "unknown", never as "not installed"."""
+        exe = shutil.which(tool, path=os.environ.get("PATH", "") + os.pathsep + EXTRA_PATH) \
+            or shutil.which(tool)
+        if exe is None:
+            return "not installed"
+        try:
+            r = self.run([exe] + argv)
+        except (OSError, subprocess.CalledProcessError):
+            return "unknown"
+        text = ((getattr(r, "stdout", "") or "") + "\n" + (getattr(r, "stderr", "") or ""))
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        return lines[0] if lines else "unknown"
 
     def impairments(self, ctx):
         p = ctx.params

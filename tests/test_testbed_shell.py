@@ -2,6 +2,7 @@
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -363,3 +364,129 @@ class NetemGuardShellTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IperfServerTeardownTest(unittest.TestCase):
+    """`down` stops the iperf3 -s -D that `up` started (pid file only), nothing else."""
+
+    IP = """#!/usr/bin/env bash
+if [[ "$1 $2 ${4:-}" == "netns exec iperf3" ]]; then shift 3; exec "$@"; fi
+exit 0
+"""
+    # fake daemon: records its pid in the -I file and stays alive, like iperf3 -s -D -I
+    IPERF = """#!/usr/bin/env bash
+if [[ ${1:-} == -s && ${2:-} == --child ]]; then
+  echo $$ >> "$STUB_IPERF_PIDS"; echo $$ > "$3"; while :; do /bin/sleep 1; done
+fi
+while [[ $# -gt 0 ]]; do [[ $1 == -I ]] && pidfile=$2; shift; done
+"$0" -s --child "$pidfile" >/dev/null 2>&1 &
+exit 0
+"""
+
+    # ps stub (no /proc on macOS): pids the fake iperf3 started look like `iperf3 -s -D`
+    PS = """#!/usr/bin/env bash
+if grep -qx "$2" "$STUB_IPERF_PIDS" 2>/dev/null; then echo "iperf3 -s -D"; else echo "sleep 30"; fi
+"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        self.bin = t / "bin"
+        self.bin.mkdir()
+        for name, body in (("ip", self.IP), ("iperf3", self.IPERF), ("ps", self.PS)):
+            (self.bin / name).write_text(body)
+            (self.bin / name).chmod(0o755)
+        for name in ("tc", "nft", "conntrack", "jq", "modprobe"):
+            (self.bin / name).write_text("#!/usr/bin/env bash\nexit 0\n")
+            (self.bin / name).chmod(0o755)
+        self.pidfile = t / "srv.pid"
+        self.env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "HOME": str(t),
+                    "LL_SRV_PIDFILE": str(self.pidfile), "STUB_IPERF_PIDS": str(t / "iperf.pids")}
+        self.procs, self.popens = [], []
+        self.addCleanup(self.reap)
+
+    def reap(self):
+        for p in self.procs:
+            try:
+                os.kill(p, 9)
+            except OSError:
+                pass
+        for p in self.popens:
+            p.wait(timeout=5)
+
+    def sh(self, body):
+        return subprocess.run(["bash", "-c", f'source "{TESTBED}"; {body}'], env=self.env,
+                              capture_output=True, text=True, timeout=30)
+
+    def alive(self, pid):
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
+
+    def start_fake(self):
+        r = self.sh('ip netns exec ll-srv iperf3 -s -D -I "$SRV_PIDFILE"')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for _ in range(50):
+            if self.pidfile.exists() and self.pidfile.read_text().strip():
+                break
+            time.sleep(0.1)
+        pid = int(self.pidfile.read_text())
+        self.procs.append(pid)
+        return pid
+
+    def test_stop_srv_kills_recorded_server_and_pidfile(self):
+        pid = self.start_fake()
+        self.assertTrue(self.alive(pid))
+        r = self.sh("stop_srv")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(self.alive(pid))
+        self.assertFalse(self.pidfile.exists())
+
+    def test_down_stops_server(self):
+        pid = self.start_fake()
+        r = self.sh("main down")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(self.alive(pid))
+
+    def test_other_iperf3_server_is_left_alone(self):
+        """A second iperf3 server (the system service) that is not in our pid file survives."""
+        other = subprocess.Popen([str(self.bin / "iperf3"), "-s", "--child",
+                                  str(Path(self.tmp.name) / "sys.pid")], env=self.env)
+        self.procs.append(other.pid)
+        self.popens.append(other)
+        time.sleep(0.3)
+        pid = self.start_fake()
+        self.sh("stop_srv")
+        self.assertFalse(self.alive(pid))
+        self.assertIsNone(other.poll())
+
+    def test_recycled_pid_that_is_not_iperf3_is_not_killed(self):
+        victim = subprocess.Popen(["/bin/sleep", "30"])
+        self.procs.append(victim.pid)
+        self.popens.append(victim)
+        self.pidfile.write_text(f"{victim.pid}\n")
+        r = self.sh("stop_srv")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIsNone(victim.poll())
+        self.assertFalse(self.pidfile.exists())
+
+    def test_missing_pidfile_is_ok(self):
+        r = self.sh("stop_srv")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_up_records_pid_and_replaces_old_server(self):
+        first = self.start_fake()
+        r = self.sh("DOWN=100mbit; UP=20mbit; BASE_DELAY=10ms; sleep() { :; }; up")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(self.alive(first))
+        for _ in range(50):
+            if self.pidfile.exists() and self.pidfile.read_text().strip():
+                break
+            time.sleep(0.1)
+        new = int(self.pidfile.read_text())
+        self.procs.append(new)
+        self.assertNotEqual(new, first)
+        self.assertTrue(self.alive(new))

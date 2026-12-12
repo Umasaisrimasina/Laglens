@@ -40,6 +40,8 @@ LOAD_S=${LOAD_S:-30}; IDLE_S=${IDLE_S:-10}; OUT=${OUT:-results}
 NS=(cli rtr isp srv)
 EXTRA_NS=(tv1 tv2 tv3 game isp2)  # optional namespaces, removed by "down" if present
 DLOG0=0
+# pid file of the iperf3 server that `up` starts in ll-srv; `down` stops exactly that pid
+SRV_PIDFILE=${LL_SRV_PIDFILE:-/run/laglens-iperf3-srv.pid}
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 rate_kbit() {  # "100mbit" -> 100000
@@ -56,6 +58,22 @@ need_tools() {  # fail early with an install hint instead of a bare exec error
     echo "missing tool '$t': install it with: sudo apt install -y $pkg" >&2; missing=1
   done
   [[ $missing -eq 0 ]] || exit 1
+}
+
+proc_args() {  # command line of pid $1 (/proc on Linux, ps elsewhere)
+  if [[ -r /proc/$1/cmdline ]]; then tr '\0' ' ' < "/proc/$1/cmdline"; else ps -p "$1" -o args= 2>/dev/null; fi
+}
+
+stop_srv() {  # stop the iperf3 -s -D started by `up` (its pid file only; never the system iperf3 service)
+  local pid i; pid=$(cat "$SRV_PIDFILE" 2>/dev/null) || return 0
+  if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null \
+      && proc_args "$pid" | grep -Eq 'iperf3.* -s( |$)'; then  # guard against a recycled pid
+    kill -TERM "$pid" 2>/dev/null || true
+    for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
+    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null || true
+  fi
+  rm -f "$SRV_PIDFILE"
+  return 0
 }
 
 up() {
@@ -88,7 +106,8 @@ up() {
     echo "note: netem unavailable; base RTT not emulated (queueing delay still is)" >&2
   fi
   isp_line "$DOWN" "$UP"
-  ip netns exec ll-srv iperf3 -s -D >/dev/null
+  stop_srv   # never leave a server of an earlier `up` behind
+  ip netns exec ll-srv iperf3 -s -D -I "$SRV_PIDFILE" >/dev/null
   echo "testbed up: DOWN=$DOWN UP=$UP (EMULATED)"
   if [[ ${CLIENTS:-0} == 1 ]]; then up_clients; fi
   if [[ ${ISP2:-0} == 1 ]]; then up_isp2; fi
@@ -366,7 +385,7 @@ main() {
     disarm) disarm "${2:?run dir}" ;;
     alive) daemon_alive "${2:?run dir}" ;;
     arm) need_tools; router_mode "${2:?mode none|cake|laglens|autorate}" "${3:?run dir}" "${4:-}" ;;
-    down) for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
+    down) stop_srv; for n in "${NS[@]}" "${EXTRA_NS[@]}"; do ip netns del "ll-$n" 2>/dev/null || true; done; echo "removed" ;;
     *) sed -n '2,33p' "$0"; exit 1 ;;
   esac
 }

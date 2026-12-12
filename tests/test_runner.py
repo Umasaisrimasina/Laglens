@@ -262,6 +262,77 @@ class TestLabExecutorS3F(unittest.TestCase):
         self.assertTrue(s5.get("star"))
 
 
+class TestLabExecutorVersions(unittest.TestCase):
+    """manifest version_*: tc takes -V, irtt takes `version`, tc is found in /usr/sbin."""
+
+    def setUp(self):
+        import os
+        import subprocess
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        self.root = Path(self._td.name)
+        self.sbin = self.root / "sbin"
+        self.sbin.mkdir()
+        self.calls = []
+        self.os, self.subprocess = os, subprocess
+
+    def tool(self, name):
+        f = self.sbin / name
+        f.write_text("#!/bin/sh\nexit 0\n")
+        f.chmod(0o755)
+        return str(f)
+
+    def executor(self, outputs, fail=()):
+        sp = self.subprocess
+
+        class R:
+            def __init__(s, out, err=""):
+                s.stdout, s.stderr = out, err
+
+        def run(argv, **k):
+            self.calls.append(argv)
+            name = Path(argv[0]).name
+            if name in fail:
+                raise sp.CalledProcessError(1, argv)
+            return R(*outputs.get(name, ("",)))
+        return runner.LabExecutor(repo=self.root, run=run)
+
+    def versions(self, ex, path):
+        from unittest import mock
+        with mock.patch.dict(self.os.environ, {"PATH": path}), \
+                mock.patch.object(runner, "EXTRA_PATH", str(self.sbin)):
+            return ex.versions()
+
+    def test_tc_and_irtt_use_their_own_version_flags(self):
+        for t in ("iperf3", "irtt", "tc"):
+            self.tool(t)
+        ex = self.executor({"iperf3": ("iperf 3.20 (cJSON 1.7.15)\n",),
+                            "irtt": ("irtt version: 0.9.1\n",),
+                            "tc": ("tc utility, iproute2-6.14.0, libbpf 1.5.0\n",)})
+        v = self.versions(ex, "/nonexistent")
+        self.assertEqual(v["tc"], "tc utility, iproute2-6.14.0, libbpf 1.5.0")
+        self.assertEqual(v["irtt"], "irtt version: 0.9.1")
+        self.assertEqual(v["iperf3"], "iperf 3.20 (cJSON 1.7.15)")
+        argv = {Path(a[0]).name: a[1:] for a in self.calls}
+        self.assertEqual(argv, {"iperf3": ["--version"], "irtt": ["version"], "tc": ["-V"]})
+
+    def test_tool_in_sbin_is_found_without_sbin_on_path(self):
+        exe = self.tool("tc")
+        ex = self.executor({"tc": ("tc utility, iproute2-6.1.0\n",)})
+        v = self.versions(ex, "/nonexistent")
+        self.assertEqual(v["tc"], "tc utility, iproute2-6.1.0")
+        self.assertIn([exe, "-V"], self.calls)
+
+    def test_missing_tool_is_not_installed_and_failing_tool_is_unknown(self):
+        self.tool("tc")
+        self.tool("iperf3")
+        ex = self.executor({"iperf3": ("", "iperf 3.9\n")}, fail=("tc",))
+        v = self.versions(ex, "/nonexistent")
+        self.assertEqual(v["irtt"], "not installed")
+        self.assertEqual(v["tc"], "unknown")        # present but the version call failed
+        self.assertEqual(v["iperf3"], "iperf 3.9")  # version printed on stderr
+
+
 class TestRunReliability(unittest.TestCase):
     def setUp(self):
         self._td = tempfile.TemporaryDirectory()
