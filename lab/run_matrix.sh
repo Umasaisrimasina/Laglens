@@ -75,9 +75,17 @@ day="$RESULTS/$DATE"
 runs_total=$(( ${#SC[@]} * ${#AR[@]} * RUNS ))
 [[ $IPV6 -eq 1 ]] && runs_total=$(( runs_total + ${#AR[@]} ))
 
+created_dirs=()   # parents of $day that do not exist yet (filled just before mkdir), top-most first
+
 give_back() {  # under sudo, hand the matrix output back to the invoking user (never fatal)
   [[ $EUID -eq 0 && -n ${SUDO_USER:-} && $SUDO_USER != root ]] || return 0
-  chown -R "$SUDO_USER:$(id -gn "$SUDO_USER" 2>/dev/null || echo "$SUDO_USER")" "$day" 2>/dev/null || true
+  local grp d; grp=$(id -gn "$SUDO_USER" 2>/dev/null || echo "$SUDO_USER")
+  # directories this run created above the day folder (e.g. the --results root): hand back only
+  # those, not recursively and not through symlinks. Pre-existing directories are left alone.
+  for d in ${created_dirs[@]+"${created_dirs[@]}"}; do
+    chown -h "$SUDO_USER:$grp" "$d" 2>/dev/null || true
+  done
+  chown -R "$SUDO_USER:$grp" "$day" 2>/dev/null || true
   return 0
 }
 
@@ -98,6 +106,9 @@ if [[ $DRY -eq 0 ]]; then
   [[ $(uname -s) == Linux ]] || { echo "run_matrix.sh needs Linux (use --dry-run elsewhere)" >&2; exit 1; }
   [[ $EUID -eq 0 ]] || { echo "run_matrix.sh must run as root (network namespaces)" >&2; exit 1; }
   fi
+  p=$(dirname "$day"); new=()
+  while [[ $p != . && $p != / && ! -e $p && ! -L $p ]]; do new=("$p" ${new[@]+"${new[@]}"}); p=$(dirname "$p"); done
+  created_dirs=(${new[@]+"${new[@]}"})
   mkdir -p "$day"
   # real runs only (never --dry-run): chown the day tree back to the invoking user on every
   # exit path (success, exit 1, or interrupt). _rc keeps the script's own exit status intact.

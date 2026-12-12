@@ -91,7 +91,7 @@ Source: `results_n3/20261212/REPORT.md` (S1), `results_s2ts/20261212/REPORT.md` 
 - [x] S2 settle metric from probe timestamps (commit 863d210)
 - [x] STATUS/HANDOFF update with verified EMULATED numbers (this commit)
 - [x] Deck correction in `deck/CONTENT.md` (slide 8, S2 timestamped values)
-- [x] Final-run iperf3 server leak fixed in `lab/run_matrix.sh` (testbed `down` at matrix end); VM confirmation UNVERIFIED
+- [x] Final-run iperf3 server leak fixed in `lab/run_matrix.sh` (testbed `down` at matrix end); VM-confirmed 2026-12-12
 
 ## Blocked
 - Estimator headroom cap, estimator/policy coordination and the stability changes (Option C) are fixed and VM-verified on Sat 12 Dec 2026 (EMULATED SMOKE ONLY): the rate holds at the headroom cap (`shape_frac x line` = 90000), not the 100000 line, and the coordination suppresses stacked policy cuts (`policy_cuts_after_estimator_cut_total=0`, `policy_suppressed=1`). The 20261212-025005 run (HEAD 1738690) predates the cap and the coordination and stays as is.

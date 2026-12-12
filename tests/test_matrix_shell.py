@@ -223,12 +223,28 @@ class MatrixGiveBackTest(unittest.TestCase):
     def test_successful_run_chowns_day_back_to_sudo_user(self):
         r = self.call(fails=0)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.chowns(), [f"chown -R uma:staff {self.res}/20260101"])
+        self.assertEqual(self.chowns(), [f"chown -h uma:staff {self.res}",
+                                         f"chown -R uma:staff {self.res}/20260101"])
 
     def test_failing_run_still_chowns_day(self):
         r = self.call(fails=99)
         self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(self.chowns(), [f"chown -h uma:staff {self.res}",
+                                         f"chown -R uma:staff {self.res}/20260101"])
+
+    def test_existing_results_root_is_not_chowned(self):
+        self.res.mkdir()
+        r = self.call(fails=0)
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.chowns(), [f"chown -R uma:staff {self.res}/20260101"])
+
+    def test_nested_new_results_root_chowns_each_created_dir_only(self):
+        self.res = self.res.parent / "a" / "b"
+        r = self.call(fails=0)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.chowns(), [f"chown -h uma:staff {self.res.parent}",
+                                         f"chown -h uma:staff {self.res}",
+                                         f"chown -R uma:staff {self.res}/20260101"])
 
     def test_dry_run_does_not_chown(self):
         r = self.call("--dry-run")
