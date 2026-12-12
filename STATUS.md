@@ -9,7 +9,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [x] **P1** Spec 01 Foundation
 - [x] **P2** Specs 02 Sense + 03 Brain (parallel)
 - [ ] **P3** Spec 04 Act & safety: software done, checkpoint p3-software-done; estimator/policy/stability VM gate passed Sat 12 Dec 2026 (EMULATED SMOKE ONLY); task 8 hardware still pending (P5)
-- [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel): software written; headroom cap + estimator-policy coordination + stability validated on the VM Sat 12 Dec 2026 (EMULATED SMOKE ONLY); pending manual: 06/9 matrix smoke, 07/3 recording, 07/5 numbers, browser check, ESP32 flash, client prep, locator tuning (commands in HANDOFF top entry); matrix/ML and P5 not started; no `p4-done` yet
+- [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel): software written; headroom cap + estimator-policy coordination + stability validated on the VM Sat 12 Dec 2026 (EMULATED SMOKE ONLY); 06/9 matrix smoke (S1,S2 x none,static,laglens, N=1: ok=6 failed=0), 07/3 recording (30 sessions, 112833 rows) and 07/5 train+evaluate ran on the VM Sat 12 Dec 2026 (EMULATED SMOKE ONLY; numbers in HANDOFF top entry); pending manual: browser check, ESP32 flash, client prep, locator tuning; P5 not started; one test fails in the 3.12 venv (test_missing_model_falls_back_to_rules, see HANDOFF); no `p4-done` yet
 - [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
 - [ ] **P6** Test day with Kesav (Sat 12 Dec 10:00–15:00, tentative): real home, Wi-Fi, video recordings; 2 GB per SIM limit · **code freeze Sat 12 Dec 18:00**
 - [ ] **P7** Spec 08 Deliverables: SETUP, LICENSES, diagram, deck content + charts (Uma designs the slides by hand)
@@ -24,7 +24,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 | 04-act-safety | 8 / 9 |
 | 05-ui-api | 5 / 5 |
 | 06-experiments | 9 / 10 (tasks 1-8, 10 done in code; 9 manual VM smoke pending; run_matrix, demo, analysis untested on Linux) |
-| 07-ml | 2 / 5 (code for task 4 written, awaits task 3 recording; task 3 manual in the VM) |
+| 07-ml | 2 / 5 (task 3 recording and the first train + evaluate ran on the VM, EMULATED SMOKE ONLY; task ticks left to Uma's review) |
 | 08-deliverables | 0 / 6 |
 
 ## Environment checks (P0)
@@ -62,7 +62,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 
 ## Blocked
 - Estimator headroom cap, estimator/policy coordination and the stability changes (Option C) are fixed and VM-verified on Sat 12 Dec 2026 (EMULATED SMOKE ONLY): the rate holds at the headroom cap (`shape_frac x line` = 90000), not the 100000 line, and the coordination suppresses stacked policy cuts (`policy_cuts_after_estimator_cut_total=0`, `policy_suppressed=1`). The 20261212-025005 run (HEAD 1738690) predates the cap and the coordination and stays as is.
-- Validation gate: the code validation gate has passed. What remains is the P4 manual evidence (06/9 matrix smoke, 07/3 ML recording, 07/5 numbers) and P5, which have not started; the matrix, ML recording and P5 are deliberately not started yet.
+- Validation gate: the code validation gate has passed. The P4 manual evidence (06/9 matrix smoke, 07/3 ML recording, 07/5 numbers) has been run once on the VM (EMULATED SMOKE ONLY, N=1 per matrix cell, 1 held-out session per class for the classifier); P5 has not started.
 - Base RTT guard step needs sudo; Uma re-adds the NOPASSWD sudoers rule before running it.
 - VM validation fixes (Issues 1 to 5, commits up to FEAT-005) are software done and VM-verified (EMULATED, SMOKE ONLY) on 2026-12-12: static CAKE exit, nft refresh, fault-injection stability with the headroom cap, matrix retries and reset inspection all passed on the VM.
 - Official submission deadline UNVERIFIED (not a build blocker).
