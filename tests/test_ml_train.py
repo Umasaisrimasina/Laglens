@@ -117,6 +117,87 @@ class TrainEvalTest(unittest.TestCase):
             self.assertIn("LightGBM", open(report).read())
 
 
+def port_only_rows(sessions_per_class=6, n=15, seed=0):
+    """Synthetic: the label is fully determined by remote_port; every other feature is noise
+    drawn from the same distribution for all classes. Code tests only, never a result."""
+    rng = random.Random(seed)
+    ports = {"voice": 3478, "game": 27015, "video": 443, "bulk": 5201, "best_effort": 8080}
+    rows = []
+    for c in CLASSES:
+        for s in range(sessions_per_class):
+            for t in range(n):
+                rows.append({"session_id": f"{c}-{s}", "ts": float(t), "label": c,
+                             "label_source": "generator", "proto_udp": float(rng.random() < 0.5),
+                             "family": 4.0, "remote_port": float(ports[c]), "rport_rtc": 0,
+                             "rport_443": 0, "kbps_up": rng.uniform(1, 1000),
+                             "kbps_down": rng.uniform(1, 1000), "pps_up": rng.uniform(1, 500),
+                             "pps_down": rng.uniform(1, 500), "size_up": rng.uniform(50, 1400),
+                             "size_down": rng.uniform(50, 1400),
+                             "duration_s": rng.uniform(1, 60), "busy_frac": rng.random()})
+    return rows
+
+
+class FeatureListTest(unittest.TestCase):
+    def test_port_features_are_in_feature_names(self):
+        from laglens.brain.classifier import FEATURE_NAMES
+        self.assertEqual(set(FEATURE_NAMES) & ev.PORT_FEATURES, {"remote_port"})
+
+    def test_row_vector_drops_named_features(self):
+        r = synthetic_rows(sessions_per_class=1, n=1)[0]
+        full, reduced = ev.row_vector(r), ev.row_vector(r, {"remote_port"})
+        self.assertEqual(len(reduced), len(full) - 1)
+        self.assertNotIn(r["remote_port"], reduced)
+
+
+@unittest.skipUnless(HAVE_ML, "lightgbm/scikit-learn/numpy not installed")
+class AblationTest(unittest.TestCase):
+    def _train(self, rows, d, drop=None):
+        return tr.train(rows, tr.split_sessions(rows), d, drop_features=drop)
+
+    def test_dropped_feature_shortens_recorded_list_and_predicts(self):
+        from laglens.brain.classifier import FEATURE_NAMES, MLClassifier
+        rows = synthetic_rows()
+        with tempfile.TemporaryDirectory() as d:
+            info = self._train(rows, d, {"remote_port"})
+            self.assertEqual(len(info["features"]), len(FEATURE_NAMES) - 1)
+            self.assertNotIn("remote_port", info["features"])
+            self.assertEqual(info["dropped_features"], ["remote_port"])
+            ml = MLClassifier(info["model_file"], info["threshold"])
+            self.assertFalse(ml.using_rules)
+            self.assertEqual(ml.feature_names, info["features"])
+            cls, conf, _ = ml.predict(ev.row_to_flow(rows[0]))
+            self.assertIn(cls, CLASSES)
+            self.assertEqual(ml.note, "")
+
+    def test_old_model_without_feature_list_still_loads(self):
+        import json
+        from laglens.brain.classifier import FEATURE_NAMES, MLClassifier
+        rows = synthetic_rows()
+        with tempfile.TemporaryDirectory() as d:
+            info = self._train(rows, d)
+            meta = os.path.join(d, "flow_lgbm.json")
+            old = json.load(open(meta))
+            del old["features"]
+            json.dump(old, open(meta, "w"))
+            ml = MLClassifier(info["model_file"], info["threshold"])
+            self.assertFalse(ml.using_rules)
+            self.assertEqual(ml.feature_names, FEATURE_NAMES)
+            self.assertIn(ml.predict(ev.row_to_flow(rows[0]))[0], CLASSES)
+            os.remove(meta)  # no json at all (the shipped txt-only case)
+            self.assertEqual(MLClassifier(info["model_file"]).feature_names, FEATURE_NAMES)
+
+    def test_label_set_by_port_is_learned_with_ports_and_lost_without(self):
+        rows = port_only_rows()
+        on = ev.loso_eval(rows)
+        off = ev.loso_eval(rows, drop_features={"remote_port"})
+        self.assertEqual(off["dropped_features"], ["remote_port"])
+        self.assertGreater(on["ml"]["macro_f1"]["mean"], 0.95)
+        self.assertLess(off["ml"]["macro_f1"]["mean"], 0.4)  # chance for 5 classes is about 0.2
+        text = "\n".join(ev._ablation_section(on, off))
+        self.assertIn("`remote_port`", text)
+        self.assertIn("rules baseline is identical", text)
+
+
 class LosoFoldsTest(unittest.TestCase):
     def test_every_session_held_out_once_one_per_class(self):
         rows = synthetic_rows(sessions_per_class=4, n=3)
@@ -170,6 +251,33 @@ class LosoEvalTest(unittest.TestCase):
         self.assertIn("fold", text)
         self.assertIn("10.0%", text)  # abstain_rate formatting
         self.assertIn("20.0%", text)
+
+    def test_loso_with_dropped_features_retrains_without_them(self):
+        rows = synthetic_rows(sessions_per_class=4, n=10)
+        res = ev.loso_eval(rows, seeds=[1], drop_features=ev.PORT_FEATURES)
+        in_model = ev.PORT_FEATURES & set(ev.FEATURE_NAMES)  # rport_* are CSV columns only
+        self.assertEqual(set(res["dropped_features"]), in_model)
+        self.assertEqual(len(res["features_used"]), len(ev.FEATURE_NAMES) - len(in_model))
+        for pf in in_model:
+            self.assertNotIn(pf, res["features_used"])
+
+    def test_ablation_section_rendering(self):
+        spread = {"mean": 0.5, "min": 0.4, "max": 0.6}
+        side = {"macro_f1": spread, "abstain_rate": spread, "per_class": {c: spread for c in CLASSES}}
+        full = {"n_sessions": 15, "n_folds": 3, "seeds": [1], "n_runs": 3, "ml": side, "rules": side,
+                "features_used": list(ev.FEATURE_NAMES),
+                "runs": [{"fold": i, "seed": 1, "held_out": ["v", "g", "vi", "b", "be"][:i+1],
+                          "ml": {"macro_f1": 0.8, "per_class": {c: 0.5 for c in CLASSES}, "abstain_rate": 0.1},
+                          "rules": {"macro_f1": 0.6, "per_class": {c: 0.4 for c in CLASSES}, "abstain_rate": 0.2}}
+                         for i in range(3)]}
+        abl = {"n_sessions": 15, "n_folds": 3, "seeds": [1], "n_runs": 3, "ml": side, "rules": side,
+               "dropped_features": list(ev.PORT_FEATURES),
+               "features_used": [f for f in ev.FEATURE_NAMES if f not in ev.PORT_FEATURES],
+               "runs": full["runs"]}
+        text = "\n".join(ev._ablation_section(full, abl, list(ev.PORT_FEATURES)))
+        self.assertIn("Feature ablation", text)
+        self.assertIn("dropped", text.lower())
+        self.assertIn("remote_port", text)
 
 
 if __name__ == "__main__":

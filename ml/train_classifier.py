@@ -64,14 +64,22 @@ def choose_threshold(confs: list[float], correct: list[bool],
     return (best, True) if best is not None else (DEFAULT_THRESHOLD, False)
 
 
-def train(rows: list[dict], split: dict[str, list[str]], out_dir: str, seed: int = 1) -> dict:
+def train(rows: list[dict], split: dict[str, list[str]], out_dir: str, seed: int = 1,
+          drop_features: set = None) -> dict:
+    """Train on FEATURE_NAMES minus drop_features. The json records the features actually used
+    ("features", in vector order) and the ones removed ("dropped_features")."""
     import numpy as np
     from lightgbm import LGBMClassifier
+
+    drop = set(drop_features or ())
+    used_features = [n for n in FEATURE_NAMES if n not in drop]
+    if not used_features:
+        raise ValueError("drop_features removes every feature")
 
     def part(name):
         ids = set(split[name])
         sel = [r for r in rows if r["session_id"] in ids]
-        return (np.array([row_vector(r) for r in sel], dtype=float),
+        return (np.array([row_vector(r, drop) for r in sel], dtype=float),
                 np.array([CLASSES.index(r["label"]) for r in sel]))
 
     xtr, ytr = part("train")
@@ -89,7 +97,8 @@ def train(rows: list[dict], split: dict[str, list[str]], out_dir: str, seed: int
     txt = os.path.join(out_dir, "flow_lgbm.txt")
     clf.booster_.save_model(txt)
     val_f1 = f1_scores([CLASSES[i] for i in yva], [CLASSES[i] for i in best])
-    info = {"features": FEATURE_NAMES, "labels": CLASSES, "model_file": txt,
+    info = {"features": used_features,
+            "dropped_features": [n for n in FEATURE_NAMES if n in drop], "labels": CLASSES, "model_file": txt,
             "threshold": thr, "precision_target": TARGET_PRECISION, "precision_target_met": met,
             "train_sessions": split["train"], "val_sessions": split["val"],
             "test_sessions": split["test"],

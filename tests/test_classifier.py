@@ -44,6 +44,39 @@ class RuleClassifierTest(unittest.TestCase):
         self.assertEqual(feats["is_udp"], 1.0)
 
 
+class RecordedFeaturesTest(unittest.TestCase):
+    """MLClassifier builds vectors from the model's own feature list (no lightgbm needed)."""
+
+    class Spy:
+        classes = ["voice", "game", "video", "bulk", "best_effort"]
+
+        def __init__(self):
+            self.seen = None
+
+        def predict_proba(self, rows):
+            self.seen = rows[0]
+            return [[0.9, 0.025, 0.025, 0.025, 0.025]]
+
+    def _flow(self):
+        return Flow(key="udp|10.0.1.2|1|1.2.3.4|3478", proto="udp", family=4, lan_ip="10.0.1.2",
+                    lan_port=1, remote_ip="1.2.3.4", remote_port=3478, kbps_up=7.0)
+
+    def test_reduced_list_gives_shorter_vector(self):
+        from laglens.brain.classifier import MLClassifier
+        names = [n for n in FEATURE_NAMES if n != "remote_port"]
+        spy = self.Spy()
+        MLClassifier(model=spy, feature_names=names).predict(self._flow())
+        self.assertEqual(len(spy.seen), len(FEATURE_NAMES) - 1)
+        self.assertNotIn(3478.0, spy.seen)
+
+    def test_default_is_full_list_and_unknown_name_falls_back(self):
+        from laglens.brain.classifier import MLClassifier
+        spy = self.Spy()
+        MLClassifier(model=spy).predict(self._flow())
+        self.assertEqual(len(spy.seen), len(FEATURE_NAMES))
+        self.assertTrue(MLClassifier(model=self.Spy(), feature_names=["nope"]).using_rules)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -22,7 +22,14 @@ from ml.record_flows import CSV_FOR
 NUMERIC = ["proto_udp", "family", "remote_port", "kbps_up", "kbps_down", "pps_up", "pps_down",
            "size_up", "size_down", "duration_s", "busy_frac"]
 
+# Model features derived from a remote port: only remote_port (FEATURE_NAMES,
+# laglens/brain/classifier.py lines 7-8; features() line 18 copies flow.remote_port). The other
+# FEATURE_NAMES come from protocol, rates, packet sizes, duration and busy fraction.
+# rport_rtc / rport_443 are port-derived CSV columns (ml/record_flows.py lines 20-21, 35-36) but
+# are not in FEATURE_NAMES, so no model reads them. Listing them keeps the CSV honest.
 PORT_FEATURES = {"remote_port", "rport_rtc", "rport_443"}
+# The RuleClassifier also reads the port (RTC_PORTS, classifier.py line 10, used at lines 40-41,
+# and remote_port == 443 at line 44). Ablation leaves the rules unchanged and the report says so.
 
 
 def load_rows(path: str) -> list[dict]:
@@ -91,28 +98,22 @@ def timed(fn, rows) -> tuple[list, float]:
     return out, (time.perf_counter() - t0) * 1000 / max(1, len(rows))
 
 
-def eval_rules(rows: list[dict], abstain_below: float = 0.6, drop_features: set = None) -> dict:
+def eval_rules(rows: list[dict], abstain_below: float = 0.6) -> dict:
+    """Rules baseline. It always sees the full flow, port included (see PORT_FEATURES note)."""
     rc = RuleClassifier(abstain_below)
     flows = [row_to_flow(r) for r in rows]
     pred, ms = timed(rc.predict, flows)
     return summarize([r["label"] for r in rows], pred, ms)
 
 
-def eval_ml(rows: list[dict], model_path: str, threshold: float, drop_features: set = None) -> dict:
-    """Uses MLClassifier, the same single-vector path the daemon runs live."""
+def eval_ml(rows: list[dict], model_path: str, threshold: float) -> dict:
+    """Uses MLClassifier, the same single-vector path the daemon runs live. The classifier builds
+    vectors from the feature list recorded with the model, so a model trained without some
+    features is scored without them."""
     ml = MLClassifier(model_path, threshold)
     if ml.using_rules:
         raise RuntimeError(f"model not usable: {ml.note}")
-    if drop_features:
-        # Mask dropped features by zeroing them in the flow vectors
-        flows = []
-        for r in rows:
-            f = row_to_flow(r)
-            # This is a simplified approach: we can't truly drop features from pre-trained model
-            # So we create flows as normal (the model uses all features)
-            flows.append(f)
-    else:
-        flows = [row_to_flow(r) for r in rows]
+    flows = [row_to_flow(r) for r in rows]
     pred, ms = timed(ml.predict, flows)
     if ml.using_rules:  # model failed mid-run and fell back to rules
         raise RuntimeError(f"model failed during evaluation: {ml.note}")
@@ -130,7 +131,8 @@ def _cm_table(cm: dict) -> list[str]:
     return lines
 
 
-def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None) -> str:
+def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None,
+                  ablation: dict = None) -> str:
     L = ["# Classifier report: rules vs LightGBM", ""]
     L += [f"- Data: `{meta['data']}`, {meta['n_rows']} rows, {meta['n_sessions']} sessions; "
           f"label sources: {meta['label_sources']}.",
@@ -151,6 +153,8 @@ def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None) 
           f"{ml['ms_per_prediction']:.4f} |",
           f"| threshold met 95% precision target | n/a | "
           f"{'yes' if meta.get('precision_target_met', True) else 'no (default threshold kept)'} |", ""]
+    if ml_multiseed and ablation:
+        L += _ablation_section(ml_multiseed, ablation, meta.get("requested_drop"))
     if ml_multiseed:
         L += _loso_section(ml_multiseed)
     L += ["## Per-class F1 (all rows)", "", "| class | rules | LightGBM |", "|---|---|---|"]
@@ -218,11 +222,12 @@ def _spread(vals: list[float]) -> dict:
 
 
 def loso_eval(rows: list[dict], seeds: list[int] = None, threshold_default: float = None,
-              work_dir: str = None) -> dict:
+              work_dir: str = None, drop_features: set = None) -> dict:
     """Real grouped leave-sessions-out cross-validation. For each fold and each LightGBM seed:
     retrain with ml.train_classifier.train on the other sessions (one validation session per
     class picks the abstain threshold), then score the held-out sessions with the model and
-    with the rules baseline. Needs lightgbm, numpy and scikit-learn."""
+    with the rules baseline (rules are never changed by drop_features). drop_features removes
+    features from both training and scoring. Needs lightgbm, numpy and scikit-learn."""
     import tempfile
     from ml import train_classifier as tc
     seeds = seeds or [1]
@@ -240,7 +245,7 @@ def loso_eval(rows: list[dict], seeds: list[int] = None, threshold_default: floa
             rules = eval_rules(test)
             for sd in seeds:
                 out = os.path.join(base, f"fold{fi}_seed{sd}")
-                info = tc.train(rows, split, out, seed=sd)
+                info = tc.train(rows, split, out, seed=sd, drop_features=drop_features)
                 ml = eval_ml(test, info["model_file"], info["threshold"])
                 runs.append({"fold": fi, "seed": sd, "held_out": held, "n_rows": len(test),
                              "threshold": info["threshold"],
@@ -253,7 +258,9 @@ def loso_eval(rows: list[dict], seeds: list[int] = None, threshold_default: floa
     finally:
         if ctx:
             ctx.cleanup()
-    res = {"n_folds": len(folds), "seeds": list(seeds), "n_runs": len(runs),
+    res = {"dropped_features": sorted(set(drop_features or ()) & set(FEATURE_NAMES)),
+           "features_used": [n for n in FEATURE_NAMES if n not in (drop_features or ())],
+           "n_folds": len(folds), "seeds": list(seeds), "n_runs": len(runs),
            "n_sessions": len({r["session_id"] for r in rows}), "runs": runs}
     for k in ("ml", "rules"):
         res[k] = {"macro_f1": _spread([r[k]["macro_f1"] for r in runs]),
@@ -315,6 +322,45 @@ def _loso_section(m: dict) -> list[str]:
     return L
 
 
+def _ablation_section(full: dict, abl: dict, requested: list = None) -> list[str]:
+    """Side by side: LightGBM with all features vs with the dropped features removed."""
+    def rng(d):
+        return f"{_f(d['mean'])} ({_f(d['min'])} to {_f(d['max'])})"
+
+    dropped = abl["dropped_features"]
+    L = ["## Feature ablation: all features vs features dropped "
+         "(EMULATED, generator traffic, " + f"{full['n_folds']} folds)", "",
+         f"- Dropped feature names: {', '.join(f'`{n}`' for n in dropped) if dropped else 'none'}.",
+         f"- Features used, all-features model: {', '.join(full.get('features_used', FEATURE_NAMES))}.",
+         f"- Features used, reduced model: {', '.join(abl['features_used'])}.",
+         "- The reduced model is retrained in every fold without those features and scored "
+         "without them."]
+    extra = sorted(set(requested or []) - set(dropped))
+    if extra:
+        L.append(f"- Requested but not a model feature (no effect on the model): "
+                 f"{', '.join(f'`{n}`' for n in extra)}.")
+    L += ["- **The rules baseline is identical in both columns.** It reads the remote port "
+          "(RTC port ranges and port 443), so it was not ablated; only LightGBM changes.", "",
+          f"Mean (min to max) over {full['n_runs']} runs ({full['n_folds']} folds, seeds {full['seeds']}).", "",
+          "| Metric | rules (unchanged) | LightGBM all features | LightGBM dropped |", "|---|---|---|---|",
+          f"| macro-F1 (all rows) | {rng(full['rules']['macro_f1'])} | {rng(full['ml']['macro_f1'])} "
+          f"| {rng(abl['ml']['macro_f1'])} |",
+          f"| abstain rate | {rng(full['rules']['abstain_rate'])} | {rng(full['ml']['abstain_rate'])} "
+          f"| {rng(abl['ml']['abstain_rate'])} |", "",
+          "| class F1 | rules (unchanged) | LightGBM all features | LightGBM dropped |", "|---|---|---|---|"]
+    for c in CLASSES:
+        L.append(f"| {c} | {rng(full['rules']['per_class'][c])} | {rng(full['ml']['per_class'][c])} "
+                 f"| {rng(abl['ml']['per_class'][c])} |")
+    L += ["", "### Per-fold macro-F1", "",
+          "| fold | seed | held-out sessions | rules | LightGBM all features | LightGBM dropped |",
+          "|---|---|---|---|---|---|"]
+    for a, b in zip(full["runs"], abl["runs"]):
+        L.append(f"| {a['fold']} | {a['seed']} | {', '.join(a['held_out'])} | "
+                 f"{_f(a['rules']['macro_f1'])} | {_f(a['ml']['macro_f1'])} | {_f(b['ml']['macro_f1'])} |")
+    L.append("")
+    return L
+
+
 # old name, now the real thing
 def multi_seed_eval(rows: list[dict], model_path: str = None, threshold: float = None,
                     seeds: list[int] = None) -> dict:
@@ -359,6 +405,15 @@ def main(argv=None) -> int:
         drop_features.update(PORT_FEATURES)
     if args.drop_features:
         drop_features.update(f.strip() for f in args.drop_features.split(",") if f.strip())
+    if drop_features and not args.loso:
+        print("evaluate: --drop-features/--no-port-features need --loso (a model must be "
+              "retrained without the features to be scored without them)", file=sys.stderr)
+        return 2
+    unknown = sorted(drop_features - set(FEATURE_NAMES) - PORT_FEATURES)
+    if unknown:
+        print(f"evaluate: unknown feature names {unknown}; model features are {FEATURE_NAMES}",
+              file=sys.stderr)
+        return 2
     with open(args.model) as fh:
         info = json.load(fh)
     rows = load_rows(args.data)
@@ -370,19 +425,24 @@ def main(argv=None) -> int:
     model_path = info.get("model_file") or args.model.replace(".json", ".txt")
     if not os.path.isabs(model_path) and not os.path.exists(model_path):
         model_path = os.path.join(os.path.dirname(args.model), os.path.basename(model_path))
-    rules = eval_rules(test, drop_features=drop_features)
+    rules = eval_rules(test)
     try:
-        ml = eval_ml(test, model_path, info["threshold"], drop_features=drop_features)
-        ml_multiseed = None
+        ml = eval_ml(test, model_path, info["threshold"])
+        ml_multiseed = ablation = None
         if args.loso:
-            ml_multiseed = loso_eval(rows, [int(x) for x in args.seeds.split(",")])
+            seeds = [int(x) for x in args.seeds.split(",")]
+            ml_multiseed = loso_eval(rows, seeds)
+            if drop_features:
+                ablation = loso_eval(rows, seeds, drop_features=drop_features)
     except Exception as e:
         print(f"evaluate: {e}", file=sys.stderr)
         return 2
     out_dir = os.path.dirname(args.out) or "."
     os.makedirs(out_dir, exist_ok=True)
     # Build report first, then write atomically to avoid truncation on crash
-    report_text = render_report(build_meta(rows, info, args.data, bool(ml_multiseed)), rules, ml, ml_multiseed)
+    meta = build_meta(rows, info, args.data, bool(ml_multiseed))
+    meta["requested_drop"] = sorted(drop_features)
+    report_text = render_report(meta, rules, ml, ml_multiseed, ablation)
     tmp_out = os.path.join(out_dir, f".{os.path.basename(args.out)}.tmp")
     try:
         with open(tmp_out, "w") as fh:
@@ -394,6 +454,8 @@ def main(argv=None) -> int:
         except (OSError, FileNotFoundError):
             pass
     print(f"evaluate: wrote {args.out}")
+    if ml_multiseed:
+        print(f"EMULATED, generator traffic, {ml_multiseed['n_folds']} folds")
     return 0
 
 

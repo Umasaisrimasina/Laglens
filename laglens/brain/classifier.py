@@ -56,17 +56,50 @@ class MLClassifier:
 
     The model needs `predict_proba([vector]) -> [[p, ...]]` (or `predict` returning the same
     shape, as a LightGBM Booster does) and optionally `classes` (default CLASSES order).
-    Vectors follow FEATURE_NAMES. Pass `model=` to inject one (tests); otherwise the file at
-    model_path is loaded with lightgbm if both exist. `note` says why rules are used.
+    Vectors follow the model's own feature list: `feature_names=` if given, else the "features"
+    field of the sibling json next to model_path (written by ml.train_classifier), else
+    FEATURE_NAMES (old models without the field). Pass `model=` to inject one (tests);
+    otherwise the file at model_path is loaded with lightgbm if both exist. `note` says why
+    rules are used.
     """
 
-    def __init__(self, model_path: str = "", abstain_below: float = 0.6, model=None):
+    def __init__(self, model_path: str = "", abstain_below: float = 0.6, model=None,
+                 feature_names: list | None = None):
         self.abstain_below = abstain_below
         self.rules = RuleClassifier(abstain_below)
         self.model = model
         self.note = ""
+        self.feature_names = list(feature_names) if feature_names else list(FEATURE_NAMES)
         if self.model is None:
             self.model, self.note = self._load(model_path)
+            if self.model is not None and not feature_names:
+                names, bad = self._recorded_features(model_path)
+                if bad:
+                    self.model, self.note = None, bad
+                elif names:
+                    self.feature_names = names
+        bad = [n for n in self.feature_names if n not in FEATURE_NAMES]
+        if bad:
+            self.model, self.note = None, f"unknown model features {bad}: using rules"
+
+    @staticmethod
+    def _recorded_features(model_path: str):
+        """(features, error) from the json next to the model file. (None, '') for old models."""
+        import json
+        import os
+        meta = os.path.splitext(model_path)[0] + ".json"
+        if not os.path.exists(meta):
+            return None, ""
+        try:
+            with open(meta) as fh:
+                names = json.load(fh).get("features")
+        except (OSError, ValueError) as e:
+            return None, f"cannot read model metadata ({e.__class__.__name__}): using rules"
+        if names is None:
+            return None, ""
+        if not isinstance(names, list) or not names:
+            return None, "bad feature list in model metadata: using rules"
+        return [str(n) for n in names], ""
 
     @staticmethod
     def _load(path: str):
@@ -86,7 +119,8 @@ class MLClassifier:
     def predict(self, flow: Flow) -> tuple[str, float, bool]:
         if self.model is None:
             return self.rules.predict(flow)
-        vec = [features(flow)[n] for n in FEATURE_NAMES]
+        feats = features(flow)
+        vec = [feats[n] for n in self.feature_names]
         try:
             fn = getattr(self.model, "predict_proba", None) or self.model.predict
             probs = list(fn([vec])[0])
