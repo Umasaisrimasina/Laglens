@@ -31,7 +31,7 @@
 **5 Differentiators:**
 1. **Real-time flow classification** — Identifies traffic class (voice, video, bulk, etc.) without decryption
 2. **Bottleneck localization** — Pinpoints where lag originates (Wi-Fi, WAN link, gateway)
-3. **ML-powered policy** — Adapts to live network conditions (learns from 112k+ flows)
+3. **ML-powered policy** — Adapts to live network conditions (LightGBM classifier trained on generator sessions, EMULATED)
 4. **Safety-first enforcement** — Rollback, TTLs, safe mode, no starvation
 5. **User control** — Boost intent ("protect my call 30 min"), automatic expiry
 
@@ -66,8 +66,8 @@
 
 | Module | Input | Output | Failure | Success | Capability |
 |--------|-------|--------|---------|---------|------------|
-| Classifier | 5-tuple, flow stats | Traffic class + confidence | Defaults to rules | 0.897 macro-F1 (ML) | Works with any router |
-| Estimator | Queue depth, RTT trends | Link capacity (Mbps) | Falls back to static | Settles in 1–5 s | Adapts to live drops |
+| Classifier | 5-tuple, flow stats | Traffic class + confidence | Defaults to rules | 0.871 macro-F1 with remote_port, 0.595 without (EMULATED, LOSO, 6 folds) | Works with any router |
+| Estimator | Queue depth, RTT trends | Link capacity (Mbps) | Falls back to static | Error 2.0 % median (EMULATED, N=3) | Adapts to live drops |
 | Locator | RTT by interface | Bottleneck (Wi-Fi/WAN) | Assumes WAN | Pinpoints with RTT delta | No extra hardware |
 | Policy | Class, intent, capacity | QoS action (htb qdisc) | Safe mode (bypass) | Preserves min rates | Per-class floors |
 | Enforcer | Policy | Linux tc commands | Rollback on error | Zero starvation | Open ecosystem |
@@ -82,20 +82,25 @@
 
 ## Slide 6: AI vs Deterministic Baseline
 
-**Classifier (Held-out test, 5 sessions):**
-| Metric | Rules | LightGBM | Improvement |
-|--------|-------|----------|------------|
-| Macro-F1 | 0.590 | 0.897 | +0.307 |
-| Abstain rate | 94.9% | 0.0% | Full confidence |
+**Classifier (EMULATED, generator labels, 30 sessions, leave-one-session-out, 6 folds):**
+| Variant | Macro-F1 (range over folds) | Abstain rate |
+|---------|-----------------------------|--------------|
+| Rules | 0.458 (0.351-0.590) | not reported here |
+| LightGBM, all features | 0.871 (0.691-0.950) | 0.056 |
+| LightGBM, without remote_port | 0.595 (0.515-0.631) | 0.928 |
 
-**Locator (Rules, F1):**
-- Correctly pinpoints Wi-Fi vs WAN in S4 (all runs)
+- Most of the ML lead comes from remote_port. Without it, LightGBM (0.595) is only above rules (0.458) with 92.8% of flows abstained.
+- Fold 4 (voice on a non-standard port): voice F1 0.000 with the port, 0.753 without.
+- Rules also read the port and were not ablated.
+- An earlier single split (5 held-out sessions) gave 0.897 vs 0.590. That is optimistic and is not the result.
+
+**Locator (Rules):**
 - RTT-delta-based: no model, fully explainable
+- S4 (Wi-Fi vs WAN) is not in the N=3 matrix. Locator accuracy is UNVERIFIED for this deck.
 
-**Estimator (CAKE autorate vs LagLens):**
-- LagLens settles in 1 s after drop (S2: 100→20 Mbps)
-- CAKE static policy: 22 s settle time
-- Error: ±2% (emulated)
+**Estimator (LagLens, S2 100 to 20 Mbps, EMULATED, N=3):**
+- Capacity estimate error 2.0 % median (range 1.9-11.9 %)
+- Settle time is being re-measured. Earlier values were an index-time artifact and are not shown.
 
 ---
 
@@ -111,35 +116,46 @@
 **Lab Testbed (Emulated):**
 - Network namespaces (Linux tc, nft)
 - Scenarios: S1 (download+call), S2 (drop), S3 (starvation), S4 (Wi-Fi), S5 (mix)
-- Protocol: N=5 runs per arm, interleaved, A/A noise
-- Base RTT: 20 ms (10 ms each direction)
+- Protocol: N=3 runs per arm (none, static, laglens). Only S1 and S2 are in the N=3 matrix.
+- Base RTT: 10 ms
 - Bandwidth: 100/20 Mbps
 
 ---
 
-## Slide 8: Results — Before vs After
-**S1: ISO Download During Call (EMULATED, 1 run)**
+## Slide 8: Results (EMULATED, N=3 per arm)
+**Setup:** EMULATED (netns testbed, generator traffic), N=3 runs per arm, base RTT 10 ms, 100/20 Mbps. Arms: none, static CAKE, laglens. No real-home data.
 
-| Metric | None | LagLens | Improvement |
-|--------|------|---------|------------|
-| Added latency p95 | 496.8 ms | 0.1 ms | **99.98%** ↓ |
-| Jitter | 1.0 ms | 0.1 ms | 90% ↓ |
-| Goodput (Mbps) | 95.5 | 85.8 | 90% (acceptable) |
-| Call quality | Frozen | Smooth | ✓ |
+**S1: ISO Download During Call (EMULATED, N=3)**
 
-**S2: 100→20 Mbps Drop (EMULATED, 1 run)**
+| Metric | None | Static CAKE | LagLens |
+|--------|------|-------------|---------|
+| Added latency p95 | 493.0 ms | -1.0 ms | -1.0 ms |
+| Goodput (Mbps) | 95.5 | 85.8 | 85.8 |
+| Goodput vs none | 100% | 89.8-89.9% | 89.8-89.9% |
 
-| Metric | Static | LagLens | Improvement |
-|--------|--------|---------|------------|
-| Settle time | 22.0 s | 1.0 s | **21x** faster |
-| Added latency p95 after drop | 499.7 ms | 0.6 ms | **833x** faster |
-| Rate changes/min | — | 7.9 | Smooth adaptation |
+- LagLens equals static CAKE in S1. No advantage over static is claimed.
+- Goodput is just below the 90% target.
+- Both CAKE arms remove the added latency compared with none.
 
-**CPU (LagLens on 1 core):**
-- S1: 0.5% mean, 1.0% p95 → negligible overhead
-- S2: 0% mean
+**S2: 100 to 20 Mbps Drop (EMULATED, N=3)**
 
----
+| Metric | None | Static CAKE | LagLens |
+|--------|------|-------------|---------|
+| Added latency p95 after drop | 497.9 ms | 498.8 ms | -0.4 ms |
+| Goodput (Mbps) | about 49.6 | 45.8 | 29.5-30.8 |
+| Estimator error (median) | n/a | n/a | 2.0 % (1.9-11.9) |
+| Rate changes/min | n/a | n/a | 7.9 (3.0-7.9) |
+
+- LagLens keeps latency low after the drop where static CAKE does not.
+- The cost is goodput: about a third lower than static CAKE (29.5-30.8 vs 45.8 Mbps).
+- Settle time: being re-measured. Earlier values were an index-time artifact and are not shown.
+
+**What did not favour us:**
+- S1: LagLens is the same as static CAKE, and goodput is below the 90% target.
+- S2: the latency gain costs about a third of static's goodput.
+- ML: the lead over rules depends on remote_port (0.871 with, 0.595 without).
+- Negative added latency (-1.0 ms) has an UNVERIFIED cause.
+- All data is emulated, N=3 per arm. S3, S4, S5 are not in this matrix.
 
 ## Slide 9: Dashboard + Intent + Lag Report
 **Dashboard Screenshot (highlight):**
@@ -155,7 +171,7 @@
 - Safe-mode badge if anomaly detected
 
 **Lag Report Sentence (auto-generated):**
-"Downloaded 400 MB while on a call. Latency jumped to 500 ms and your call froze. LagLens located the bottleneck in your Wi-Fi and prioritized the call. Latency dropped to 2 ms. Your call stayed clear."
+"Downloaded 400 MB while on a call. Latency jumped to 500 ms and your call froze. LagLens located the bottleneck in your Wi-Fi and prioritized the call. Your call stayed clear." (Example wording only. Not a measured result.)
 
 ---
 
