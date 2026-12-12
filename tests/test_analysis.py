@@ -138,6 +138,14 @@ class TestSummarize(unittest.TestCase):
             after = sorted(str(p) for p in day.rglob("*") if p.is_file())
             self.assertEqual(after, sorted(before + [str(day / "REPORT.md")]))
 
+    def test_s1_base_rtt_is_10ms(self):
+        with tempfile.TemporaryDirectory() as t:
+            day = Path(t)
+            make_s1(day, "none", 1, 100, 90.0)
+            rep = sm.build_report(day)
+            self.assertIn("base RTT 10 ms", rep, "S1 heading must state base RTT 10 ms (one-way delay)")
+            self.assertNotIn("base RTT 20 ms", rep, "Report should use 10 ms, not 20 ms (which is round-trip)")
+
 
 class TestAnonymise(unittest.TestCase):
     def test_roles_and_hosts(self):
