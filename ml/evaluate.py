@@ -146,9 +146,22 @@ def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None) 
     d = ml["all"]["macro_f1"] - rules["all"]["macro_f1"]
     verdict = ("LightGBM is ahead of the rules" if d > 0 else
                "LightGBM is NOT ahead of the rules" if d < 0 else "LightGBM equals the rules")
-    L += ["", "## Reading", "",
-          f"On these held-out sessions macro-F1 differs by {d:+.3f} (ML minus rules): {verdict}. "
-          "Reported as measured. " + meta.get("caveat", ""), ""]
+    L += ["", "## Reading", ""]
+    if ml_multiseed:
+        # Cross-validation is the headline
+        cv_ml = ml_multiseed["ml"]["macro_f1"]
+        cv_rules = ml_multiseed["rules"]["macro_f1"]
+        L += [f"**Leave-sessions-out cross-validation is the main result.** "
+              f"LightGBM macro-F1 ranges {_f(cv_ml['min'])}–{_f(cv_ml['max'])} "
+              f"(mean {_f(cv_ml['mean'])}, {ml_multiseed['n_runs']} runs over {ml_multiseed['n_folds']} folds). "
+              f"Rules baseline ranges {_f(cv_rules['min'])}–{_f(cv_rules['max'])} (mean {_f(cv_rules['mean'])}). ",
+              f"Voice and bulk F1 have wide swings (minima far below mean, see fold table below). ",
+              "",
+              f"One split (optimistic): on the fixed held-out test, macro-F1 differs by {d:+.3f} (ML minus rules): {verdict}. ",
+              f"{meta.get('caveat', '')}", ""]
+    else:
+        L += [f"On these held-out sessions macro-F1 differs by {d:+.3f} (ML minus rules): {verdict}. "
+              "Reported as measured. " + meta.get("caveat", ""), ""]
     return "\n".join(L)
 
 
@@ -249,6 +262,15 @@ def _loso_section(m: dict) -> list[str]:
     L += ["| class F1 | rules | LightGBM |", "|---|---|---|"]
     for c in CLASSES:
         L.append(f"| {c} | {rng(m['rules']['per_class'][c])} | {rng(m['ml']['per_class'][c])} |")
+    if "runs" in m:
+        L += ["", "### Per-fold detail (each row is fold × seed combination)", ""]
+        L += ["| fold | held-out (per class) | rules macro-F1 | rules abstain % | "
+              "LightGBM macro-F1 | LightGBM abstain % | LightGBM per-class F1 |", "|---|---|---|---|---|---|---|"]
+        for run in m["runs"]:
+            per_class_ml = ", ".join(f"{c}={_f(run['ml']['per_class'][c])}" for c in CLASSES)
+            L.append(f"| {run['fold']} (seed {run['seed']}) | {', '.join(run['held_out'][:3])}... | "
+                     f"{_f(run['rules']['macro_f1'])} | {_f(run['rules']['abstain_rate'] * 100):.1f}% | "
+                     f"{_f(run['ml']['macro_f1'])} | {_f(run['ml']['abstain_rate'] * 100):.1f}% | {per_class_ml} |")
     L.append("")
     return L
 
