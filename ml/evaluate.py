@@ -135,7 +135,9 @@ def render_report(meta: dict, rules: dict, ml: dict, ml_multiseed: dict = None) 
           f"{_f(ml['answered']['macro_f1']) if ml['answered'] else 'n/a'} |",
           f"| abstain rate | {_f(rules['abstain_rate'])} | {_f(ml['abstain_rate'])} |",
           f"| ms per prediction (single vector) | {rules['ms_per_prediction']:.4f} | "
-          f"{ml['ms_per_prediction']:.4f} |", ""]
+          f"{ml['ms_per_prediction']:.4f} |",
+          f"| threshold met 95% precision target | n/a | "
+          f"{'yes' if meta.get('precision_target_met', True) else 'no (default threshold kept)'} |", ""]
     if ml_multiseed:
         L += _loso_section(ml_multiseed)
     L += ["## Per-class F1 (all rows)", "", "| class | rules | LightGBM |", "|---|---|---|"]
