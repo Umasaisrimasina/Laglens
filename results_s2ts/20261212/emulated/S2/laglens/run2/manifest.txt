@@ -1,0 +1,16 @@
+scenario=S2
+label=EMULATED
+env=lab
+arm=laglens
+run=2
+seed=3
+date=20261212
+started=2026-12-12T15:54:55
+status=ok
+kernel=7.0.0-48-generic
+version_python=3.14.4
+version_iperf3=iperf 3.20 (cJSON 1.7.15)
+version_irtt=irtt version: 0.9.1
+version_tc=tc utility, iproute2-6.19.0, libbpf 1.6.3
+impairment_0=isp line down=100mbit up=20mbit
+impairment_1=base_delay=10ms

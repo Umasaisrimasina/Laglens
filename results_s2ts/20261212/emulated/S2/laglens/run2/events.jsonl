@@ -1,0 +1,18 @@
+{"event": "start", "op": "reset", "step": {"op": "reset"}, "t": 0.0}
+{"event": "end", "op": "reset", "step": {"op": "reset"}, "t": 2.302}
+{"event": "start", "op": "set_arm", "step": {"op": "set_arm"}, "t": 2.302}
+{"event": "end", "op": "set_arm", "step": {"op": "set_arm"}, "t": 7.34}
+{"event": "start", "op": "idle_probe", "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 7.34}
+{"event": "end", "op": "idle_probe", "result": {"samples": 460}, "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 17.349}
+{"event": "start", "op": "start_load", "step": {"kind": "iperf3_download", "op": "start_load", "out": "download.json", "seconds": 50, "streams": 4}, "t": 17.349}
+{"event": "end", "op": "start_load", "step": {"kind": "iperf3_download", "op": "start_load", "out": "download.json", "seconds": 50, "streams": 4}, "t": 17.35}
+{"event": "start", "op": "probe", "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 50}, "t": 17.35}
+{"at_s": 10.0, "event": "inject", "op": "inject", "step": {"action": "step_rate", "at_s": 10, "detail": "line 100 to 20 Mbps", "op": "inject", "rate": "20mbit", "truth": "LINE_DOWN"}, "t": 27.355, "t_end": 27.355, "t_start": 27.349, "truth": "LINE_DOWN"}
+{"at_s": 40.0, "event": "inject", "op": "inject", "step": {"action": "step_rate", "at_s": 40, "detail": "line back to 100 Mbps", "op": "inject", "rate": "100mbit"}, "t": 57.357, "t_end": 57.357, "t_start": 57.349, "truth": null}
+{"event": "end", "op": "probe", "result": {"samples": 2211}, "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 50}, "t": 67.354}
+{"event": "start", "op": "stop", "step": {"op": "stop"}, "t": 67.354}
+{"event": "end", "op": "stop", "step": {"op": "stop"}, "t": 67.475}
+{"event": "start", "op": "collect", "step": {"op": "collect"}, "t": 67.475}
+{"event": "end", "op": "collect", "step": {"op": "collect"}, "t": 69.005}
+{"event": "start", "op": "summarize", "step": {"op": "summarize"}, "t": 69.005}
+{"event": "end", "op": "summarize", "step": {"op": "summarize"}, "t": 69.04}

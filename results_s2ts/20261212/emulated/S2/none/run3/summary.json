@@ -1,0 +1,20 @@
+{
+  "label": "EMULATED",
+  "probe_samples": {
+    "idle": 459,
+    "load": 1709
+  },
+  "idle_ms": {
+    "p50": 13.1,
+    "p95": 13.4,
+    "p99": 13.4
+  },
+  "load_ms": {
+    "p50": 419.0,
+    "p95": 512.0,
+    "p99": 524.92
+  },
+  "jitter_ms_load": 203.39,
+  "download_goodput_mbps": 49.4,
+  "latency_increase_under_load_ms_p95": 498.9
+}
