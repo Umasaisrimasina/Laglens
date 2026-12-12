@@ -279,6 +279,12 @@ class NetemGuardShellTest(unittest.TestCase):
         line = next(i for i, ln in enumerate(ls) if "tbf rate" in ln)
         self.assertLess(netem, line)
 
+    def test_up_sets_conntrack_acct_in_ll_rtr(self):
+        r = self.sh('up')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        acct = [ln for ln in self.lines() if "nf_conntrack_acct=1" in ln and "ll-rtr" in ln]
+        self.assertTrue(acct, self.lines())
+
     def idle(self, text):
         f = self.t / "idle.txt"
         f.write_text(text)

@@ -109,6 +109,8 @@ Each run writes `results/<time>-<mode>/summary.json`. Copy the folder to `../res
 ```bash
 sudo ip netns exec ll-rtr tc -s -j qdisc show dev r1     > ../fixtures/real_tc_cake_r1.json
 sudo ip netns exec ll-rtr tc -s -j qdisc show dev ifb-wan > ../fixtures/real_tc_cake_ifb.json
+# testbed.sh up() already sets net.netfilter.nf_conntrack_acct=1 in ll-rtr, so the next
+# line is no longer required for the testbed; it is kept here only for a manual fixture capture.
 sudo ip netns exec ll-rtr sysctl -w net.netfilter.nf_conntrack_acct=1
 sudo ip netns exec ll-rtr conntrack -L -o extended        > ../fixtures/real_conntrack.txt
 sudo ip netns exec ll-cli ping -n -c 5 10.0.3.2           > ../fixtures/real_ping.txt

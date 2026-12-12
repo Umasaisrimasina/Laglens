@@ -30,6 +30,8 @@
 #     autorate = CAKE + cake-autorate; needs CAKE_AUTORATE_DIR (clone) and CAKE_AUTORATE_CONFIG
 #     (D6: skip and document if it does not work within 30 min)
 # laglens mode also writes daemon.log and decisions.jsonl (this run's events) into the run dir.
+# up() sets net.netfilter.nf_conntrack_acct=1 in ll-rtr (per-netns; the collector needs per-flow
+# byte counters for bulk classification).
 # Env: DOWN=100mbit UP=20mbit BASE_DELAY=10ms LOAD_S=30 IDLE_S=10 OUT=results
 set -euo pipefail
 
@@ -67,6 +69,8 @@ up() {
   addr cli c0 10.0.1.2/24; addr rtr r0 10.0.1.1/24; addr rtr r1 10.0.2.1/24
   addr isp i0 10.0.2.2/24; addr isp i1 10.0.3.1/24; addr srv s0 10.0.3.2/24
   for n in rtr isp; do ip netns exec "ll-$n" sysctl -qw net.ipv4.ip_forward=1; done
+  # per-netns: per-flow byte/packet counters in ll-rtr so the collector can classify bulk flows
+  ip netns exec ll-rtr sysctl -qw net.netfilter.nf_conntrack_acct=1 2>/dev/null || true
   ip -n ll-cli route add default via 10.0.1.1; ip -n ll-rtr route add default via 10.0.2.2
   ip -n ll-isp route add 10.0.1.0/24 via 10.0.2.1; ip -n ll-srv route add default via 10.0.3.1
   if [[ -d /proc/sys/net/ipv6 ]]; then  # dual-stack (brief: IPv6 where available)

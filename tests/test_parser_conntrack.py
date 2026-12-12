@@ -31,6 +31,18 @@ class ConntrackTest(unittest.TestCase):
     def test_garbage(self):
         self.assertEqual(parse_conntrack("conntrack v1.4: 5 flow entries\n\n"), [])
 
+    def test_accounting_bytes_with_family_token(self):
+        """With accounting on, `-o extended` prepends ipv4/ipv6; bytes/packets must still parse."""
+        line = ("ipv4     2 tcp      6 431999 ESTABLISHED "
+                "src=10.0.1.2 dst=203.0.113.50 sport=40312 dport=443 packets=52000 bytes=2800000 "
+                "src=203.0.113.50 dst=10.0.1.2 sport=443 dport=40312 packets=98000 "
+                "bytes=145000000 [ASSURED] mark=0 use=1")
+        (e,) = parse_conntrack(line)
+        self.assertEqual(e.family, 4)
+        self.assertGreater(e.orig_bytes, 0)
+        self.assertGreater(e.reply_bytes, 0)
+        self.assertEqual((e.orig_bytes, e.reply_bytes), (2800000, 145000000))
+
     def test_real(self):
         files = real("real_conntrack_*")
         if not files:

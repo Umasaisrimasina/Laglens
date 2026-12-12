@@ -70,14 +70,21 @@ print(json.load(open(sys.argv[1]))["dashboard"]["port"])' "$here/../configs/lab.
   sleep 5
 
   echo "[mark] ${LOAD_S}s 4-flow download, sampling bulk4 every ${SAMPLE_S}s (BOOST=$BOOST)"
+  # diagnostics: record the router's conntrack accounting (bulk classification depends on it)
+  ip netns exec ll-rtr sysctl net.netfilter.nf_conntrack_acct > "$dir/conntrack_acct.txt" 2>&1 || true
   ip netns exec ll-cli iperf3 -c 10.0.3.2 -R -P 4 -t "$LOAD_S" -J > "$dir/download.json" &
-  local ipf=$! t0 posted=0 now_s
+  local ipf=$! t0 posted=0 dumped=0 now_s
   t0=$(date +%s)
   : > "$dir/mark_samples.txt"
   [[ $BOOST == 1 ]] && : > "$dir/boost_samples.txt"
   while kill -0 "$ipf" 2>/dev/null; do
     now_s=$(date +%s)
     { echo "# $now_s"; ip netns exec ll-rtr nft -n list set inet laglens bulk4 2>&1; } >> "$dir/mark_samples.txt" || true
+    if (( dumped == 0 )); then   # once during the load: show the client's accounted flows
+      dumped=1
+      { ip netns exec ll-rtr conntrack -L -o extended 2>&1 | grep "$CLIENT_IP" | head; } \
+        > "$dir/conntrack_midrun.txt" 2>&1 || true
+    fi
     if [[ $BOOST == 1 ]]; then
       if (( posted == 0 && now_s - t0 >= 10 )); then
         posted=1

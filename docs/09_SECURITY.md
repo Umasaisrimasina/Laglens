@@ -63,6 +63,8 @@ PrivateTmp=yes
 ```
 `tc`, `nft` and `ip` need `CAP_NET_ADMIN`; `ping` needs `CAP_NET_RAW`. Check on the PC that all tools work under these capabilities; if one doesn't, document it.
 
+A real gateway must set `net.netfilter.nf_conntrack_acct=1` (persisted via `/etc/sysctl.d/90-laglens.conf` by `deploy/pc_gateway_setup.sh`, applied live with `sysctl -qw`) because the collector's per-flow byte counters, and therefore bulk classification, depend on it.
+
 ## 6. Production gaps (for the limitations slide)
 - Operator authentication and authorisation: TR-369/USP end-to-end security with TLS/mTLS and controller trust.
 - Signed updates and the LCM container sandbox.

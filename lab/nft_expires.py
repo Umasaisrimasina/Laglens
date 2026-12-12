@@ -109,6 +109,7 @@ def check(d, ip, boost, boost_min):
                 fails.append("boost expires rose (it is added once and must only count down)")
 
     errs = []
+    tick_classes = {}   # diagnostic: max per-class flow count the daemon logged in `tick` events
     dec = d / "decisions.jsonl"
     if dec.exists():
         for line in dec.read_text().splitlines():
@@ -118,6 +119,11 @@ def check(d, ip, boost, boost_min):
                 continue
             if e.get("type") == "error":
                 errs.append(e.get("message") or e.get("where") or "error")
+            elif e.get("type") == "tick":
+                for cls, n in (e.get("classes") or {}).items():
+                    if isinstance(n, int) and n > tick_classes.get(cls, 0):
+                        tick_classes[cls] = n
+    rep["tick_classes"] = tick_classes
     rep["error_events"] = len(errs)
     if errs:
         fails.append(f"{len(errs)} error events in decisions.jsonl, first: {errs[0]}")

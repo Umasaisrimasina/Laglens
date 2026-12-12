@@ -26,7 +26,7 @@ down() {
   nft delete table inet laglens_ui 2>/dev/null || true
   rm -f "$SYSCTL_FILE" "$DNSMASQ_FILE"
   systemctl restart dnsmasq 2>/dev/null || true
-  echo "gateway setup removed (forwarding sysctls stay until reboot; LAN address kept)"
+  echo "gateway setup removed (forwarding/accounting sysctls stay until reboot; LAN address kept)"
 }
 
 if [[ $mode == "down" ]]; then down; exit 0; fi
@@ -43,12 +43,13 @@ gw=${LAN_ADDR%/*}
 ip link set "$LAN_IF" up
 ip addr replace "$LAN_ADDR" dev "$LAN_IF"
 
-# 2. Forwarding, now and across reboots
+# 2. Forwarding and conntrack accounting, now and across reboots
 cat >"$SYSCTL_FILE" <<SYS
 net.ipv4.ip_forward=1
 net.ipv6.conf.all.forwarding=1
+net.netfilter.nf_conntrack_acct=1
 SYS
-sysctl -qw net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1
+sysctl -qw net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1 net.netfilter.nf_conntrack_acct=1
 
 # 3. NAT and dashboard firewall: our own tables, replaced atomically
 nft delete table ip laglens_nat 2>/dev/null || true
