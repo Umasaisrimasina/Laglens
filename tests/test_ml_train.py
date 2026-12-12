@@ -157,6 +157,20 @@ class LosoEvalTest(unittest.TestCase):
         self.assertTrue(0.0 <= res["rules"]["macro_f1"]["mean"] <= 1.0)
         self.assertEqual(set(res["ml"]["per_class"]), set(CLASSES))
 
+    def test_loso_section_formatting(self):
+        # Regression test: ensure _loso_section doesn't crash on format strings
+        spread = {"mean": 0.5, "min": 0.4, "max": 0.6}
+        side = {"macro_f1": spread, "abstain_rate": spread, "per_class": {c: spread for c in CLASSES}}
+        m = {"n_sessions": 15, "n_folds": 3, "seeds": [1, 2], "n_runs": 6, "ml": side, "rules": side,
+             "runs": [{"fold": 0, "seed": 1, "held_out": ["voice-0", "game-0", "video-0"],
+                       "ml": {"macro_f1": 0.8, "per_class": {c: 0.5 for c in CLASSES}, "abstain_rate": 0.1},
+                       "rules": {"macro_f1": 0.6, "per_class": {c: 0.4 for c in CLASSES}, "abstain_rate": 0.2}}]}
+        text = "\n".join(ev._loso_section(m))
+        self.assertIn("0.500 (0.400 to 0.600)", text)
+        self.assertIn("fold", text)
+        self.assertIn("10.0%", text)  # abstain_rate formatting
+        self.assertIn("20.0%", text)
+
 
 if __name__ == "__main__":
     unittest.main()

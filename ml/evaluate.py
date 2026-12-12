@@ -271,8 +271,8 @@ def _loso_section(m: dict) -> list[str]:
         for run in m["runs"]:
             per_class_ml = ", ".join(f"{c}={_f(run['ml']['per_class'][c])}" for c in CLASSES)
             L.append(f"| {run['fold']} (seed {run['seed']}) | {', '.join(run['held_out'][:3])}... | "
-                     f"{_f(run['rules']['macro_f1'])} | {_f(run['rules']['abstain_rate'] * 100):.1f}% | "
-                     f"{_f(run['ml']['macro_f1'])} | {_f(run['ml']['abstain_rate'] * 100):.1f}% | {per_class_ml} |")
+                     f"{_f(run['rules']['macro_f1'])} | {run['rules']['abstain_rate'] * 100:.1f}% | "
+                     f"{_f(run['ml']['macro_f1'])} | {run['ml']['abstain_rate'] * 100:.1f}% | {per_class_ml} |")
     L.append("")
     return L
 
@@ -333,9 +333,20 @@ def main(argv=None) -> int:
     except Exception as e:
         print(f"evaluate: {e}", file=sys.stderr)
         return 2
-    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    with open(args.out, "w") as fh:
-        fh.write(render_report(build_meta(rows, info, args.data, bool(ml_multiseed)), rules, ml, ml_multiseed))
+    out_dir = os.path.dirname(args.out) or "."
+    os.makedirs(out_dir, exist_ok=True)
+    # Build report first, then write atomically to avoid truncation on crash
+    report_text = render_report(build_meta(rows, info, args.data, bool(ml_multiseed)), rules, ml, ml_multiseed)
+    tmp_out = os.path.join(out_dir, f".{os.path.basename(args.out)}.tmp")
+    try:
+        with open(tmp_out, "w") as fh:
+            fh.write(report_text)
+        os.replace(tmp_out, args.out)
+    finally:
+        try:
+            os.remove(tmp_out)
+        except (OSError, FileNotFoundError):
+            pass
     print(f"evaluate: wrote {args.out}")
     return 0
 
