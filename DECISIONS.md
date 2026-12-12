@@ -47,3 +47,6 @@ Each item has a **recommendation** and a **decide-by** time. All times are IST. 
 
 ## Follow-up: ISP-side upload shaping (deferred)
 Optional: shape upload on ll-isp i1 with a tbf child under the netem root. Deferred because it would change none-mode upload behaviour and make earlier smoke results non-comparable. For now isp_line leaves the netem root on i1 alone (EMULATED, SMOKE ONLY).
+
+## Follow-up: shared RTT probe cannot separate a loaded up+down (deferred)
+The estimator uses one RTT probe per WAN shared by both directions, so when an upload and a download are both busy it cannot tell which direction caused the delay. In `LOAD_DIR=both` the running download holds the shared RTT high, every upward probe on the upload reads as congestion, and the upload snaps to about 5489 kbit and oscillates up to about 6360 (the probe ceiling `5489 × 1.2 = 6587`) roughly every 35 s, never nearing the 20 Mbit line. This is expected behaviour of the shared-probe design, not a bug; see `docs/02_MODULES_AND_INTERFACES.md` §5.5 "Known limitation (shared RTT probe, loaded up+down)" for the full number trace. The fix (a per-direction delay signal, or separate up and down probes) is deferred and tied to the ISP-side upload shaping follow-up above. EMULATED, SMOKE ONLY; VM observation UNVERIFIED.
