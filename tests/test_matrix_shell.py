@@ -127,5 +127,80 @@ class MatrixRetryTest(unittest.TestCase):
         self.assertEqual((self.cell() / aside / "evidence.txt").read_text(), "old")
 
 
+# chown stub: record args; never fail. id stub: echo a group for `id -gn USER`.
+CHOWN_STUB = """#!/usr/bin/env bash
+echo "chown $*" >> "$STUB_LOG"
+exit 0
+"""
+ID_STUB = """#!/usr/bin/env bash
+echo "id $*" >> "$STUB_LOG"
+if [[ $1 == -gn ]]; then echo staff; fi
+exit 0
+"""
+
+
+class MatrixGiveBackTest(unittest.TestCase):
+    """Under sudo the matrix hands results/<date> back to $SUDO_USER on every exit path.
+
+    EUID is readonly and this test is not root, so (like test_testbed_shell.py's give_back
+    test) we run a copy of the script with $EUID replaced by 0 to take the sudo branch, and
+    assert via a stub `chown` on PATH that the right command is issued (not real ownership).
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        self.bin = t / "bin"
+        self.bin.mkdir()
+        (self.bin / "python3").write_text(PY_STUB)
+        (self.bin / "chown").write_text(CHOWN_STUB)
+        (self.bin / "id").write_text(ID_STUB)
+        for name in ("python3", "chown", "id"):
+            (self.bin / name).chmod(0o755)
+        # A repo layout so $0-relative here/repo resolve and the scenario check passes.
+        (t / "lab").mkdir()
+        (t / "scenarios").mkdir()
+        (t / "scenarios" / "S1.json").write_text("{}")
+        self.script = t / "lab" / "run_matrix.sh"
+        self.script.write_text(MATRIX.read_text().replace("$EUID", "0"))  # pretend root
+        self.script.chmod(0o755)
+        self.res = t / "results"
+        self.log = t / "stub.log"
+        self.count = t / "count"
+
+    def call(self, *args, fails=0):
+        env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_LOG": str(self.log),
+               "STUB_COUNT": str(self.count), "STUB_FAILS": str(fails), "STUB_RC": "1",
+               "STUB_SKIP": "", "MATRIX_SKIP_PRIV_CHECK": "1", "MATRIX_RETRY_PAUSE": "0",
+               "SUDO_USER": "uma", "HOME": self.tmp.name}
+        argv = ["bash", str(self.script), "--scenarios", "S1", "--arms", "none", "--runs", "1",
+                "--date", "20260101", "--results", str(self.res), "--retries", "0", *args]
+        try:
+            return subprocess.run(argv, env=env, capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired as e:
+            self.fail(f"run_matrix.sh hung for 60 s: {e.stderr}")
+
+    def chowns(self):
+        if not self.log.exists():
+            return []
+        return [ln for ln in self.log.read_text().splitlines() if ln.startswith("chown")]
+
+    def test_successful_run_chowns_day_back_to_sudo_user(self):
+        r = self.call(fails=0)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.chowns(), [f"chown -R uma:staff {self.res}/20260101"])
+
+    def test_failing_run_still_chowns_day(self):
+        r = self.call(fails=99)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(self.chowns(), [f"chown -R uma:staff {self.res}/20260101"])
+
+    def test_dry_run_does_not_chown(self):
+        r = self.call("--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.chowns(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

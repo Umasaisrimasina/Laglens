@@ -75,12 +75,21 @@ day="$RESULTS/$DATE"
 runs_total=$(( ${#SC[@]} * ${#AR[@]} * RUNS ))
 [[ $IPV6 -eq 1 ]] && runs_total=$(( runs_total + ${#AR[@]} ))
 
+give_back() {  # under sudo, hand the matrix output back to the invoking user (never fatal)
+  [[ $EUID -eq 0 && -n ${SUDO_USER:-} && $SUDO_USER != root ]] || return 0
+  chown -R "$SUDO_USER:$(id -gn "$SUDO_USER" 2>/dev/null || echo "$SUDO_USER")" "$day" 2>/dev/null || true
+  return 0
+}
+
 if [[ $DRY -eq 0 ]]; then
   if [[ ${MATRIX_SKIP_PRIV_CHECK:-0} != 1 ]]; then   # =1 is for the stubbed shell tests only
   [[ $(uname -s) == Linux ]] || { echo "run_matrix.sh needs Linux (use --dry-run elsewhere)" >&2; exit 1; }
   [[ $EUID -eq 0 ]] || { echo "run_matrix.sh must run as root (network namespaces)" >&2; exit 1; }
   fi
   mkdir -p "$day"
+  # real runs only (never --dry-run): chown the day tree back to the invoking user on every
+  # exit path (success, exit 1, or interrupt). _rc keeps the script's own exit status intact.
+  trap '_rc=$?; give_back; trap - EXIT; exit $_rc' EXIT INT TERM
   mf="$day/matrix_manifest.txt"
   {  # appended, never overwritten: one block per invocation
     echo "== matrix started $(date -Iseconds)"
