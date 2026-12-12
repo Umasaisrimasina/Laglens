@@ -137,18 +137,10 @@ router_mode() {
     modprobe ifb 2>/dev/null || true
     ip -n ll-rtr link add ifb-wan type ifb
     ip -n ll-rtr link set ifb-wan up
-
-    # Capture stderr and tc state on each tc command failure (for diagnostics, non-blocking)
-    local err_log="$2/arm_cake_error.txt" rc
-    tc -n ll-rtr qdisc add dev r1 root cake bandwidth "${u}kbit" diffserv4 dual-srchost nat 2>>"$err_log" || \
-      { rc=$?; { echo "Failed: tc qdisc add dev r1 root"; tc -n ll-rtr qdisc show 2>&1; } >> "$err_log"; return $rc; }
-    tc -n ll-rtr qdisc add dev r1 handle ffff: ingress 2>>"$err_log" || \
-      { rc=$?; { echo "Failed: tc qdisc add ffff ingress"; tc -n ll-rtr qdisc show 2>&1; } >> "$err_log"; return $rc; }
-    tc -n ll-rtr filter add dev r1 parent ffff: matchall action mirred egress redirect dev ifb-wan 2>>"$err_log" || \
-      { rc=$?; { echo "Failed: tc filter add"; tc -n ll-rtr qdisc show 2>&1; } >> "$err_log"; return $rc; }
-    tc -n ll-rtr qdisc add dev ifb-wan root cake bandwidth "${d}kbit" diffserv4 dual-dsthost nat ingress 2>>"$err_log" || \
-      { rc=$?; { echo "Failed: tc qdisc add ifb-wan"; tc -n ll-rtr qdisc show 2>&1; } >> "$err_log"; return $rc; }
-
+    tc -n ll-rtr qdisc add dev r1 root cake bandwidth "${u}kbit" diffserv4 dual-srchost nat
+    tc -n ll-rtr qdisc add dev r1 handle ffff: ingress
+    tc -n ll-rtr filter add dev r1 parent ffff: matchall action mirred egress redirect dev ifb-wan
+    tc -n ll-rtr qdisc add dev ifb-wan root cake bandwidth "${d}kbit" diffserv4 dual-dsthost nat ingress
     if [[ $mode == autorate ]]; then
       start_autorate "$2"
     fi
