@@ -54,7 +54,13 @@ One block per segment. Read at a steady pace, pause at clip changes. Total 2:40.
 
 ## PRODUCTION AND LIMITS  [2:20-2:35, 15 s]
 
-# In production an ISP would push it to gateways over TR-369. Limits: emulated results only, Wi-Fi control needs driver support, no scale tests.
+**Variant A (no numbers, use this unless summary.json exists):**
+
+# Limits: emulated lab results and no scale tests. Tonight we also ran a quick real-home check on a 40 Mbps Airtel line, one wired laptop, no automated gate; the full gated test is next.
+
+**Variant B (only after results/20261213/real_home_quick/summary.json exists; fill the placeholders from it, read nothing else, say "real home, quick test"):**
+
+# Limits: emulated lab results. Tonight we also ran a quick real-home check, one wired laptop, no automated gate, N=2: call delay {NONE_P95_MS} milliseconds with no control, {LAGLENS_P95_MS} with LagLens. The full gated test is next.
 
 ---
 

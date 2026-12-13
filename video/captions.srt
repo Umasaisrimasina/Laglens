@@ -167,21 +167,29 @@ On S1, LagLens only matches a static shaper, and keeps 89.
 8 percent of goodput, under our 90 percent target.
 
 43
-00:02:20,000 --> 00:02:27,030
-In production an ISP would push it to gateways over TR-369.
+00:02:20,000 --> 00:02:23,500
+Limits: emulated lab results and no scale tests.
 
 44
-00:02:27,030 --> 00:02:27,670
-Limits:
+00:02:23,500 --> 00:02:27,200
+Tonight we also ran a quick real-home check
 
 45
-00:02:27,670 --> 00:02:34,700
-emulated results only, Wi-Fi control needs driver support, no scale tests.
+00:02:27,200 --> 00:02:29,900
+on a 40 Mbps Airtel line,
 
 46
+00:02:29,900 --> 00:02:32,300
+one wired laptop, no automated gate;
+
+47
+00:02:32,300 --> 00:02:34,700
+the full gated test is next.
+
+48
 00:02:35,000 --> 00:02:37,880
 Team Freaks, GITAM.
 
-47
+49
 00:02:37,880 --> 00:02:39,800
 Thank you.

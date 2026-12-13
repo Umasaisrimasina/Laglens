@@ -149,6 +149,14 @@ def chart_bars(ids, x, y, w, h, title, unit, series, maxv, note=None):
 
 # --------------------------------------------------------------------------- slide content
 REPO = "https://github.com/Umasaisrimasina/Laglens"
+
+# Real-home quick test numbers. Leave None until results/20261213/real_home_quick/summary.json
+# exists. Then fill ONLY from that file, for example:
+#   REAL_QUICK = "none p95 X ms, laglens p95 Y ms"
+# One line is added to the "Done tonight" cell, labelled as below. Never type numbers from memory.
+REAL_QUICK = None
+REAL_QUICK_LABEL = "REAL HOME quick test (manual procedure, no automated gate), N=2"
+
 LABEL = "EMULATED (lab network namespaces in a VM, 100/20 Mbps, base RTT 10 ms)"
 
 
@@ -316,26 +324,33 @@ def slides_content():
             fill = INK if n == "rtr" else LIGHT
             tc = WHITE if n == "rtr" else INK
             lines = d.split("\n")
-            p = para(n, 16, True, tc, "ctr", after=3) + "".join(para(l, 11, False, tc, "ctr", after=1) for l in lines)
-            o.append(shape(ids, xx, 2.15, bw, 1.45, p, fill=fill, line=MID, anchor="ctr", name="Node"))
+            p = para(n, 14, True, tc, "ctr", after=2) + "".join(para(l, 10, False, tc, "ctr", after=0) for l in lines)
+            o.append(shape(ids, xx, 2.05, bw, 1.1, p, fill=fill, line=MID, anchor="ctr", name="Node"))
             if k < 3:
-                o.append(arrow(ids, xx + bw, 2.87, xx + bw + gap, 2.87))
-        o.append(text(ids, 0.6, 3.85, 6.0, 0.3, para("Scenarios and arms", 14, True, ACCENT), inset=0.0))
-        o.append(text(ids, 0.6, 4.15, 6.0, 2.9, "".join([
-            para("Measured: S1 (download during a call) and S2 (line drops 100 to 20 Mbps), N=3. Also S3, F and S1v6 (slide 8).", 13, bullet=True, after=5),
-            para("Arms: none, static CAKE, LagLens. N=3 runs per arm (S3 N=3; F N=1, LagLens arm; S1v6 N=1).", 13, bullet=True, after=5),
-            para("Defined, not measured: S4, S5.", 13, bullet=True, after=5),
-            para("Autorate arm not run.", 13, bullet=True, after=5)])))
-        o.append(text(ids, 6.9, 3.85, 5.8, 0.3, para("How a run is scored", 14, True, ACCENT), inset=0.0))
-        o.append(text(ids, 6.9, 4.15, 5.8, 2.9, "".join([
-            para("Call-like probe: a ping every 20 ms, idle first, then under load.", 13, bullet=True, after=5),
-            para("Added latency = probe RTT under load minus the median idle RTT of the same run.", 13, bullet=True, after=5),
-            para("VM timing noise applies to every latency number.", 13, bullet=True, after=5),
-            para("Results come from scripted runs (lab/run_matrix.sh) and are summarised by analysis/summarize_matrix.py.", 13, bullet=True, after=5)])))
+                o.append(arrow(ids, xx + bw, 2.6, xx + bw + gap, 2.6))
+        o.append(text(ids, 0.6, 3.25, 6.0, 0.3, para("Scenarios and arms", 13, True, ACCENT), inset=0.0))
+        o.append(text(ids, 0.6, 3.52, 6.0, 1.7, "".join([
+            para("Measured: S1 (download during a call) and S2 (line drops 100 to 20 Mbps), N=3. Also S3, F and S1v6 (slide 8).", 11, bullet=True, after=2),
+            para("Arms: none, static CAKE, LagLens. N=3 per arm (S3 N=3; F N=1, LagLens arm; S1v6 N=1).", 11, bullet=True, after=2),
+            para("Defined, not measured: S4, S5. Autorate arm not run.", 11, bullet=True, after=0)])))
+        o.append(text(ids, 6.9, 3.25, 5.8, 0.3, para("How a run is scored", 13, True, ACCENT), inset=0.0))
+        o.append(text(ids, 6.9, 3.52, 5.8, 1.7, "".join([
+            para("Call-like probe: a ping every 20 ms, idle first, then under load.", 11, bullet=True, after=2),
+            para("Added latency = probe RTT under load minus the median idle RTT of the same run.", 11, bullet=True, after=2),
+            para("VM timing noise applies to every latency number. Scripted runs: lab/run_matrix.sh, summarised by analysis/summarize_matrix.py.", 11, bullet=True, after=0)])))
+        o.append(text(ids, 0.6, 5.2, 12.1, 0.3, para("Real-home testing: planned vs done vs next (docs/14)", 13, True, ACCENT), inset=0.0))
+        done = ("Quick S1, one wired laptop, none vs laglens, N=2, manual procedure, no automated gate. Results: see REPORT.md.")
+        done_cell = done if not REAL_QUICK else [(done + " ", False, INK), (REAL_QUICK_LABEL + ": " + REAL_QUICK, True, INK)]
+        pl = [["Planned: full real-home test", "Done tonight", "Next"],
+              ["Gates G1-G7. S1 + S3-lite, N=3. Two laptops + phone via the TP-Link switch, IPv6 off.",
+               done_cell,
+               "Full gated test. Wi-Fi airtime with an mt76 AP."]]
+        o.append(table(ids, 0.6, 5.55, [4.4, 4.5, 3.2], 0.5, pl, size=10))
         return "".join(o)
     S.append(("Prototype and testbed", s7,
               "Voice (S1 segment): \"A download fills the line's queue. LagLens moves the call to the priority lane and shapes the download.\" "
-              "Testbed: cli, rtr, isp, srv namespaces (lab/testbed.sh). EMULATED only."))
+              "Testbed: cli, rtr, isp, srv namespaces (lab/testbed.sh). EMULATED only. "
+              "Table: planned full real-home test (docs/14), what was done tonight (quick S1, manual procedure, no automated gate), and what is next. No real-home numbers unless REAL_QUICK is filled from summary.json."))
 
     # ---- 8 Results
     def s8(ids):
@@ -393,7 +408,7 @@ def slides_content():
         o.append(text(ids, 6.9, 4.25, 5.8, 2.7, "".join([
             para("One plain sentence per verdict, action and outcome.", 13, bullet=True, after=5),
             para("Wi-Fi verdicts add advice, for example moving a device to 5 GHz.", 13, bullet=True, after=5),
-            para("No screenshot is included in this deck; the clips for it are planned, not recorded.", 13, bullet=True, after=5),
+            para("No screenshot is included in this deck; the clips for it are recorded.", 13, bullet=True, after=5),
             para("Names on screen are synthetic.", 13, bullet=True, after=5)])))
         return "".join(o)
     S.append(("Dashboard, intent and Lag Report", s9,
