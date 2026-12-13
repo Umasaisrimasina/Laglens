@@ -16,6 +16,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [ ] **P8** (Round 2 prep done: deck, narration, teleprompter, captions, recording checklist, edit guide, video assets, `SUBMISSION_CHECKLIST.md` re-checked 13 Dec with zero number mismatches; pending by hand: PDF re-export (at most 10 MB), clips, CapCut edit (at most 45 MB, 2:55), submit) Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
 
 - [ ] **Real-home quick test (13 Dec): attempted, INCONCLUSIVE.** Gateway and routing worked; load capture failed (0.0 Mbps goodput in every run, both arms). No REAL HOME result. Open: dnsmasq port 53 conflict (static IP used), client load not generated, Boost button showed no confirmation (no token saved? unconfirmed). See `docs/15_QUICK_REAL_TEST.md` "Outcome 13 Dec".
+- [ ] **Corrected REAL HOME rerun: PENDING VERIFIED RERUN.** Unresolved template, not a result: validity `{{REAL_VALIDITY}}`; label `{{REAL_LABEL}}`; date `{{REAL_DATE}}`; N=`{{REAL_N}}` per arm; added p95 none / LagLens `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms; goodput none / LagLens `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps; sources `{{REAL_SUMMARY_PATH}}`, `{{REAL_REPORT_PATH}}`. Fill only after nonzero WAN goodput in both arms and saved routing evidence. See `FINAL_RESULTS_PLACEHOLDERS.md`; unresolved tokens block submission.
 
 ## Specs
 | Spec | Tasks done |

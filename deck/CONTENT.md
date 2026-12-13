@@ -120,6 +120,13 @@
 - Base RTT: 10 ms
 - Bandwidth: 100/20 Mbps
 
+**REAL HOME: PENDING VERIFIED RERUN (template, not a result):**
+- N per arm: `{{REAL_N}}`
+- Added latency p95 median, none / LagLens: `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms
+- Goodput median, none / LagLens: `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps
+- Sources: `{{REAL_SUMMARY_PATH}}`; `{{REAL_REPORT_PATH}}`
+- Keep unfilled unless both arms have nonzero WAN goodput and routing evidence. The prior run remains inconclusive because every run reported 0.0 Mbps goodput. Unresolved tokens block submission. Full template: `FINAL_RESULTS_PLACEHOLDERS.md`.
+
 ---
 
 ## Slide 8: Results (EMULATED; S1, S2, S3 N=3 per arm; F and S1v6 N=1)

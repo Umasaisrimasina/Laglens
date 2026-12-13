@@ -85,8 +85,9 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 - Source: slide 10.
 - Voice (single honest version, 35 words, 140 wpm limit): "Limits: no scale tests. We also tried a real-home run on a 40 Mbps Airtel line. The gateway worked, but the download load did not register, so it is inconclusive and our numbers stay emulated."
 - Real-home facts behind it: gateway came up, routing worked, but goodput was 0.0 Mbps in every run in both arms, so no comparison is possible. Do not show the real-home numbers, do not use the REAL HOME label as a result.
+- **OPTIONAL REPLACEMENT, INACTIVE UNTIL VERIFIED:** "Real home, `{{REAL_N}}` runs per arm: added delay p95 was `{{REAL_NONE_ADDED_P95_MED_MS}}` milliseconds with no control and `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` with LagLens. Goodput was `{{REAL_NONE_GOODPUT_MED_MBPS}}` against `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` megabits." Source: `{{REAL_REPORT_PATH}}` and `{{REAL_SUMMARY_PATH}}`; label `{{REAL_LABEL}}`, date `{{REAL_DATE}}`. Activate this paragraph only after both arms have nonzero WAN goodput, routing evidence is saved, every validity rule in `FINAL_RESULTS_PLACEHOLDERS.md` passes, and every token is resolved. Until then, the active voice above remains unchanged.
 - Trimmed to stay in 15 s: the TR-369 sentence (still on slide 10) and the Wi-Fi driver limit (still on slide 10).
-- Numbers: none.
+- Numbers: none in the active version.
 
 ### 10. End (2:35-2:40)
 

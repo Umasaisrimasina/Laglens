@@ -1,6 +1,6 @@
 # SUBMISSION CHECKLIST (Round 2)
 
-Checked on 12 Dec 2026 (re-checked 13 Dec 2026, section 1b) against `deck/LagLens_Round2.pptx` (10 slides). Slide text was extracted from the pptx XML (zipfile + `a:t` text) and compared with the source files by hand. All results are EMULATED (lab netns inside a VM, 100/20 Mbps, base RTT 10 ms). No real-home number is on any slide.
+Checked on 12 Dec 2026 (re-checked 13 Dec 2026, sections 1b and 1c) against `deck/LagLens_Round2.pptx` (10 slides). Slide text was extracted from the pptx XML (zipfile + `a:t` text) and compared with the source files by hand. All completed results are EMULATED (lab netns inside a VM, 100/20 Mbps, base RTT 10 ms). Slide 7 contains a clearly labelled `PENDING VERIFIED RERUN` token block, not real-home values.
 
 Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPORT.md` (the S2 section of `results_n3` is superseded and not used). S3 = `results_s3/20261212/REPORT.md`. F = `results_f/20261212/REPORT.md`. S1v6 = `results_s1v6/20261212/REPORT.md`. S2 goodput = `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json` (`download_goodput_mbps`, the REPORT has no goodput column). Classifier = `results/ml/report.md`.
 
@@ -53,15 +53,34 @@ Every number in the pptx slide XML and notes, `video/NARRATION.md`, `video/TELEP
 Findings:
 - Mismatches: none. No real-home number on any slide, in the narration, teleprompter, captions or README.
 - Honest-reporting lines that must stay visible (slide 8/10 or voice): LagLens = static in S1/S3; 89.8% < 90% goodput target; S2 goodput cost (30.7 vs 45.8 Mbps); HOME_UPLOADER missed; classifier depends on the remote port (0.871 to 0.595); **real-home load capture failed (0 Mbps goodput), reported as inconclusive, not used as a result**.
-- Narration variant B (needed a filled `summary.json`) is removed. The production line says the real-home comparison is inconclusive. There is no step to fill `REAL_QUICK` or placeholders.
+- Narration variant B (needed a filled `summary.json`) remains inactive. The production line says the real-home comparison is inconclusive. A new optional replacement paragraph and the slide 7 token block must remain unresolved and inactive until the validity gate in `FINAL_RESULTS_PLACEHOLDERS.md` passes.
 - Unlabelled numbers: none. The only numbers without "EMULATED" next to them are the 41 of 47 (cited study) and the Lag Report example (slide 9, labelled "not a measurement").
 - No target is shown as a result. 89.8 % and 89.9 % are stated as below the 90 % target.
 - Roll numbers on slide 1: Uma Sai Sri Masina 2023000511, Movva Chenna Kesav 2023000452. Match.
 - Slide 10 link: `github.com/Umasaisrimasina/Laglens` under "Code, setup and results". Present. It is text, not a hyperlink; judges must be able to open the repo (D12).
 - Fixed: `video/EDIT_GUIDE.md` and `video/NARRATION.md` used old clip and asset names (C5, C6, C1_hook_freeze, caption_card_Mx, label_real_call). They now use the names in `RECORDING_CHECKLIST.md` and `video/assets/`.
 - Slide 9 says "the clips for it are planned, not recorded". Edit that line in `deck/tools/build_deck.py` and rebuild the deck before the final PDF export if the clips exist by then; otherwise the sentence stays true.
-- The PDF on disk (1,665,221 bytes) is stale: it predates the deck rebuild (`LagLens_Round2.pptx`, 1,010,262 bytes). Re-export before upload. Slides 5, 8 and 10 were tightened but not rendered, so check them for text overflow in the exported PDF.
+- The PDF on disk (1,665,221 bytes) is stale: it predates the deck rebuild (`LagLens_Round2.pptx`, 1,011,381 bytes). Re-export before upload. Slides 5, 7, 8 and 10 must be checked for text overflow in the exported PDF.
 - Video length: `NARRATION.md` totals 160 s (2:40). The portal limit is 3:00; the target is 2:55 at most.
+
+## 1c. PENDING VERIFIED RERUN replacement gate
+
+The slide 7 block and the submission-facing docs contain unresolved template fields, not results. The prior run remains inconclusive because every run reported 0.0 Mbps goodput. Do not fill a token unless both arms have nonzero WAN goodput and saved routing evidence proves client traffic traversed the gateway and intended WAN. Use `results/20261213/real_home_quick/summary.json` and `REPORT.md`, or a new dated rerun path supplied by Uma. The canonical field list and source requirements are in `FINAL_RESULTS_PLACEHOLDERS.md`.
+
+- Validity / exact label / date / N per arm: `{{REAL_VALIDITY}}` / `{{REAL_LABEL}}` / `{{REAL_DATE}}` / `{{REAL_N}}`
+- Added p95 median, none / LagLens: `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms
+- Goodput median, none / LagLens: `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps
+- Loss, none / LagLens: `{{REAL_NONE_LOSS_PCT}}` / `{{REAL_LAGLENS_LOSS_PCT}}` %
+- Gateway / gate: `{{REAL_GATEWAY_STATUS}}` / `{{REAL_GATE_STATUS}}`
+- Sources: `{{REAL_SUMMARY_PATH}}`; `{{REAL_REPORT_PATH}}`
+
+Before PPTX, PDF, or video export, run:
+
+```bash
+git grep -n -E '\{\{REAL_' -- '*.md' '*.py'
+```
+
+The command must print nothing. Any unresolved token blocks submission. Then rebuild only the PPTX with `python3 deck/tools/build_deck.py`, confirm 10 slides and inspect slide 7 for fit. Manually re-export `deck/LagLens_Round2.pdf`; this repository does not rebuild the PDF.
 
 ## 2. Content checks
 
@@ -122,7 +141,7 @@ Real values found: none. A real token, key or Wi-Fi password was not seen in any
 | 2 | Video, MP4 (`LagLens_demo.mp4`) | 50 MB maximum, 3:00 maximum | 45 MB or less, 2:55 or less | Not recorded or edited yet. Plan: 2:40, about 38 MB (`video/EDIT_GUIDE.md`). |
 | - | Repo | The portal has no repo field | Link on slide 10 | `github.com/Umasaisrimasina/Laglens` on slide 10 under "Code, setup and results". |
 
-The pptx (1,010,262 bytes) is not an upload item. Do not commit the video or clips.
+The pptx (1,011,381 bytes) is not an upload item. Do not commit the video or clips.
 
 ## 7. Portal steps (Uma, by hand)
 
@@ -134,7 +153,7 @@ The pptx (1,010,262 bytes) is not an upload item. Do not commit the video or cli
 6. Take a screenshot of the confirmation page. Save it outside the repo, and note the time.
 
 ## 8. Uma must do by hand
-- [ ] Re-export `LagLens_Round2.pdf` from `deck/LagLens_Round2.pptx` (`deck/PDF_EXPORT.md`), check slides 5, 8 and 10 for overflow, check the size is at most 9.5 MB.
+- [ ] Re-export `LagLens_Round2.pdf` from `deck/LagLens_Round2.pptx` (`deck/PDF_EXPORT.md`), check slides 5, 7, 8 and 10 for overflow, check the size is at most 9.5 MB.
 - [ ] Then re-render the slide PNGs: `swift deck/tools/render_slides.swift deck/LagLens_Round2.pdf video/assets 1,2,3,4,6,8,10 && swift deck/tools/render_cards.swift video/assets`.
 - [ ] Record the clips (`video/RECORDING_CHECKLIST.md`): M4 (safe mode), M6 (ADDON), C_S2_drop, optional M5, C_S1_none/C_S1_laglens if not yet filmed; none confirmed recorded. M2 is the synthetic fixture replay or cut. Do not use `R_quick_take` as a result. The live dashboard through the SSH tunnel is UNVERIFIED; replay is the fallback. For M5, "NO_TRACE_OK" is not printed by the code; the proof is empty `tc` and `nft` output after `--reset`.
 - [ ] Build the video in CapCut (`video/EDIT_GUIDE.md`), 2:40, at most 45 MB.

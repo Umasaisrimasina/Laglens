@@ -52,10 +52,13 @@ Caveats to carry into any slide or narration:
 - The single fixed split (0.897 vs 0.590) is optimistic. Prefer the 6-fold figures.
 - results/20261212/ is a separate matrix folder and is not used for any number here.
 
-REAL HOME rows: none. The 13 Dec real-home quick test ran but is INCONCLUSIVE (0.0 Mbps goodput in every run, both arms; gateway and routing worked; dnsmasq port 53 conflict, client load not generated, Boost button unconfirmed). Clips: `R_quick_take` is not used for segment 5; segment 5 uses `C_S1_none` and `C_S1_laglens` (lab). M2 is a replay of the synthetic fixture or cut. None of M4, M6, C_S2_drop, M5 is confirmed recorded. No REAL HOME result and no `vm_gate.txt` containing `gate: PASS` exists in the repo, so no real-home number may appear anywhere.
+REAL HOME result rows: none. The 13 Dec real-home quick test ran but is INCONCLUSIVE (0.0 Mbps goodput in every run, both arms; gateway and routing worked; dnsmasq port 53 conflict, client load not generated, Boost button unconfirmed). Clips: `R_quick_take` is not used for segment 5; segment 5 uses `C_S1_none` and `C_S1_laglens` (lab). M2 is a replay of the synthetic fixture or cut. None of M4, M6, C_S2_drop, M5 is confirmed recorded. No verified REAL HOME result and no `vm_gate.txt` containing `gate: PASS` exists in the repo, so no real-home number may appear anywhere.
+
+Pending rerun inventory, template only: validity `{{REAL_VALIDITY}}`; label `{{REAL_LABEL}}`; date `{{REAL_DATE}}`; N=`{{REAL_N}}` per arm; added p95 none / LagLens `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms; goodput none / LagLens `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps; loss none / LagLens `{{REAL_NONE_LOSS_PCT}}` / `{{REAL_LAGLENS_LOSS_PCT}}` %; gateway / gate `{{REAL_GATEWAY_STATUS}}` / `{{REAL_GATE_STATUS}}`; sources `{{REAL_SUMMARY_PATH}}`, `{{REAL_REPORT_PATH}}`. Fill only under the gate in `FINAL_RESULTS_PLACEHOLDERS.md`. Unresolved tokens block submission.
 
 ## c) Deck status
 
-- `deck/LagLens_Round2.pptx`: does not exist.
-- `deck/` holds `CONTENT.md`, `Teliport S4_Submission Template.pptx` and this file.
-- python-pptx is not installed on the Mac and there is no network, so the pptx has to be built from the template's OOXML with zipfile and xml.
+- `deck/LagLens_Round2.pptx`: built from `deck/tools/build_deck.py`, 10 slides. Slide 7 contains the visible `PENDING VERIFIED RERUN` template and no real-home values.
+- `deck/` also holds `CONTENT.md`, `Teliport S4_Submission Template.pptx`, the builder, and this file.
+- The builder uses stdlib OOXML/zipfile tooling. After verified values replace every token, rebuild the PPTX and inspect slide 7 for fit.
+- `deck/LagLens_Round2.pdf` is exported manually and must not be treated as updated until Uma re-exports it from the final PPTX.

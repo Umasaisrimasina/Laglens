@@ -56,6 +56,12 @@ One block per segment. Read at a steady pace, pause at clip changes. Total 2:40.
 
 # Limits: no scale tests. We also tried a real-home run on a 40 Mbps Airtel line. The gateway worked, but the download load did not register, so it is inconclusive and our numbers stay emulated.
 
+**OPTIONAL REPLACEMENT, INACTIVE UNTIL VERIFIED AND ALL TOKENS ARE RESOLVED:**
+
+> Real home, `{{REAL_N}}` runs per arm: added delay p95 was `{{REAL_NONE_ADDED_P95_MED_MS}}` milliseconds with no control and `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` with LagLens. Goodput was `{{REAL_NONE_GOODPUT_MED_MBPS}}` against `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` megabits.
+>
+> Label/date: `{{REAL_LABEL}}`, `{{REAL_DATE}}`. Sources: `{{REAL_REPORT_PATH}}`; `{{REAL_SUMMARY_PATH}}`. Activate only after both arms have nonzero WAN goodput, routing evidence is saved, and the gate in `FINAL_RESULTS_PLACEHOLDERS.md` passes. Until then, read the active paragraph above.
+
 ---
 
 ## END  [2:35-2:40, 5 s]

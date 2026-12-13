@@ -150,7 +150,8 @@ def chart_bars(ids, x, y, w, h, title, unit, series, maxv, note=None):
 # --------------------------------------------------------------------------- slide content
 REPO = "https://github.com/Umasaisrimasina/Laglens"
 
-# Real-home quick test: load capture failed (0 Mbps goodput), result inconclusive. No real-home numbers are shown.
+# Real-home quick test: load capture failed (0 Mbps goodput), result inconclusive.
+# Slide 7 carries unresolved rerun tokens from FINAL_RESULTS_PLACEHOLDERS.md, not results.
 
 LABEL = "EMULATED (lab network namespaces in a VM, 100/20 Mbps, base RTT 10 ms)"
 
@@ -333,18 +334,20 @@ def slides_content():
             para("Call-like probe: a ping every 20 ms, idle first, then under load.", 11, bullet=True, after=2),
             para("Added latency = probe RTT under load minus the median idle RTT of the same run.", 11, bullet=True, after=2),
             para("VM timing noise applies to every latency number. Scripted runs: lab/run_matrix.sh, summarised by analysis/summarize_matrix.py.", 11, bullet=True, after=0)])))
-        o.append(text(ids, 0.6, 5.2, 12.1, 0.3, para("Real-home testing: planned vs done vs next (docs/14)", 13, True, ACCENT), inset=0.0))
-        done_cell = ("Real-home quick test run end to end (gateway up, routing confirmed, 4 runs), but load capture failed (0 Mbps goodput): inconclusive, no real-home comparison. EMULATED results remain the evidence.")
-        pl = [["Planned: full real-home test", "Done tonight", "Next"],
-              ["Gates G1-G7. S1 + S3-lite, N=3. Two laptops + phone via the TP-Link switch, IPv6 off.",
-               done_cell,
-               "Full gated test with working load. Wi-Fi airtime with an mt76 AP."]]
-        o.append(table(ids, 0.6, 5.55, [4.4, 4.5, 3.2], 0.5, pl, size=10))
+        o.append(text(ids, 0.6, 5.2, 12.1, 0.3, para("REAL HOME: PENDING VERIFIED RERUN", 13, True, ACCENT), inset=0.0))
+        pending = [["Field", "Pending verified rerun value"],
+                   ["Status", "Template only. Prior run inconclusive: every run reported 0 Mbps goodput."],
+                   ["N per arm", "{{REAL_N}}"],
+                   ["Added p95, none / LagLens", "{{REAL_NONE_ADDED_P95_MED_MS}} / {{REAL_LAGLENS_ADDED_P95_MED_MS}} ms"],
+                   ["Goodput, none / LagLens", "{{REAL_NONE_GOODPUT_MED_MBPS}} / {{REAL_LAGLENS_GOODPUT_MED_MBPS}} Mbps"],
+                   ["Source", "{{REAL_SUMMARY_PATH}} ; {{REAL_REPORT_PATH}}"]]
+        o.append(table(ids, 0.6, 5.55, [2.5, 9.6], 0.26, pending, size=8.5, aligns=["l", "l"]))
         return "".join(o)
     S.append(("Prototype and testbed", s7,
               "Voice (S1 segment): \"A download fills the line's queue. LagLens moves the call to the priority lane and shapes the download.\" "
-              "Testbed: cli, rtr, isp, srv namespaces (lab/testbed.sh). EMULATED only. "
-              "Table: planned full real-home test (docs/14), what was done tonight (quick S1, manual procedure, no automated gate), and what is next. Real-home quick test: gateway on the VM (LAN 192.168.77.1/24, WAN via Belkin to Airtel), DHCP failed (dnsmasq port 53 conflict) so the client used a static IP, tracert hop 1 was 192.168.77.1, 4 runs done (none, laglens, none, laglens). Goodput was 0.0 Mbps on every run and added p95 was about 2 ms in both arms, so the laptop download load almost certainly did not run. INCONCLUSIVE: do not present as a result or as little bufferbloat. Next: rerun with working load. Emulated numbers remain the evidence."))
+              "Testbed: cli, rtr, isp, srv namespaces (lab/testbed.sh). EMULATED results remain unchanged. "
+              "Slide 7 shows PENDING VERIFIED RERUN placeholders, not results. Fill them only from the verified summary and report after both arms have nonzero WAN goodput and routing evidence proves the client path through the gateway. Full gate and token set: FINAL_RESULTS_PLACEHOLDERS.md. "
+              "The prior real-home quick test remains inconclusive: gateway and routing worked, but goodput was 0.0 Mbps on every run, so the laptop download load almost certainly did not run."))
 
     # ---- 8 Results
     def s8(ids):

@@ -11,6 +11,12 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-13 · REAL HOME rerun placeholders (docs and deck only) · Auto
+Done: added the canonical validity gate and token set in `FINAL_RESULTS_PLACEHOLDERS.md`; slide 7 and submission-facing docs now carry a PENDING VERIFIED RERUN template. Existing EMULATED values are unchanged.
+Pending template, not a result: `{{REAL_LABEL}}`, `{{REAL_DATE}}`, N=`{{REAL_N}}`; added p95 none / LagLens `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms; goodput none / LagLens `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps; sources `{{REAL_SUMMARY_PATH}}`, `{{REAL_REPORT_PATH}}`.
+Do not fill unless both arms have nonzero WAN goodput and saved routing evidence. The previous run stays INCONCLUSIVE because every run reported 0.0 Mbps goodput. Unresolved tokens block submission.
+Next: fill every token from the verified rerun, run `git grep -n -E '\{\{REAL_' -- '*.md' '*.py'`, rebuild the 10-slide PPTX, inspect slide 7, and manually re-export the PDF.
+
 ## 2026-12-13 · real-home quick test outcome (docs only) · Auto
 Done: recorded the attempt. Real-home quick test, 13 Dec 2026: ran end to end but INCONCLUSIVE. Gateway came up on the VM (LAN 192.168.77.1/24 on the Honeywell adapter, WAN via the Belkin to Airtel). dnsmasq DHCP failed (port 53 conflict), so the Galaxy Book used static 192.168.77.100/24, gateway .1, DNS 1.1.1.1. tracert hop 1 was 192.168.77.1, ping 1.1.1.1 got 4/4, `ip route get` confirmed the WAN adapter. Orchestrator ARMS="none laglens", N=2, 4 runs, daemon torn down cleanly; `summarize_real_quick` ran. The load capture failed: goodput 0.0 Mbps in every run in both arms (added p95 about 2.1 ms laglens vs 2.0 ms none), so the laptop's curl load almost certainly did not run. Not a performance result, not a bufferbloat finding; no REAL HOME number is used anywhere. Open issues: (1) dnsmasq port 53 conflict; (2) client load not generated; (3) dashboard Boost button showed no confirmation, probably no access token saved, unconfirmed whether a bug; no boost footage from the real take. Narration variant B removed; the production line now says the real-home comparison is inconclusive. Segment 5 uses lab clips; M2 is a fixture replay (synthetic) or cut.
 Not done: any real-home number; a rerun. Next fixes are in `docs/15` (untested).

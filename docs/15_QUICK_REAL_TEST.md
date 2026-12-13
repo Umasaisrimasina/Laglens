@@ -120,3 +120,25 @@ Next fix ideas (UNTESTED):
 - DHCP: set `port=0` in the dnsmasq config (DHCP only, no DNS), or disable the systemd-resolved stub listener (`DNSStubListener=no`), then retry DHCP instead of a static IP.
 - Boost: save the access token in the dashboard before pressing Boost, then check the response.
 - Rerun N=2 only after these are checked; until then no real-home number is reported.
+
+## Corrected rerun result template
+
+**PENDING VERIFIED RERUN. These fields are not results.** Keep them unresolved unless both arms have nonzero WAN goodput and saved routing evidence proves client traffic traversed the gateway and intended WAN. Use `results/20261213/real_home_quick/summary.json` and `REPORT.md`, or a new dated rerun path supplied by Uma. The complete field list, ranges, validity rules and replacement gate are in `FINAL_RESULTS_PLACEHOLDERS.md`.
+
+| Field | Pending value |
+|---|---|
+| Validity | `{{REAL_VALIDITY}}` |
+| Exact label | `{{REAL_LABEL}}` |
+| Date | `{{REAL_DATE}}` |
+| N per arm | `{{REAL_N}}` |
+| None idle median / load p95 | `{{REAL_NONE_IDLE_MED_MS}}` / `{{REAL_NONE_LOAD_P95_MS}}` ms |
+| LagLens idle median / load p95 | `{{REAL_LAGLENS_IDLE_MED_MS}}` / `{{REAL_LAGLENS_LOAD_P95_MS}}` ms |
+| None added p95 median [min to max] | `{{REAL_NONE_ADDED_P95_MED_MS}}` [`{{REAL_NONE_ADDED_P95_MIN_MS}}` to `{{REAL_NONE_ADDED_P95_MAX_MS}}`] ms |
+| LagLens added p95 median [min to max] | `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` [`{{REAL_LAGLENS_ADDED_P95_MIN_MS}}` to `{{REAL_LAGLENS_ADDED_P95_MAX_MS}}`] ms |
+| None goodput median [min to max] | `{{REAL_NONE_GOODPUT_MED_MBPS}}` [`{{REAL_NONE_GOODPUT_MIN_MBPS}}` to `{{REAL_NONE_GOODPUT_MAX_MBPS}}`] Mbps |
+| LagLens goodput median [min to max] | `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` [`{{REAL_LAGLENS_GOODPUT_MIN_MBPS}}` to `{{REAL_LAGLENS_GOODPUT_MAX_MBPS}}`] Mbps |
+| Loss, none / LagLens | `{{REAL_NONE_LOSS_PCT}}` / `{{REAL_LAGLENS_LOSS_PCT}}` % |
+| Gateway / gate | `{{REAL_GATEWAY_STATUS}}` / `{{REAL_GATE_STATUS}}` |
+| Sources | `{{REAL_SUMMARY_PATH}}`; `{{REAL_REPORT_PATH}}` |
+
+Before export, `git grep -n -E '\{\{REAL_' -- '*.md' '*.py'` must print nothing. Unresolved tokens block submission.

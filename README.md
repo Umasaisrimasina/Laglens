@@ -4,7 +4,20 @@ Team Freaks · TELIPORT Season 4 · Case Study 3 (MCV) · Round 2 (deadline Sun 
 
 LagLens is a home-gateway daemon that finds out why a call or game lags and fixes it on the gateway. It watches flow counters, queue state and probe round-trip times. It never reads packet payloads. When delay under load rises, it names the likely cause (line down, a home device hogging the uplink, a Wi-Fi station, the ISP path). It then applies a bounded fix with Linux `tc` CAKE, checks that delay improved, and undoes the change if it did not.
 
-**Every number in this repo is EMULATED** (Linux network namespaces inside an Ubuntu VM, 100/20 Mbps line, base RTT 10 ms). No REAL HOME result exists. A quick real-home test on 13 Dec ran but is inconclusive (the load capture failed, 0 Mbps goodput); the gated test is next, `docs/14_REAL_HOME_TEST_PLAN.md`.
+**Every completed number in this repo is EMULATED** (Linux network namespaces inside an Ubuntu VM, 100/20 Mbps line, base RTT 10 ms). No verified REAL HOME result exists. A quick real-home test on 13 Dec ran but is inconclusive (the load capture failed, 0 Mbps goodput). A corrected rerun is pending.
+
+### Pending verified REAL HOME rerun
+
+These are unresolved template fields, not results. Fill them only after both arms have nonzero WAN goodput and saved routing evidence proves client traffic traversed the gateway. Full validity rules and ranges: [`FINAL_RESULTS_PLACEHOLDERS.md`](FINAL_RESULTS_PLACEHOLDERS.md).
+
+- Validity / label / date / N per arm: `{{REAL_VALIDITY}}` / `{{REAL_LABEL}}` / `{{REAL_DATE}}` / `{{REAL_N}}`
+- Added latency p95 median, none / LagLens: `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms
+- Goodput median, none / LagLens: `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps
+- Loss, none / LagLens: `{{REAL_NONE_LOSS_PCT}}` / `{{REAL_LAGLENS_LOSS_PCT}}` %
+- Gateway / gate: `{{REAL_GATEWAY_STATUS}}` / `{{REAL_GATE_STATUS}}`
+- Sources: `{{REAL_SUMMARY_PATH}}`; `{{REAL_REPORT_PATH}}`
+
+Unresolved REAL-result tokens block submission. Existing EMULATED values below must not change when these fields are filled.
 
 ## What it does
 - **Monitor:** conntrack flows, `tc` queue stats, `iw` station data, ping/irtt probes.
