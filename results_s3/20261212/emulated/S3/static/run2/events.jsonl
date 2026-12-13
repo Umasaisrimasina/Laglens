@@ -1,0 +1,18 @@
+{"event": "start", "op": "reset", "step": {"op": "reset"}, "t": 0.0}
+{"event": "end", "op": "reset", "step": {"op": "reset"}, "t": 2.414}
+{"event": "start", "op": "set_arm", "step": {"op": "set_arm"}, "t": 2.414}
+{"event": "end", "op": "set_arm", "step": {"op": "set_arm"}, "t": 2.431}
+{"event": "start", "op": "idle_probe", "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 2.431}
+{"event": "end", "op": "idle_probe", "result": {"samples": 457}, "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 12.433}
+{"event": "start", "op": "start_load", "step": {"chunk_mb": 4, "clients": ["tv1", "tv2", "tv3"], "every_s": 4, "kind": "tv_dash", "op": "start_load", "out": "tv_goodput.json", "seconds": 30}, "t": 12.433}
+{"event": "end", "op": "start_load", "step": {"chunk_mb": 4, "clients": ["tv1", "tv2", "tv3"], "every_s": 4, "kind": "tv_dash", "op": "start_load", "out": "tv_goodput.json", "seconds": 30}, "t": 13.946}
+{"event": "start", "op": "start_load", "step": {"bytes": 100, "client": "game", "kind": "game_udp", "op": "start_load", "out": "game_rtt.txt", "pps": 60, "seconds": 30}, "t": 13.946}
+{"event": "end", "op": "start_load", "step": {"bytes": 100, "client": "game", "kind": "game_udp", "op": "start_load", "out": "game_rtt.txt", "pps": 60, "seconds": 30}, "t": 13.947}
+{"event": "start", "op": "probe", "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 28}, "t": 13.947}
+{"event": "end", "op": "probe", "result": {"samples": 1243}, "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 28}, "t": 41.952}
+{"event": "start", "op": "stop", "step": {"op": "stop"}, "t": 41.952}
+{"event": "end", "op": "stop", "step": {"op": "stop"}, "t": 44.461}
+{"event": "start", "op": "collect", "step": {"op": "collect"}, "t": 44.461}
+{"event": "end", "op": "collect", "step": {"op": "collect"}, "t": 44.463}
+{"event": "start", "op": "summarize", "step": {"op": "summarize"}, "t": 44.463}
+{"event": "end", "op": "summarize", "step": {"op": "summarize"}, "t": 44.491}

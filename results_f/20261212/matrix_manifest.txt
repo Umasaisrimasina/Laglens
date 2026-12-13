@@ -1,0 +1,6 @@
+== matrix started 2026-12-13T04:49:34+05:30
+scenarios=F arms=laglens runs=1 retries=1 seed_base=1 ipv6=0 label=EMULATED
+kernel=7.0.0-48-generic
+git_commit=c1a7412838e36b06c9399be56a2f76f783eb99e5
+git_dirty=17
+host=uma-QEMU-Virtual-Machine

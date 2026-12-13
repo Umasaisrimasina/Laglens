@@ -1,0 +1,21 @@
+{"event": "start", "op": "reset", "step": {"op": "reset"}, "t": 0.0}
+{"event": "end", "op": "reset", "step": {"op": "reset"}, "t": 2.122}
+{"event": "start", "op": "set_arm", "step": {"op": "set_arm"}, "t": 2.122}
+{"event": "end", "op": "set_arm", "step": {"op": "set_arm"}, "t": 7.159}
+{"event": "start", "op": "idle_probe", "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 7.159}
+{"event": "end", "op": "idle_probe", "result": {"samples": 459}, "step": {"op": "idle_probe", "out": "idle_rtt.txt", "seconds": 10}, "t": 17.178}
+{"event": "start", "op": "start_load", "step": {"kind": "iperf3_download", "op": "start_load", "out": "download.json", "seconds": 40, "streams": 4}, "t": 17.178}
+{"event": "end", "op": "start_load", "step": {"kind": "iperf3_download", "op": "start_load", "out": "download.json", "seconds": 40, "streams": 4}, "t": 17.179}
+{"event": "start", "op": "probe", "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 75}, "t": 17.18}
+{"at_s": 12.0, "event": "inject", "op": "inject", "step": {"action": "step_rate", "at_s": 12, "detail": "rate drop under bulk", "op": "inject", "rate": "20mbit", "truth": "LINE_DOWN"}, "t": 29.187, "t_end": 29.187, "t_start": 29.178, "truth": "LINE_DOWN"}
+{"at_s": 30.0, "event": "inject", "op": "inject", "step": {"action": "step_rate", "at_s": 30, "detail": "rate restored", "op": "inject", "rate": "100mbit"}, "t": 47.185, "t_end": 47.185, "t_start": 47.178, "truth": null}
+{"at_s": 43.0, "event": "inject", "op": "inject", "step": {"action": "bulk_upload", "at_s": 43, "detail": "bulk upload from one LAN host", "ns": "ll-cli", "op": "inject", "out": "upload.json", "seconds": 5, "streams": 4, "truth": "HOME_UPLOADER"}, "t": 60.681, "t_end": 60.681, "t_start": 60.178, "truth": "HOME_UPLOADER"}
+{"at_s": 50.0, "event": "inject", "op": "inject", "step": {"action": "netem_delay", "at_s": 50, "delay": "90ms", "detail": "+80 ms with no load", "op": "inject", "truth": "ISP_PATH"}, "t": 67.182, "t_end": 67.182, "t_start": 67.181, "truth": "ISP_PATH"}
+{"at_s": 65.0, "event": "inject", "op": "inject", "step": {"action": "netem_delay", "at_s": 65, "delay": "10ms", "detail": "delay restored", "op": "inject"}, "t": 82.184, "t_end": 82.184, "t_start": 82.179, "truth": null}
+{"event": "end", "op": "probe", "result": {"samples": 3269}, "step": {"op": "probe", "out": "load_rtt.txt", "seconds": 75}, "t": 92.185}
+{"event": "start", "op": "stop", "step": {"op": "stop"}, "t": 92.185}
+{"event": "end", "op": "stop", "step": {"op": "stop"}, "t": 92.185}
+{"event": "start", "op": "collect", "step": {"op": "collect"}, "t": 92.185}
+{"event": "end", "op": "collect", "step": {"op": "collect"}, "t": 92.71}
+{"event": "start", "op": "summarize", "step": {"op": "summarize"}, "t": 92.71}
+{"event": "end", "op": "summarize", "step": {"op": "summarize"}, "t": 92.751}

@@ -1,0 +1,726 @@
+{
+	"start":	{
+		"connected":	[{
+				"socket":	5,
+				"local_host":	"10.0.4.13",
+				"local_port":	42528,
+				"remote_host":	"10.0.3.2",
+				"remote_port":	5213
+			}],
+		"version":	"iperf 3.20",
+		"system_info":	"Linux uma-QEMU-Virtual-Machine 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:43:35 UTC 2026 aarch64",
+		"timestamp":	{
+			"time":	"Sat, 12 Dec 2026 23:13:59 GMT",
+			"timesecs":	1797117239,
+			"timemillisecs":	1797117239313
+		},
+		"connecting_to":	{
+			"host":	"10.0.3.2",
+			"port":	5213
+		},
+		"cookie":	"22qsnuiwsie5kqqilehqiotdvo5dc7kbpgdl",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	16384,
+		"rcvbuf_actual":	131072,
+		"test_start":	{
+			"protocol":	"TCP",
+			"num_streams":	1,
+			"blksize":	131072,
+			"omit":	0,
+			"duration":	0,
+			"bytes":	4194304,
+			"blocks":	0,
+			"reverse":	1,
+			"tos":	0,
+			"target_bitrate":	0,
+			"bidir":	0,
+			"fqrate":	0,
+			"interval":	1
+		}
+	},
+	"intervals":	[{
+			"streams":	[{
+					"socket":	5,
+					"start":	0,
+					"end":	1.00021,
+					"seconds":	1.0002100467681885,
+					"bytes":	4194304,
+					"bits_per_second":	33547385.480098732,
+					"omitted":	false,
+					"sender":	false
+				}],
+			"sum":	{
+				"start":	0,
+				"end":	1.00021,
+				"seconds":	1.0002100467681885,
+				"bytes":	4194304,
+				"bits_per_second":	33547385.480098732,
+				"omitted":	false,
+				"sender":	false
+			}
+		}],
+	"end":	{
+		"streams":	[{
+				"sender":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.010318,
+					"seconds":	1.010318,
+					"bytes":	4194304,
+					"bits_per_second":	33211753.131192356,
+					"retransmits":	0,
+					"reorder":	0,
+					"max_snd_cwnd":	0,
+					"max_snd_wnd":	0,
+					"max_rtt":	0,
+					"min_rtt":	0,
+					"mean_rtt":	0,
+					"sender":	false
+				},
+				"receiver":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.000242,
+					"seconds":	1.000242,
+					"bytes":	4194304,
+					"bits_per_second":	33546313.79206232,
+					"sender":	false
+				}
+			}],
+		"sum_sent":	{
+			"start":	0,
+			"end":	1.010318,
+			"seconds":	1.010318,
+			"bytes":	4194304,
+			"bits_per_second":	33211753.131192356,
+			"retransmits":	0,
+			"sender":	false
+		},
+		"sum_received":	{
+			"start":	0,
+			"end":	1.000242,
+			"seconds":	1.000242,
+			"bytes":	4194304,
+			"bits_per_second":	33546313.79206232,
+			"sender":	false
+		},
+		"cpu_utilization_percent":	{
+			"host_total":	1.4499386863330972,
+			"host_user":	0.31357286923013444,
+			"host_system":	1.1365577221636911,
+			"remote_total":	69.0398186731068,
+			"remote_user":	69.0398186731068,
+			"remote_system":	0
+		},
+		"sender_tcp_congestion":	"cubic",
+		"receiver_tcp_congestion":	"cubic"
+	}
+}
+{
+	"start":	{
+		"connected":	[{
+				"socket":	5,
+				"local_host":	"10.0.4.13",
+				"local_port":	41126,
+				"remote_host":	"10.0.3.2",
+				"remote_port":	5213
+			}],
+		"version":	"iperf 3.20",
+		"system_info":	"Linux uma-QEMU-Virtual-Machine 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:43:35 UTC 2026 aarch64",
+		"timestamp":	{
+			"time":	"Sat, 12 Dec 2026 23:14:04 GMT",
+			"timesecs":	1797117244,
+			"timemillisecs":	1797117244389
+		},
+		"connecting_to":	{
+			"host":	"10.0.3.2",
+			"port":	5213
+		},
+		"cookie":	"asv5ibzhxgnebfe65d6oomlluqhfutdtpe56",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	16384,
+		"rcvbuf_actual":	131072,
+		"test_start":	{
+			"protocol":	"TCP",
+			"num_streams":	1,
+			"blksize":	131072,
+			"omit":	0,
+			"duration":	0,
+			"bytes":	4194304,
+			"blocks":	0,
+			"reverse":	1,
+			"tos":	0,
+			"target_bitrate":	0,
+			"bidir":	0,
+			"fqrate":	0,
+			"interval":	1
+		}
+	},
+	"intervals":	[{
+			"streams":	[{
+					"socket":	5,
+					"start":	0,
+					"end":	1.00154,
+					"seconds":	1.001539945602417,
+					"bytes":	4194304,
+					"bits_per_second":	33502839.449720919,
+					"omitted":	false,
+					"sender":	false
+				}],
+			"sum":	{
+				"start":	0,
+				"end":	1.00154,
+				"seconds":	1.001539945602417,
+				"bytes":	4194304,
+				"bits_per_second":	33502839.449720919,
+				"omitted":	false,
+				"sender":	false
+			}
+		}],
+	"end":	{
+		"streams":	[{
+				"sender":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.012004,
+					"seconds":	1.012004,
+					"bytes":	4194304,
+					"bits_per_second":	33156422.3066312,
+					"retransmits":	0,
+					"reorder":	0,
+					"max_snd_cwnd":	0,
+					"max_snd_wnd":	0,
+					"max_rtt":	0,
+					"min_rtt":	0,
+					"mean_rtt":	0,
+					"sender":	false
+				},
+				"receiver":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.001559,
+					"seconds":	1.001559,
+					"bytes":	4194304,
+					"bits_per_second":	33502202.066977579,
+					"sender":	false
+				}
+			}],
+		"sum_sent":	{
+			"start":	0,
+			"end":	1.012004,
+			"seconds":	1.012004,
+			"bytes":	4194304,
+			"bits_per_second":	33156422.3066312,
+			"retransmits":	0,
+			"sender":	false
+		},
+		"sum_received":	{
+			"start":	0,
+			"end":	1.001559,
+			"seconds":	1.001559,
+			"bytes":	4194304,
+			"bits_per_second":	33502202.066977579,
+			"sender":	false
+		},
+		"cpu_utilization_percent":	{
+			"host_total":	1.3294148700136184,
+			"host_user":	0.28355622542193931,
+			"host_system":	1.0459542790690557,
+			"remote_total":	68.9762878540098,
+			"remote_user":	68.336869190415541,
+			"remote_system":	0.63941866359424238
+		},
+		"sender_tcp_congestion":	"cubic",
+		"receiver_tcp_congestion":	"cubic"
+	}
+}
+{
+	"start":	{
+		"connected":	[{
+				"socket":	5,
+				"local_host":	"10.0.4.13",
+				"local_port":	41144,
+				"remote_host":	"10.0.3.2",
+				"remote_port":	5213
+			}],
+		"version":	"iperf 3.20",
+		"system_info":	"Linux uma-QEMU-Virtual-Machine 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:43:35 UTC 2026 aarch64",
+		"timestamp":	{
+			"time":	"Sat, 12 Dec 2026 23:14:09 GMT",
+			"timesecs":	1797117249,
+			"timemillisecs":	1797117249472
+		},
+		"connecting_to":	{
+			"host":	"10.0.3.2",
+			"port":	5213
+		},
+		"cookie":	"2yr5ihr2z527vvgen2mt5se22rgadk6wx5sg",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	16384,
+		"rcvbuf_actual":	131072,
+		"test_start":	{
+			"protocol":	"TCP",
+			"num_streams":	1,
+			"blksize":	131072,
+			"omit":	0,
+			"duration":	0,
+			"bytes":	4194304,
+			"blocks":	0,
+			"reverse":	1,
+			"tos":	0,
+			"target_bitrate":	0,
+			"bidir":	0,
+			"fqrate":	0,
+			"interval":	1
+		}
+	},
+	"intervals":	[{
+			"streams":	[{
+					"socket":	5,
+					"start":	0,
+					"end":	1.000739,
+					"seconds":	1.0007389783859253,
+					"bytes":	4194304,
+					"bits_per_second":	33529654.310177233,
+					"omitted":	false,
+					"sender":	false
+				}],
+			"sum":	{
+				"start":	0,
+				"end":	1.000739,
+				"seconds":	1.0007389783859253,
+				"bytes":	4194304,
+				"bits_per_second":	33529654.310177233,
+				"omitted":	false,
+				"sender":	false
+			}
+		}],
+	"end":	{
+		"streams":	[{
+				"sender":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.011973,
+					"seconds":	1.011973,
+					"bytes":	4194304,
+					"bits_per_second":	33157437.994887214,
+					"retransmits":	0,
+					"reorder":	0,
+					"max_snd_cwnd":	0,
+					"max_snd_wnd":	0,
+					"max_rtt":	0,
+					"min_rtt":	0,
+					"mean_rtt":	0,
+					"sender":	false
+				},
+				"receiver":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.000749,
+					"seconds":	1.000749,
+					"bytes":	4194304,
+					"bits_per_second":	33529318.540413227,
+					"sender":	false
+				}
+			}],
+		"sum_sent":	{
+			"start":	0,
+			"end":	1.011973,
+			"seconds":	1.011973,
+			"bytes":	4194304,
+			"bits_per_second":	33157437.994887214,
+			"retransmits":	0,
+			"sender":	false
+		},
+		"sum_received":	{
+			"start":	0,
+			"end":	1.000749,
+			"seconds":	1.000749,
+			"bytes":	4194304,
+			"bits_per_second":	33529318.540413227,
+			"sender":	false
+		},
+		"cpu_utilization_percent":	{
+			"host_total":	0.870518002826569,
+			"host_user":	0.16013386385071571,
+			"host_system":	0.71028819298193435,
+			"remote_total":	69.2281468013202,
+			"remote_user":	69.2281468013202,
+			"remote_system":	0
+		},
+		"sender_tcp_congestion":	"cubic",
+		"receiver_tcp_congestion":	"cubic"
+	}
+}
+{
+	"start":	{
+		"connected":	[{
+				"socket":	5,
+				"local_host":	"10.0.4.13",
+				"local_port":	47814,
+				"remote_host":	"10.0.3.2",
+				"remote_port":	5213
+			}],
+		"version":	"iperf 3.20",
+		"system_info":	"Linux uma-QEMU-Virtual-Machine 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:43:35 UTC 2026 aarch64",
+		"timestamp":	{
+			"time":	"Sat, 12 Dec 2026 23:14:14 GMT",
+			"timesecs":	1797117254,
+			"timemillisecs":	1797117254548
+		},
+		"connecting_to":	{
+			"host":	"10.0.3.2",
+			"port":	5213
+		},
+		"cookie":	"nxmapnyutwb6e245h732urqluabkaq5f6xin",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	16384,
+		"rcvbuf_actual":	131072,
+		"test_start":	{
+			"protocol":	"TCP",
+			"num_streams":	1,
+			"blksize":	131072,
+			"omit":	0,
+			"duration":	0,
+			"bytes":	4194304,
+			"blocks":	0,
+			"reverse":	1,
+			"tos":	0,
+			"target_bitrate":	0,
+			"bidir":	0,
+			"fqrate":	0,
+			"interval":	1
+		}
+	},
+	"intervals":	[{
+			"streams":	[{
+					"socket":	5,
+					"start":	0,
+					"end":	1.00319,
+					"seconds":	1.0031900405883789,
+					"bytes":	4194304,
+					"bits_per_second":	33447732.376130909,
+					"omitted":	false,
+					"sender":	false
+				}],
+			"sum":	{
+				"start":	0,
+				"end":	1.00319,
+				"seconds":	1.0031900405883789,
+				"bytes":	4194304,
+				"bits_per_second":	33447732.376130909,
+				"omitted":	false,
+				"sender":	false
+			}
+		}],
+	"end":	{
+		"streams":	[{
+				"sender":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.014751,
+					"seconds":	1.014751,
+					"bytes":	4194304,
+					"bits_per_second":	33066665.615505677,
+					"retransmits":	0,
+					"reorder":	0,
+					"max_snd_cwnd":	0,
+					"max_snd_wnd":	0,
+					"max_rtt":	0,
+					"min_rtt":	0,
+					"mean_rtt":	0,
+					"sender":	false
+				},
+				"receiver":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.003212,
+					"seconds":	1.003212,
+					"bytes":	4194304,
+					"bits_per_second":	33447000.2352444,
+					"sender":	false
+				}
+			}],
+		"sum_sent":	{
+			"start":	0,
+			"end":	1.014751,
+			"seconds":	1.014751,
+			"bytes":	4194304,
+			"bits_per_second":	33066665.615505677,
+			"retransmits":	0,
+			"sender":	false
+		},
+		"sum_received":	{
+			"start":	0,
+			"end":	1.003212,
+			"seconds":	1.003212,
+			"bytes":	4194304,
+			"bits_per_second":	33447000.2352444,
+			"sender":	false
+		},
+		"cpu_utilization_percent":	{
+			"host_total":	1.6591517677570615,
+			"host_user":	0,
+			"host_system":	1.65924753962082,
+			"remote_total":	69.7196173267268,
+			"remote_user":	69.7196173267268,
+			"remote_system":	0
+		},
+		"sender_tcp_congestion":	"cubic",
+		"receiver_tcp_congestion":	"cubic"
+	}
+}
+{
+	"start":	{
+		"connected":	[{
+				"socket":	5,
+				"local_host":	"10.0.4.13",
+				"local_port":	47830,
+				"remote_host":	"10.0.3.2",
+				"remote_port":	5213
+			}],
+		"version":	"iperf 3.20",
+		"system_info":	"Linux uma-QEMU-Virtual-Machine 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:43:35 UTC 2026 aarch64",
+		"timestamp":	{
+			"time":	"Sat, 12 Dec 2026 23:14:19 GMT",
+			"timesecs":	1797117259,
+			"timemillisecs":	1797117259629
+		},
+		"connecting_to":	{
+			"host":	"10.0.3.2",
+			"port":	5213
+		},
+		"cookie":	"2boc22rwwekzymu7r7bz4pbkdyoznwpv3bhr",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	16384,
+		"rcvbuf_actual":	131072,
+		"test_start":	{
+			"protocol":	"TCP",
+			"num_streams":	1,
+			"blksize":	131072,
+			"omit":	0,
+			"duration":	0,
+			"bytes":	4194304,
+			"blocks":	0,
+			"reverse":	1,
+			"tos":	0,
+			"target_bitrate":	0,
+			"bidir":	0,
+			"fqrate":	0,
+			"interval":	1
+		}
+	},
+	"intervals":	[{
+			"streams":	[{
+					"socket":	5,
+					"start":	0,
+					"end":	1.00139,
+					"seconds":	1.0013899803161621,
+					"bytes":	4194304,
+					"bits_per_second":	33507856.738696434,
+					"omitted":	false,
+					"sender":	false
+				}],
+			"sum":	{
+				"start":	0,
+				"end":	1.00139,
+				"seconds":	1.0013899803161621,
+				"bytes":	4194304,
+				"bits_per_second":	33507856.738696434,
+				"omitted":	false,
+				"sender":	false
+			}
+		}],
+	"end":	{
+		"streams":	[{
+				"sender":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.011498,
+					"seconds":	1.011498,
+					"bytes":	4194304,
+					"bits_per_second":	33173008.745444875,
+					"retransmits":	0,
+					"reorder":	0,
+					"max_snd_cwnd":	0,
+					"max_snd_wnd":	0,
+					"max_rtt":	0,
+					"min_rtt":	0,
+					"mean_rtt":	0,
+					"sender":	false
+				},
+				"receiver":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.001415,
+					"seconds":	1.001415,
+					"bytes":	4194304,
+					"bits_per_second":	33507019.567312256,
+					"sender":	false
+				}
+			}],
+		"sum_sent":	{
+			"start":	0,
+			"end":	1.011498,
+			"seconds":	1.011498,
+			"bytes":	4194304,
+			"bits_per_second":	33173008.745444875,
+			"retransmits":	0,
+			"sender":	false
+		},
+		"sum_received":	{
+			"start":	0,
+			"end":	1.001415,
+			"seconds":	1.001415,
+			"bytes":	4194304,
+			"bits_per_second":	33507019.567312256,
+			"sender":	false
+		},
+		"cpu_utilization_percent":	{
+			"host_total":	1.5816557470117996,
+			"host_user":	0,
+			"host_system":	1.5817516456201188,
+			"remote_total":	69.1337776209161,
+			"remote_user":	69.043219671243,
+			"remote_system":	0.090656812063584336
+		},
+		"sender_tcp_congestion":	"cubic",
+		"receiver_tcp_congestion":	"cubic"
+	}
+}
+{
+	"start":	{
+		"connected":	[{
+				"socket":	5,
+				"local_host":	"10.0.4.13",
+				"local_port":	58480,
+				"remote_host":	"10.0.3.2",
+				"remote_port":	5213
+			}],
+		"version":	"iperf 3.20",
+		"system_info":	"Linux uma-QEMU-Virtual-Machine 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:43:35 UTC 2026 aarch64",
+		"timestamp":	{
+			"time":	"Sat, 12 Dec 2026 23:14:24 GMT",
+			"timesecs":	1797117264,
+			"timemillisecs":	1797117264707
+		},
+		"connecting_to":	{
+			"host":	"10.0.3.2",
+			"port":	5213
+		},
+		"cookie":	"ta3azdt6gmdjmyrhpx3q5wyexfnzbv7czcmg",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	16384,
+		"rcvbuf_actual":	131072,
+		"test_start":	{
+			"protocol":	"TCP",
+			"num_streams":	1,
+			"blksize":	131072,
+			"omit":	0,
+			"duration":	0,
+			"bytes":	4194304,
+			"blocks":	0,
+			"reverse":	1,
+			"tos":	0,
+			"target_bitrate":	0,
+			"bidir":	0,
+			"fqrate":	0,
+			"interval":	1
+		}
+	},
+	"intervals":	[{
+			"streams":	[{
+					"socket":	5,
+					"start":	0,
+					"end":	1.000527,
+					"seconds":	1.000527024269104,
+					"bytes":	4194304,
+					"bits_per_second":	33536757.31498795,
+					"omitted":	false,
+					"sender":	false
+				}],
+			"sum":	{
+				"start":	0,
+				"end":	1.000527,
+				"seconds":	1.000527024269104,
+				"bytes":	4194304,
+				"bits_per_second":	33536757.31498795,
+				"omitted":	false,
+				"sender":	false
+			}
+		}],
+	"end":	{
+		"streams":	[{
+				"sender":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.010599,
+					"seconds":	1.010599,
+					"bytes":	4194304,
+					"bits_per_second":	33202518.506351184,
+					"retransmits":	0,
+					"reorder":	0,
+					"max_snd_cwnd":	0,
+					"max_snd_wnd":	0,
+					"max_rtt":	0,
+					"min_rtt":	0,
+					"mean_rtt":	0,
+					"sender":	false
+				},
+				"receiver":	{
+					"socket":	5,
+					"start":	0,
+					"end":	1.000544,
+					"seconds":	1.000544,
+					"bytes":	4194304,
+					"bits_per_second":	33536188.31355742,
+					"sender":	false
+				}
+			}],
+		"sum_sent":	{
+			"start":	0,
+			"end":	1.010599,
+			"seconds":	1.010599,
+			"bytes":	4194304,
+			"bits_per_second":	33202518.506351184,
+			"retransmits":	0,
+			"sender":	false
+		},
+		"sum_received":	{
+			"start":	0,
+			"end":	1.000544,
+			"seconds":	1.000544,
+			"bytes":	4194304,
+			"bits_per_second":	33536188.31355742,
+			"sender":	false
+		},
+		"cpu_utilization_percent":	{
+			"host_total":	1.2477358087533081,
+			"host_user":	0,
+			"host_system":	1.2479273849560955,
+			"remote_total":	70.174686921140534,
+			"remote_user":	69.900396592942073,
+			"remote_system":	0.27419137786362269
+		},
+		"sender_tcp_congestion":	"cubic",
+		"receiver_tcp_congestion":	"cubic"
+	}
+}

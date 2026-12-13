@@ -1,0 +1,71 @@
+qdisc noqueue 0: dev lo root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc noqueue 0: dev r0 root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc cake 80d2: dev r1 root refcnt 5 bandwidth 18Mbit diffserv4 dual-srchost nat nowash no-ack-filter split-gso rtt 100ms raw overhead 0 
+ Sent 10266170 bytes 117982 pkt (dropped 0, overlimits 1173 requeues 0) 
+ backlog 0b 0p requeues 0
+ memory used: 2Kb of 4Mb
+ capacity estimate: 18Mbit
+ min/max network layer size:           42 /     866
+ min/max overhead-adjusted size:       42 /     866
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh       1125Kbit       18Mbit        9Mbit     4500Kbit
+  target         16.1ms          5ms          5ms          5ms
+  interval        111ms        100ms        100ms        100ms
+  pk_delay         46us         48us          0us          0us
+  av_delay          2us          5us          0us          0us
+  sp_delay          0us          0us          0us          0us
+  backlog            0b           0b           0b           0b
+  pkts            57445        60533            0            4
+  bytes         4962914      5303088            0          168
+  way_inds            0            0            0            0
+  way_miss            8           10            0            1
+  way_cols            0            0            0            0
+  drops               0            0            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            8            2            0            1
+  bk_flows            0            0            0            0
+  un_flows            0            0            0            0
+  max_len            98          866            0           42
+  quantum           300          549          300          300
+
+qdisc ingress ffff: dev r1 parent ffff:fff1 ---------------- 
+ Sent 334865521 bytes 224876 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc cake 80d3: dev ifb-r1 root refcnt 2 bandwidth 90Mbit diffserv4 dual-dsthost nat nowash ingress no-ack-filter split-gso rtt 100ms raw overhead 0 
+ Sent 337632257 bytes 224624 pkt (dropped 252, overlimits 340260 requeues 0) 
+ backlog 0b 0p requeues 0
+ memory used: 336708b of 4500000b
+ capacity estimate: 90Mbit
+ min/max network layer size:           42 /    1514
+ min/max overhead-adjusted size:       42 /    1514
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh       5625Kbit       90Mbit       45Mbit    22500Kbit
+  target            5ms          5ms          5ms          5ms
+  interval        100ms        100ms        100ms        100ms
+  pk_delay         15ms        808us          0us         46us
+  av_delay       13.4ms        618us          0us          0us
+  sp_delay       12.3ms          8us          0us          0us
+  backlog            0b           0b           0b           0b
+  pkts           111400       113472            0            4
+  bytes       168655316    169358301            0          168
+  way_inds            0        14713            0            0
+  way_miss            4           10            0            1
+  way_cols            0            0            0            0
+  drops              68          184            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            4            2            0            1
+  bk_flows            0            0            0            0
+  un_flows            0            0            0            0
+  max_len          4542         7570            0           42
+  quantum           300         1514         1373          686
+
