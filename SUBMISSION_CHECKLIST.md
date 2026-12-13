@@ -38,7 +38,7 @@ Mismatches found: none. Numbers that do not appear on slides but exist in the so
 | Unlabelled numbers | None found: every result carries EMULATED and N on the slide or its caption |
 | "Target" shown as a result | None. The only "target" is the 90 % goodput target on slide 8, shown as a missed criterion under "Results that do not favour us" |
 | Real-home numbers | None |
-| Minor wording issue (not fixed) | Slide 7 says "Defined, not measured: S3 to S5, F, S1v6" and slide 10 says "S3 to S7 not measured". S6 and S7 have no scenario file in `scenarios/`. Uma may align slide 10 to "S3 to S5, F, S1v6". Left unchanged to avoid regenerating the deck on an unconfirmed point |
+| Slide 10 wording (fixed 12 Dec) | Slide 10 now says "S3 to S5, F, S1v6 not measured", matching slide 7. S6 and S7 have no scenario file in `scenarios/`. Decks regenerated, 10 and 15 slides, zip and XML valid |
 | Optional VM runs (S3, F, S1v6) | No result files exist. Slide 8 has no entries for them. PENDING until Uma pastes results |
 
 ## 3. Repo files

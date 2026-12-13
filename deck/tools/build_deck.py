@@ -412,7 +412,7 @@ def slides_content():
         o.append(text(ids, 6.9, 2.05, 5.8, 3.6, "".join([
             para("Emulated results only. No real-home data.", 13, bullet=True, after=4),
             para("Wi-Fi airtime control is PARTIAL: it needs supported hardware and driver, and is downlink only.", 13, bullet=True, after=4),
-            para("S3 to S7 not measured. Autorate arm not run. Simultaneous up and down upload estimator untested.", 13, bullet=True, after=4),
+            para("S3 to S5, F, S1v6 not measured. Autorate arm not run. Simultaneous up and down upload estimator untested.", 13, bullet=True, after=4),
             para("Problems inside the ISP network can only be reported.", 13, bullet=True, after=4),
             para("No scale or certification testing.", 13, bullet=True, after=4)])))
         o.append(shape(ids, 6.9, 5.75, 5.8, 1.2,
