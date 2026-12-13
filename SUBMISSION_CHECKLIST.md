@@ -1,6 +1,6 @@
 # SUBMISSION CHECKLIST (Round 2)
 
-Checked on 12 Dec 2026 against `deck/LagLens_Round2.pptx` (10 slides). Slide text was extracted from the pptx XML (zipfile + `a:t` text) and compared with the source files by hand. All results are EMULATED (lab netns inside a VM, 100/20 Mbps, base RTT 10 ms). No real-home number is on any slide.
+Checked on 12 Dec 2026 (re-checked 13 Dec 2026, section 1b) against `deck/LagLens_Round2.pptx` (10 slides). Slide text was extracted from the pptx XML (zipfile + `a:t` text) and compared with the source files by hand. All results are EMULATED (lab netns inside a VM, 100/20 Mbps, base RTT 10 ms). No real-home number is on any slide.
 
 Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPORT.md` (the S2 section of `results_n3` is superseded and not used). S3 = `results_s3/20261212/REPORT.md`. F = `results_f/20261212/REPORT.md`. S1v6 = `results_s1v6/20261212/REPORT.md`. S2 goodput = `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json` (`download_goodput_mbps`, the REPORT has no goodput column). Classifier = `results/ml/report.md`.
 
@@ -34,6 +34,32 @@ Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPOR
 | 5, 10 | 3 rollbacks, 3 errors in 30 s, max 2 boosts | `docs/02`, code defaults | design settings, not results | n/a | yes (configuration, not measured) |
 
 Mismatches found: none. Numbers that do not appear on slides but exist in the sources are not listed.
+
+## 1b. Re-check 13 Dec 2026 (after the video text and deck sprint)
+
+Every number in the pptx slide XML and notes, `video/NARRATION.md`, `video/TELEPROMPTER.md`, `video/captions.srt` and `README.md` was compared with the source files above. Source values re-read from the files: S1 (results_n3) 493.0 / -1.0 / -1.0 ms, goodput 95.5 / 85.8 / 85.8 Mbps, N=3. S2 (results_s2ts) settle never / never / 2.0 s, p95 after drop 498.9 / 499.8 / 0.1 ms, estimator error 2.0 %, goodput 49.6 / 45.8 / 30.7 Mbps (summary.json), N=3. Classifier (results/ml/report.md) 0.458 / 0.871 / 0.595, 6 folds, 30 sessions. S3 (results_s3) 11.7 / 1.0 / 0.6 ms, 33.5 Mbps per TV, Jain 1.000, N=3. F (results_f) LINE_DOWN 0.1 s, ISP_PATH 0.2 s, HOME_UPLOADER recall 0.00, N=1. S1v6 (results_s1v6) 493.5 / -1.9 / -1.0 ms, 94.2 / 84.6 / 84.7 Mbps, N=1. CPU S1 0.25 %, S2 0.17 % (results_s2ts, not the superseded 0.33 in results_n3).
+
+| Where | Number | Source | Label | N | Match |
+|---|---|---|---|---|---|
+| NARRATION, TELEPROMPTER, captions, slide 8 notes (S1 voice) | 493 ms, near zero, 85.8 against 95.5 megabits | results_n3 REPORT S1 | EMULATED, spoken "Emulated lab, three runs" | 3 | yes |
+| same (S2 voice) | 100 to 20 megabits, 2.0 seconds, 30.7 against 45.8 | results_s2ts REPORT and summary.json | EMULATED, spoken "Emulated, three runs" | 3 | yes |
+| same (results voice) | 0.871, 0.458, 0.595, six folds | results/ml/report.md | EMULATED generator traffic | 6 folds | yes |
+| same (results voice) | 89.8 percent, 90 percent target | derived 85.8 / 95.5 = 0.8984, spoken as "under our target" | EMULATED | 3 | yes |
+| same (problem voice) | 41 of 47 homes | arXiv:2311.05499 | published study, "in one study" | n/a | yes |
+| README results table | S1, S2, S3, F, S1v6, classifier rows | the files in the Source column | EMULATED (heading) | 3, 3, 3, 1, 1, 6 folds | yes |
+| README | S1v6 laglens 89.9 % of none | derived 84.7 / 94.2 = 0.8992 | EMULATED | 1 | yes (derived) |
+| Slides 1 to 10 (pptx) | all numbers in the table of section 1 | as above | as above | as above | yes, no change since section 1 |
+
+Findings:
+- Mismatches: none. No real-home number on any slide, in the narration, teleprompter, captions or README.
+- Unlabelled numbers: none. The only numbers without "EMULATED" next to them are the 41 of 47 (cited study) and the Lag Report example (slide 9, labelled "not a measurement").
+- No target is shown as a result. 89.8 % and 89.9 % are stated as below the 90 % target.
+- Roll numbers on slide 1: Uma Sai Sri Masina 2023000511, Movva Chenna Kesav 2023000452. Match.
+- Slide 10 link: `github.com/Umasaisrimasina/Laglens` under "Code, setup and results". Present. It is text, not a hyperlink; judges must be able to open the repo (D12).
+- Fixed: `video/EDIT_GUIDE.md` and `video/NARRATION.md` used old clip and asset names (C5, C6, C1_hook_freeze, caption_card_Mx, label_real_call). They now use the names in `RECORDING_CHECKLIST.md` and `video/assets/`.
+- Slide 9 says "the clips for it are planned, not recorded". Edit that line in `deck/tools/build_deck.py` and rebuild the deck before the final PDF export if the clips exist by then; otherwise the sentence stays true.
+- The PDF on disk (1,665,221 bytes) is stale: it predates the deck rebuild (`LagLens_Round2.pptx`, 1,010,262 bytes). Re-export before upload. Slides 5, 8 and 10 were tightened but not rendered, so check them for text overflow in the exported PDF.
+- Video length: `NARRATION.md` totals 160 s (2:40). The portal limit is 3:00; the target is 2:55 at most.
 
 ## 2. Content checks
 
@@ -86,19 +112,32 @@ git ls-files | grep -E "\.local\.json$|\.pcap|\.pem$|\.key$"   -> ok (no tracked
 
 Real values found: none. A real token, key or Wi-Fi password was not seen in any hit line. Also note `docs/`, `.kiro/` are excluded by the documented command; `docs/` was covered by the anonymisation scan above.
 
-## 6. Upload list
-1. `deck/LagLens_Round2.pptx` (10 slides).
-2. `LagLens_Round2.pdf`: NOT PRODUCED. Keynote automation failed (error -13056) and LibreOffice is not installed. Uma must export by hand (`deck/PDF_EXPORT.md`).
-3. Final video MP4, 3:00 or shorter. Portal size limit UNVERIFIED. Do not commit the video.
-4. Repo link: https://github.com/Umasaisrimasina/Laglens. Public or private is decision D12 (Uma). Before making it public: re-run the scans above, check the hackathon rules allow a public repo, and add a `LICENSE` file for LagLens itself.
+## 6. Upload list (portal)
 
-## 7. Uma must do by hand
-- [ ] Export `LagLens_Round2.pdf` from `deck/LagLens_Round2.pptx` (Keynote or PowerPoint, follow `deck/PDF_EXPORT.md`) and check the layout.
-- [ ] Record clips C1, C5, C6, M1 to M6 (`video/RECORDING_CHECKLIST.md`). No clips exist yet.
-- [ ] Build the video in CapCut (`video/NARRATION.md`, `deck/LagLens_Video.pptx`), 3:00 or shorter, check the portal size limit.
-- [x] Optional VM runs (S3, F, S1v6): results are on slide 8.
-- [ ] Decide D12 (public or private) and choose a licence for the repo.
-- [ ] Consider masking the `2401:4900` prefix in `docs/14`.
-- [ ] Confirm the official deadline and the portal upload limits (both UNVERIFIED).
+| # | File | Limit | Target | Current state |
+|---|---|---|---|---|
+| 1 | `deck/LagLens_Round2.pdf`, 10 slides | 10 MB maximum | 9.5 MB or less | Stale PDF on disk is 1,665,221 bytes. Re-export from Keynote; the new file should be about the same size. Check with `ls -l`. |
+| 2 | Video, MP4 (`LagLens_demo.mp4`) | 50 MB maximum, 3:00 maximum | 45 MB or less, 2:55 or less | Not recorded or edited yet. Plan: 2:40, about 38 MB (`video/EDIT_GUIDE.md`). |
+| - | Repo | The portal has no repo field | Link on slide 10 | `github.com/Umasaisrimasina/Laglens` on slide 10 under "Code, setup and results". |
+
+The pptx (1,010,262 bytes) is not an upload item. Do not commit the video or clips.
+
+## 7. Portal steps (Uma, by hand)
+
+1. Open the portal and select the case study **Case Study 3_MCV_Adaptive QoS Engine for Mixed Home Broadband Traffic**.
+2. Upload 1: `LagLens_Round2.pdf`. Check the size first: `ls -l deck/LagLens_Round2.pdf` must show at most 10,000,000 bytes (target 9.5 MB, 9,500,000 bytes).
+3. Upload 2: the video. Check `ls -l` (at most 50 MB, target 45 MB) and `mdls -name kMDItemDurationSeconds` (at most 180 s, target 175 s or less).
+4. Check that slide 10 shows the GitHub link and the repo is reachable by judges (D12).
+5. Click Submit.
+6. Take a screenshot of the confirmation page. Save it outside the repo, and note the time.
+
+## 8. Uma must do by hand
+- [ ] Re-export `LagLens_Round2.pdf` from `deck/LagLens_Round2.pptx` (`deck/PDF_EXPORT.md`), check slides 5, 8 and 10 for overflow, check the size is at most 9.5 MB.
+- [ ] Then re-render the slide PNGs: `swift deck/tools/render_slides.swift deck/LagLens_Round2.pdf video/assets 1,2,3,4,6,8,10 && swift deck/tools/render_cards.swift video/assets`.
+- [ ] Record the clips (`video/RECORDING_CHECKLIST.md`). The live dashboard through the SSH tunnel is UNVERIFIED; replay is the fallback. For M5, "NO_TRACE_OK" is not printed by the code; the proof is empty `tc` and `nft` output after `--reset`.
+- [ ] Build the video in CapCut (`video/EDIT_GUIDE.md`), 2:40, at most 45 MB.
+- [ ] Decide D12 (public or private repo) and choose a licence. The repo must be readable by the judges.
+- [ ] Optional: mask `2401:4900` in `docs/14` line 80.
+- [ ] Confirm the official deadline (UNVERIFIED; internal target Sun 13 Dec 18:00).
 - [ ] Push (the agent does not push).
-- [ ] Submit on the portal and keep the confirmation screenshot.
+- [ ] Submit on the portal (section 7) and keep the confirmation screenshot.
