@@ -56,7 +56,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 |---|---|---|---|---|
 | S1 added latency p95 (ms) | 493.0 | -1.0 | -1.0 | EMULATED, N=3 |
 | S2 settle time (s) | never (3/3) | never (3/3) | 2.0 [2.0-2.0] | EMULATED, N=3, per-probe timestamps |
-| S3 Jain / game p95 | | | | |
+| S3 game added p95 (ms) / Jain | 11.7 / 1.000 | 1.0 / 1.000 | 0.6 / 1.000 | EMULATED, N=3 (laglens and static ranges overlap; light load) |
 | Classifier macro-F1 (rules / ML) | | rules 0.458 | ML 0.871, 0.595 without remote_port | EMULATED, 6 folds |
 | CPU % | | | | |
 
@@ -67,19 +67,25 @@ Source: `results_n3/20261212/REPORT.md` (S1), `results_s2ts/20261212/REPORT.md` 
 - **S2 settle time (timestamp basis, EMULATED, N=3):** none never settles (3/3), static never settles (3/3), laglens settles in 2.0 [2.0 to 2.0] s. All runs use `settle_basis` timestamps from `ping -D`. The earlier index-based values in `results_n3` (static 21 s, laglens 0.0 s, laglens -0.4 ms after the drop) were artifacts of index-based timing and are superseded; S1 numbers in `results_n3/20261212/REPORT.md` stay valid (S1 has no settle metric).
 - **ML (results/ml/report.md), EMULATED, 30 sessions, generator labels, LightGBM LOSO 6 folds (seeds identical, effective N = 6 folds):** macro-F1 rules 0.458 (0.351 to 0.590); LightGBM all features 0.871 (0.691 to 0.950), abstain 0.056; LightGBM without `remote_port` 0.595 (0.515 to 0.631), abstain 0.928. Per class without the port: voice 0.764, game 0.735, video 0.659, bulk 0.600, best_effort 0.215. Fold 4 (held-out voice-05, not on port 3478): voice F1 0.000 with the port, 0.753 without. The rules also read the port and were not ablated. The single-split numbers (0.897 vs 0.590) are optimistic. Conclusion: the ML lead on this generator data rests mostly on `remote_port`.
 
+- **S3 (3 TVs + game), `results_s3/20261212/REPORT.md`, EMULATED, N=3:** game added latency p95 none 11.7 [11.2 to 12.0], static 1.0 [0.9 to 1.8], laglens 0.6 [0.5 to 1.6] ms. Each TV 33.5 Mbps in every arm, Jain 1.000, no starvation (any TV below 5% of mean TV goodput over the run). laglens and static ranges overlap; the none arm shows only 11.7 ms, so this is a light-load fairness check, not a bufferbloat result. No win over static is claimed. CPU 0.00 [0.00 to 0.25] %.
+- **F (locator fault bench), `results_f/20261212/REPORT.md`, EMULATED, N=1, laglens arm only:** LINE_DOWN precision 1.00, recall 1.00, F1 1.00, median time to verdict 0.1 s; ISP_PATH 1.00 / 1.00 / 1.00, 0.2 s; HOME_UPLOADER recall 0.00 (missed). WIFI_STATION not injectable in netns. Per-kind detections, not an accuracy claim.
+- **S1v6 (S1 over IPv6), `results_s1v6/20261212/REPORT.md`, EMULATED, N=1 per arm:** added p95 none 493.5, static -1.9, laglens -1.0 ms (about 0; negative cause UNVERIFIED); goodput 94.2 / 84.6 / 84.7 Mbps (laglens 89.9% of none, below the 90% target). Shows IPv6 enforcement works in the lab; says nothing about laglens vs static.
+
 ## Round 2 submission (12 Dec 2026)
 - [x] Deck `deck/LagLens_Round2.pptx` (10 slides) and `deck/LagLens_Video.pptx` (15 slides) built; every number checked against its source in `SUBMISSION_CHECKLIST.md` (no mismatches).
 - [x] `SETUP.md`, `LICENSES.md`, `FEATURES.md`, `video/NARRATION.md`, anonymisation and secrets scans (no real values found; one prefix to review in `docs/14`).
 - [ ] PDF export by hand (Keynote automation failed, no LibreOffice).
-- [ ] Record clips, build the video, optional VM runs (S3, F, S1v6), D12 decision, push, submit.
+- [x] Optional VM runs S3 (N=3), F (N=1), S1v6 (N=1) done 12 Dec, on slide 8 (commit of the deck change).
+- [ ] Record clips, build the video, D12 decision, push, submit.
 
 ## Open items
 - [x] S2 rerun with timestamps: `results_s2ts/20261212/REPORT.md` (commit cbfc841).
 - [ ] Optional: regenerate the N=3 report (`results_n3/20261212`) on the VM with `--force`; its S2 rows are superseded by `results_s2ts`.
 - [ ] One-off VM cleanup of any stray iperf3 daemons: `sudo pkill -x -f 'iperf3 -s -D'` (does not match the system service `/usr/bin/iperf3 --server --interval 0`).
 - [ ] On the VM, check that a new run manifest has `version_tc` and `version_irtt` filled (UNVERIFIED, fix is in 473e594).
-- [ ] S1 goodput is below the 90% target (89.8-89.9% of none).
-- [ ] Only S1 and S2 are in the N=3 matrix; S3, S4, S5 and the fault scenario have no N=3 results.
+- [ ] S1 goodput is below the 90% target (89.8-89.9% of none). S1v6 (N=1) is also below it: 84.7 / 94.2 = 89.9%.
+- [ ] Locator bench F (N=1) missed HOME_UPLOADER (recall 0.00); the report's own "results that do not favour us" wrongly says none found.
+- [ ] S1, S2 and S3 are in the N=3 matrix; S4, S5 have no results, and the fault scenario F and S1v6 have N=1 only.
 - [ ] No real (non-emulated) data: `fixtures/real_*` are empty.
 - [x] Deck slide 8 updated with the timestamped S2 numbers.
 

@@ -31,6 +31,13 @@ No screenshots and no `docs/architecture.png` exist either.
 | S2 goodput | not reported in the S2 table (no goodput column) | results_s2ts/20261212/REPORT.md | n/a | n/a |
 | Classifier macro-F1, rules vs LightGBM (cross-validation mean) | 0.458 vs 0.871 | results/ml/report.md | EMULATED, generator traffic | 6 folds, 30 sessions |
 | Classifier macro-F1, LightGBM with remote_port dropped | 0.595 (rules unchanged 0.458) | results/ml/report.md | EMULATED, generator traffic | 6 folds |
+| S3 game added latency p95, none / static / laglens | 11.7 [11.2 to 12.0] / 1.0 [0.9 to 1.8] / 0.6 [0.5 to 1.6] ms | results_s3/20261212/REPORT.md | EMULATED | 3 |
+| S3 TV goodput each; Jain; starvation | 33.5 Mbps (all arms); 1.000; no | results_s3/20261212/REPORT.md | EMULATED | 3 |
+| F locator: LINE_DOWN precision / recall / F1, time to verdict | 1.00 / 1.00 / 1.00, 0.1 s | results_f/20261212/REPORT.md | EMULATED, laglens arm | 1 |
+| F locator: ISP_PATH precision / recall / F1, time to verdict | 1.00 / 1.00 / 1.00, 0.2 s | results_f/20261212/REPORT.md | EMULATED, laglens arm | 1 |
+| F locator: HOME_UPLOADER recall | 0.00 (missed; precision and F1 n/a) | results_f/20261212/REPORT.md | EMULATED, laglens arm | 1 |
+| S1v6 added latency p95, none / static / laglens | 493.5 / -1.9 / -1.0 ms | results_s1v6/20261212/REPORT.md | EMULATED | 1 per arm |
+| S1v6 goodput, none / static / laglens | 94.2 / 84.6 / 84.7 Mbps (laglens 89.9% of none) | results_s1v6/20261212/REPORT.md | EMULATED | 1 per arm |
 | CPU, S1 (mean, 1 core = 100%) | 0.25 % | results_n3/20261212/REPORT.md | EMULATED | 3 |
 | CPU, S2 (mean) | 0.17 % | results_s2ts/20261212/REPORT.md | EMULATED | 3 |
 
@@ -38,6 +45,9 @@ Caveats to carry into any slide or narration:
 
 - S2 section of results_n3 is SUPERSEDED (index-based settle times). Never use it. Use results_s2ts only.
 - S1 negative added latency (-1.0 ms) is the idle-median subtraction, not a latency below the link RTT. S1 laglens and static overlap, so no S1 latency win over static may be claimed. S1 goodput for laglens and static is 90% of none (85.8 of 95.5), which is below the 90% target in the report's own words.
+- S3: laglens and static ranges overlap and the none arm shows only 11.7 ms, so this is a light-load fairness check, not a bufferbloat result. Do not claim laglens beats static.
+- F: N=1, report per-kind detections, not an accuracy claim. HOME_UPLOADER was missed; the REPORT's "none found" line is wrong. WIFI_STATION is not injectable in netns.
+- S1v6: N=1; laglens goodput 89.9% of none, below the 90% target (the REPORT does not flag it). Negative added latency is a measurement artifact, cause UNVERIFIED; say "about 0 ms".
 - Classifier: the 0.871 vs 0.458 result is leave-sessions-out cross-validation on generator traffic. Dropping `remote_port` lowers LightGBM macro-F1 to 0.595 (min 0.515, max 0.631), so the model leans on the remote port. The rules baseline reads the remote port and was not ablated. Abstain rate for rules is 0.951.
 - The single fixed split (0.897 vs 0.590) is optimistic. Prefer the 6-fold figures.
 - results/20261212/ is a separate matrix folder and is not used for any number here.

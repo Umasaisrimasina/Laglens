@@ -96,7 +96,7 @@
 
 **Locator (Rules):**
 - RTT-delta-based: no model, fully explainable
-- S4 (Wi-Fi vs WAN) is not in the N=3 matrix. Locator accuracy is UNVERIFIED for this deck.
+- S4 (Wi-Fi vs WAN) is not measured. Fault bench F (N=1, EMULATED): LINE_DOWN and ISP_PATH detected, HOME_UPLOADER missed. No accuracy claim.
 
 **Estimator (LagLens, S2 100 to 20 Mbps, EMULATED, N=3):**
 - Capacity estimate error 2.0 % median (range 1.9-2.0 %)
@@ -122,7 +122,7 @@
 
 ---
 
-## Slide 8: Results (EMULATED, N=3 per arm)
+## Slide 8: Results (EMULATED; S1, S2, S3 N=3 per arm; F and S1v6 N=1)
 **Setup:** EMULATED (netns testbed, generator traffic), N=3 runs per arm, base RTT 10 ms, 100/20 Mbps. Arms: none, static CAKE, laglens. No real-home data.
 
 **S1: ISO Download During Call (EMULATED, N=3)**
@@ -156,7 +156,24 @@
 - S2: the latency gain costs about a third of static's goodput.
 - ML: the lead over rules depends on remote_port (0.871 with, 0.595 without).
 - Negative added latency (-1.0 ms) has an UNVERIFIED cause.
-- All data is emulated, N=3 per arm. S3, S4, S5 are not in this matrix.
+- S3 (N=3): laglens 0.5 to 1.6 ms and static 0.9 to 1.8 ms overlap; the none arm shows only 11.7 ms, so little queue built. No win over static is claimed.
+- F (N=1): the locator missed HOME_UPLOADER (recall 0.00).
+- S1v6 (N=1): goodput 84.7 / 94.2 = 89.9% of none, below the 90% target.
+- All data is emulated. S4, S5 are not measured.
+
+**S3: 3 TVs + game (EMULATED, N=3, `results_s3/20261212/REPORT.md`)**
+
+| Metric | None | Static CAKE | LagLens |
+|--------|------|-------------|---------|
+| Game added latency p95 | 11.7 ms | 1.0 ms | 0.6 ms |
+| TV goodput each | 33.5 Mbps | 33.5 Mbps | 33.5 Mbps |
+| Jain / starvation | 1.000 / no | 1.000 / no | 1.000 / no |
+
+Light-load multi-client fairness check, not a bufferbloat result.
+
+**F: locator fault bench (EMULATED, N=1, LagLens arm, `results_f/20261212/REPORT.md`)**: LINE_DOWN precision, recall, F1 1.00, 0.1 s; ISP_PATH 1.00 each, 0.2 s; HOME_UPLOADER recall 0.00 (missed). WIFI_STATION not injectable in netns. Per-kind detections, not an accuracy claim.
+
+**S1v6: S1 over IPv6 (EMULATED, N=1 per arm, `results_s1v6/20261212/REPORT.md`)**: added p95 none 493.5 ms, static -1.9, LagLens -1.0 (about 0; cause of negative sign UNVERIFIED). Goodput 94.2 / 84.6 / 84.7 Mbps. Shows IPv6 enforcement works in the lab.
 
 ## Slide 9: Dashboard + Intent + Lag Report
 **Dashboard Screenshot (highlight):**
@@ -187,7 +204,7 @@
 2. Driver-dependent (needs flow-level visibility)
 3. No certification or large-scale tests (emulation only)
 4. Emulation fidelity (VM timing noise)
-5. IPv6 support in progress
+5. IPv6 enforcement: S1v6 lab run, EMULATED, N=1
 
 **Roadmap:**
 - [ ] Real home testing (after test day)

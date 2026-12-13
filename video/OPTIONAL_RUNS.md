@@ -60,4 +60,4 @@ Results land on slide 8 (and `STATUS.md`) with the label "EMULATED" and N:
 - F: "EMULATED, N=1, laglens arm" per verdict kind.
 - S1v6: "EMULATED, N=1 per arm" (a check that IPv6 works, not a statistical result).
 
-Until the files are pasted back, the slides say IPv6 enforcement is built and tested only, and S3 and the locator bench are not measured (`FEATURES.md`).
+Done 12 Dec: results are on slide 8 (S3 N=3, F N=1, S1v6 N=1).

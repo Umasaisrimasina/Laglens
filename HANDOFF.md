@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-12 · optional runs S3, F, S1v6 added to slide 8 and docs · Auto
+Done (docs and deck text only, code freeze): slide 8 (and slides 7, 10, 6 wording) in `deck/tools/build_deck.py`, both decks rebuilt (10 and 15 slides), FEATURES, STATUS, SUBMISSION_CHECKLIST, CONTENT, INVENTORY, NARRATION updated.
+Results (EMULATED): S3 N=3 `results_s3/20261212/REPORT.md` (game p95 none 11.7, static 1.0, laglens 0.6 ms; overlap, light load); F N=1 `results_f/20261212/REPORT.md` (LINE_DOWN and ISP_PATH 1.00, HOME_UPLOADER missed); S1v6 N=1 `results_s1v6/20261212/REPORT.md` (goodput 89.9% of none).
+Not done: PDF export (Uma, by hand), clips, video edit, D12 decision. S4, S5 not measured.
+
 ## 2026-12-12 · task-round2-submission/FEAT-005 (final checks) · Auto
 Done (docs only): `SUBMISSION_CHECKLIST.md` (slide to number to file to label to N table, zero mismatches; scans; upload list; Uma's by-hand list), `SETUP.md`, `LICENSES.md`, INDEX/STATUS/docs-06 updated. Commits: see `git log` (feat: SETUP and LICENSES, docs: checklist and status).
 Not done: PDF export (Uma, by hand), clips, video edit, optional VM runs S3/F/S1v6 (no results, nothing on slide 8), D12 decision.

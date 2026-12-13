@@ -2,7 +2,7 @@
 
 Checked on 12 Dec 2026 against `deck/LagLens_Round2.pptx` (10 slides). Slide text was extracted from the pptx XML (zipfile + `a:t` text) and compared with the source files by hand. All results are EMULATED (lab netns inside a VM, 100/20 Mbps, base RTT 10 ms). No real-home number is on any slide.
 
-Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPORT.md` (the S2 section of `results_n3` is superseded and not used). S2 goodput = `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json` (`download_goodput_mbps`, the REPORT has no goodput column). Classifier = `results/ml/report.md`.
+Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPORT.md` (the S2 section of `results_n3` is superseded and not used). S3 = `results_s3/20261212/REPORT.md`. F = `results_f/20261212/REPORT.md`. S1v6 = `results_s1v6/20261212/REPORT.md`. S2 goodput = `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json` (`download_goodput_mbps`, the REPORT has no goodput column). Classifier = `results/ml/report.md`.
 
 ## 1. Slide -> number -> file -> label -> N
 
@@ -22,6 +22,12 @@ Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPOR
 | 8 | S1 goodput 95.5 / 85.8 / 85.8 Mbps | results_n3 REPORT S1 table | EMULATED | 3 | yes |
 | 8 | S2 goodput after drop 49.6 / 45.8 / 30.7 Mbps | results_s2ts `summary.json` per run (none 49.6/49.7/49.4, median 49.6; static 45.8 x3; laglens 30.7 x3) | EMULATED | 3 | yes |
 | 8 | S2 settle and added p95 (repeat of slide 6 values) | results_s2ts REPORT | EMULATED | 3 | yes |
+| 8 | S3 game added p95: none 11.7, static 1.0, LagLens 0.6 ms | results_s3 REPORT, S3 table | EMULATED | 3 | yes |
+| 8 | S3 each TV 33.5 Mbps, Jain 1.000, no starvation | results_s3 REPORT | EMULATED | 3 | yes |
+| 8 | S3 laglens 0.5 to 1.6 vs static 0.9 to 1.8 ms (overlap) | results_s3 REPORT, "do not favour us" | EMULATED | 3 | yes |
+| 8 | F: LINE_DOWN P/R/F1 1.00, 0.1 s; ISP_PATH 1.00, 0.2 s; HOME_UPLOADER recall 0.00 | results_f REPORT, fault bench table | EMULATED, laglens arm | 1 | yes (miss added to "do not favour us"; the report says none found) |
+| 8 | S1v6 added p95 none 493.5, static and LagLens about 0 (-1.9, -1.0) ms | results_s1v6 REPORT | EMULATED | 1 per arm | yes |
+| 8 | S1v6 goodput 94.2 / 84.6 / 84.7 Mbps; 89.9% of none | results_s1v6 REPORT; 84.7 / 94.2 = 0.8992 derived | EMULATED | 1 per arm | yes (derived) |
 | 8 | CPU S1 0.25 % (results_n3), S2 0.17 % (results_s2ts) | see slide 5; footnote names both folders | EMULATED | 3 | yes |
 | 8 | "89.8% of none (85.8 / 95.5) against the 90% target" | derived: 85.8 / 95.5 = 0.8984. The REPORT prints "90%" (rounded) | EMULATED | 3 | yes (derived, consistent with STATUS.md 89.8 to 89.9 %) |
 | 9 | "about 180 ms" and "about 22 ms" in the Lag Report sentence | none; example wording | labelled "not a measurement" on the slide | n/a | yes (labelled) |
@@ -39,7 +45,7 @@ Mismatches found: none. Numbers that do not appear on slides but exist in the so
 | "Target" shown as a result | None. The only "target" is the 90 % goodput target on slide 8, shown as a missed criterion under "Results that do not favour us" |
 | Real-home numbers | None |
 | Slide 10 wording (fixed 12 Dec) | Slide 10 now says "S3 to S5, F, S1v6 not measured", matching slide 7. S6 and S7 have no scenario file in `scenarios/`. Decks regenerated, 10 and 15 slides, zip and XML valid |
-| Optional VM runs (S3, F, S1v6) | No result files exist. Slide 8 has no entries for them. PENDING until Uma pastes results |
+| Optional VM runs (S3, F, S1v6) | Done 12 Dec: result files committed (24bd1a7), numbers on slide 8 and in the table above (rows 8 S3, F, S1v6). Slide 10 now says S4, S5 not measured |
 
 ## 3. Repo files
 | File | State |
@@ -90,7 +96,7 @@ Real values found: none. A real token, key or Wi-Fi password was not seen in any
 - [ ] Export `LagLens_Round2.pdf` from `deck/LagLens_Round2.pptx` (Keynote or PowerPoint, follow `deck/PDF_EXPORT.md`) and check the layout.
 - [ ] Record clips C1, C5, C6, M1 to M6 (`video/RECORDING_CHECKLIST.md`). No clips exist yet.
 - [ ] Build the video in CapCut (`video/NARRATION.md`, `deck/LagLens_Video.pptx`), 3:00 or shorter, check the portal size limit.
-- [ ] Optional VM runs (S3, F, S1v6, 16:00 to 17:00): paste results so slide 8 can be extended. Until then they are PENDING and not on any slide.
+- [x] Optional VM runs (S3, F, S1v6): results are on slide 8.
 - [ ] Decide D12 (public or private) and choose a licence for the repo.
 - [ ] Consider masking the `2401:4900` prefix in `docs/14`.
 - [ ] Confirm the official deadline and the portal upload limits (both UNVERIFIED).
