@@ -240,21 +240,21 @@ def slides_content():
                 ["Locator", "line, Wi-Fi station, host, ISP path", "NONE verdict"],
                 ["Enforcer", "CAKE + IFB + nft marks, boost", "safe mode, reset"],
                 ["Verify", "keep only if delay improved", "roll back"]]
-        o.append(table(ids, 0.6, 1.75, [1.3, 3.1, 2.3], 0.34, mods, size=11, bold_first_col=True))
-        o.append(text(ids, 0.6, 4.25, 6.7, 0.3, para("Safety", 14, True, ACCENT)))
-        o.append(text(ids, 0.6, 4.55, 6.7, 1.9, "".join([
+        o.append(table(ids, 0.6, 1.75, [1.2, 3.0, 2.2], 0.34, mods, size=11, bold_first_col=True))
+        o.append(text(ids, 0.6, 4.25, 6.2, 0.3, para("Safety", 14, True, ACCENT)))
+        o.append(text(ids, 0.6, 4.55, 6.2, 1.4, "".join([
             para("Rollback when a fix does not help (backs off after 3).", 12, bullet=True, after=2),
             para("Safe mode on SIGINT/SIGTERM, 3 errors in 30 s, or --safe-mode.", 12, bullet=True, after=2),
             para("--reset removes only what LagLens created.", 12, bullet=True, after=2),
             para("Boost has a TTL, max 2 at once.", 12, bullet=True, after=2)])))
-        o.append(text(ids, 0.6, 6.0, 6.7, 1.2, "".join([
+        o.append(text(ids, 0.6, 6.0, 6.2, 1.2, "".join([
             para("Capability levels (probe, --level override)", 12, True, after=2),
             para("FULL, PARTIAL, ADDON, DIAGNOSE. Wi-Fi airtime control: PARTIAL here (locate and advise).", 12, after=0)])))
         wk = [["What works", "Status"],
               ["Monitor (conntrack, tc, iw, probes)", "built, demo-able"],
               ["Classifier, confidence, abstain", "built; measured offline"],
               ["User correction of a class", "built, live only"],
-              ["Locator verdicts", "bench N=1, 1 of 3 kinds missed"],
+              ["Locator verdicts", "bench N=1; 1 of 3 missed"],
               ["Estimator (follows line)", "measured, S2"],
               ["Enforcer (CAKE, IFB, nft)", "measured, S1/S2"],
               ["Enforcer on IPv6", "S1v6 lab run, N=1"],
@@ -265,9 +265,9 @@ def slides_content():
               ["Dashboard, boost, Lag Report", "built, demo-able"],
               ["Decision log, deploy scripts", "built; not run in a home"],
               ["Lab runner and matrix", "measured"],
-              ["CPU: S1 0.25 % (n3), S2 0.17 % (s2ts) (EMULATED, N=3)", "measured"]]
-        o.append(table(ids, 7.5, 1.75, [3.15, 2.05], 0.31, wk, size=10, aligns=["l", "l"]))
-        o.append(text(ids, 7.5, 6.85, 5.2, 0.4, para("Source: FEATURES.md. Built = unit-tested code, not a measured result.", 10, False, GREY), inset=0.0))
+              ["CPU of the daemon (EMULATED, N=3)", "S1 0.25 %, S2 0.17 %"]]
+        o.append(table(ids, 7.1, 1.75, [2.85, 2.75], 0.31, wk, size=10, aligns=["l", "l"]))
+        o.append(text(ids, 7.1, 6.85, 5.6, 0.4, para("Source: FEATURES.md. Built = unit-tested code, not a measured result.", 10, False, GREY), inset=0.0))
         return "".join(o)
     S.append(("Modules, safety, capability levels, and what works", s5,
               "Modules and safety summary. Capability levels let LagLens run on any gateway and say plainly what it can do there. "
@@ -346,23 +346,23 @@ def slides_content():
                             [("none", 95.5, GREY, "95.5"), ("static", 85.8, MID, "85.8"), ("LagLens", 85.8, INK, "85.8")], 100))
         o.append(chart_bars(ids, 8.9, 1.6, 3.9, 1.85, "S2: goodput after drop", "Mbps",
                             [("none", 49.6, GREY, "49.6"), ("static", 45.8, MID, "45.8"), ("LagLens", 30.7, INK, "30.7")], 55))
-        o.append(text(ids, 0.6, 3.5, 12.1, 0.55,
-                      para("S1 and S2 are EMULATED, N=3. S1 about 0 ms: raw value -1.0 ms for both arms (negative = measurement artifact, cause UNVERIFIED). "
-                           "S2 settle time: LagLens 2.0 s, none and static never (3 of 3). S2 added p95 after drop: LagLens 0.1 ms, none 498.9, static 499.8 ms. "
-                           "CPU of the daemon: S1 0.25 % (results_n3), S2 0.17 % (results_s2ts, supersedes the S2 figure in results_n3), mean of one core.", 9, False, GREY), inset=0.0))
-        o.append(text(ids, 0.6, 4.1, 12.1, 1.15, "".join([
-            para("S3, 3 TVs + game (EMULATED, N=3): game added p95 none 11.7, static 1.0, LagLens 0.6 ms. Each TV 33.5 Mbps in every arm, Jain 1.000, no starvation. A light-load fairness check.", 11, bullet=True, after=3),
-            para("F, locator fault bench (EMULATED, N=1, LagLens arm): LINE_DOWN precision, recall, F1 all 1.00, 0.1 s to verdict. ISP_PATH 1.00 / 1.00 / 1.00, 0.2 s. HOME_UPLOADER missed (recall 0.00). Per-kind detections, not an accuracy claim.", 11, bullet=True, after=3),
-            para("S1v6, S1 over IPv6 (EMULATED, N=1 per arm): added p95 none 493.5 ms, static and LagLens about 0 ms. Goodput 94.2 / 84.6 / 84.7 Mbps. Shows IPv6 enforcement works in the lab.", 11, bullet=True, after=0)])))
-        o.append(shape(ids, 0.6, 5.3, 12.1, 1.85,
-                       para("Results that do not favour us (EMULATED)", 12, True, INK, after=3) +
-                       para("S1 (N=3): LagLens equals static CAKE (same added latency, same goodput). Goodput is 89.8% of none (85.8 / 95.5; the report rounds to 90%), below the 90% target.", 10.5, bullet=True, after=2) +
-                       para("S2 (N=3): the latency gain cost goodput: 30.7 Mbps against 45.8 Mbps for static CAKE.", 10.5, bullet=True, after=2) +
-                       para("S3 (N=3): LagLens and static ranges overlap (0.5 to 1.6 vs 0.9 to 1.8 ms). The none arm shows only 11.7 ms, so little queue built: no win over static is claimed.", 10.5, bullet=True, after=2) +
-                       para("F (N=1): the locator missed HOME_UPLOADER (recall 0.00). WIFI_STATION cannot be injected in netns, so it is not measured.", 10.5, bullet=True, after=2) +
-                       para("S1v6 (N=1): goodput 89.9% of none (84.7 / 94.2), below the 90% target. N=1 says nothing about LagLens against static.", 10.5, bullet=True, after=2) +
-                       para("All numbers are emulated lab runs. No real-home measurement exists.", 10.5, bullet=True, after=0),
-                       fill=LIGHT, line=INK, lw=1.5, inset=0.12))
+        o.append(text(ids, 0.6, 3.5, 12.1, 0.4,
+                      para("S1 and S2: EMULATED, N=3. S1 'about 0 ms' is a raw -1.0 ms (negative = measurement artifact, cause UNVERIFIED). "
+                           "S2 settle time: LagLens 2.0 s, none and static never (3 of 3); added p95 after drop 0.1 / 498.9 / 499.8 ms (LagLens / none / static). "
+                           "Daemon CPU, mean of one core: S1 0.25 %, S2 0.17 %.", 9, False, GREY), inset=0.0))
+        o.append(text(ids, 0.6, 3.95, 12.1, 1.2, "".join([
+            para("S3, 3 TVs + game (EMULATED, N=3): game added p95 none 11.7, static 1.0, LagLens 0.6 ms. Each TV 33.5 Mbps in every arm, Jain 1.000. Light-load fairness check.", 10.5, bullet=True, after=2),
+            para("F, locator fault bench (EMULATED, N=1, LagLens arm): LINE_DOWN P/R/F1 1.00, 0.1 s to verdict. ISP_PATH 1.00, 0.2 s. HOME_UPLOADER missed (recall 0.00). Per-kind detections, not an accuracy claim.", 10.5, bullet=True, after=2),
+            para("S1v6, S1 over IPv6 (EMULATED, N=1 per arm): added p95 none 493.5 ms, static and LagLens about 0 ms. Goodput 94.2 / 84.6 / 84.7 Mbps. IPv6 enforcement works in the lab.", 10.5, bullet=True, after=0)])))
+        o.append(shape(ids, 0.6, 5.2, 12.1, 2.0,
+                       para("Results that do not favour us (EMULATED)", 12, True, INK, after=2) +
+                       para("S1 (N=3): LagLens equals static CAKE (same latency, same goodput). Goodput 89.8% of none (85.8 / 95.5; report rounds to 90%), below the 90% target.", 10, bullet=True, after=1) +
+                       para("S2 (N=3): the latency gain cost goodput: 30.7 Mbps against 45.8 Mbps for static CAKE.", 10, bullet=True, after=1) +
+                       para("S3 (N=3): LagLens and static ranges overlap (0.5 to 1.6 vs 0.9 to 1.8 ms); none shows only 11.7 ms, so no win over static is claimed.", 10, bullet=True, after=1) +
+                       para("F (N=1): the locator missed HOME_UPLOADER (recall 0.00). WIFI_STATION cannot be injected in netns, so it is not measured.", 10, bullet=True, after=1) +
+                       para("S1v6 (N=1): goodput 89.9% of none (84.7 / 94.2), below the 90% target. N=1 says nothing about LagLens against static.", 10, bullet=True, after=1) +
+                       para("All numbers are emulated lab runs. No real-home measurement exists; real-home test next (docs/14).", 10, bullet=True, after=0),
+                       fill=LIGHT, line=INK, lw=1.5, inset=0.1))
         return "".join(o)
     S.append(("Results: S1, S2, S3, F, S1v6, emulated", s8,
               "Voice (S1): \"Emulated lab, three runs: the call's added delay is 493 milliseconds with no control, and near zero with LagLens. A static shaper matches it. The cost is goodput: 85.8 against 95.5 megabits.\" "
@@ -417,14 +417,14 @@ def slides_content():
             para("Complements experience-measurement tools: they measure, LagLens fixes on the gateway.", 12, bullet=True, after=0)])))
         o.append(text(ids, 6.9, 1.7, 5.8, 0.3, para("Limitations", 15, True, ACCENT), inset=0.0))
         o.append(text(ids, 6.9, 2.05, 5.8, 3.6, "".join([
-            para("Emulated results only. No real-home data.", 13, bullet=True, after=4),
+            para("Emulated results only. No real-home data; real-home test next (docs/14).", 13, bullet=True, after=4),
             para("Wi-Fi airtime control is PARTIAL: it needs supported hardware and driver, and is downlink only.", 13, bullet=True, after=4),
             para("S4, S5 not measured; F and S1v6 are N=1. Autorate arm not run. Simultaneous up and down upload estimator untested.", 13, bullet=True, after=4),
             para("Problems inside the ISP network can only be reported.", 13, bullet=True, after=4),
             para("No scale or certification testing.", 13, bullet=True, after=4)])))
         o.append(shape(ids, 6.9, 5.75, 5.8, 1.2,
-                       para("Code: " + REPO, 12, True, INK, after=3) +
-                       para("Repository visibility is decision D12 (Uma). Do not assume it is public.", 11, False, GREY, after=0),
+                       para("Code, setup and results", 12, True, INK, after=3) +
+                       para("github.com/Umasaisrimasina/Laglens", 13, True, ACCENT, after=0),
                        fill=LIGHT, line=MID, anchor="ctr", inset=0.12))
         return "".join(o)
     S.append(("Production path, limitations, repository", s10, 
