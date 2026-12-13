@@ -150,12 +150,7 @@ def chart_bars(ids, x, y, w, h, title, unit, series, maxv, note=None):
 # --------------------------------------------------------------------------- slide content
 REPO = "https://github.com/Umasaisrimasina/Laglens"
 
-# Real-home quick test numbers. Leave None until results/20261213/real_home_quick/summary.json
-# exists. Then fill ONLY from that file, for example:
-#   REAL_QUICK = "none p95 X ms, laglens p95 Y ms"
-# One line is added to the "Done tonight" cell, labelled as below. Never type numbers from memory.
-REAL_QUICK = None
-REAL_QUICK_LABEL = "REAL HOME quick test (manual procedure, no automated gate), N=2"
+# Real-home quick test: load capture failed (0 Mbps goodput), result inconclusive. No real-home numbers are shown.
 
 LABEL = "EMULATED (lab network namespaces in a VM, 100/20 Mbps, base RTT 10 ms)"
 
@@ -339,18 +334,17 @@ def slides_content():
             para("Added latency = probe RTT under load minus the median idle RTT of the same run.", 11, bullet=True, after=2),
             para("VM timing noise applies to every latency number. Scripted runs: lab/run_matrix.sh, summarised by analysis/summarize_matrix.py.", 11, bullet=True, after=0)])))
         o.append(text(ids, 0.6, 5.2, 12.1, 0.3, para("Real-home testing: planned vs done vs next (docs/14)", 13, True, ACCENT), inset=0.0))
-        done = ("Quick S1, one wired laptop, none vs laglens, N=2, manual procedure, no automated gate. Results: see REPORT.md.")
-        done_cell = done if not REAL_QUICK else [(done + " ", False, INK), (REAL_QUICK_LABEL + ": " + REAL_QUICK, True, INK)]
+        done_cell = ("Real-home quick test run end to end (gateway up, routing confirmed, 4 runs), but load capture failed (0 Mbps goodput): inconclusive, no real-home comparison. EMULATED results remain the evidence.")
         pl = [["Planned: full real-home test", "Done tonight", "Next"],
               ["Gates G1-G7. S1 + S3-lite, N=3. Two laptops + phone via the TP-Link switch, IPv6 off.",
                done_cell,
-               "Full gated test. Wi-Fi airtime with an mt76 AP."]]
+               "Full gated test with working load. Wi-Fi airtime with an mt76 AP."]]
         o.append(table(ids, 0.6, 5.55, [4.4, 4.5, 3.2], 0.5, pl, size=10))
         return "".join(o)
     S.append(("Prototype and testbed", s7,
               "Voice (S1 segment): \"A download fills the line's queue. LagLens moves the call to the priority lane and shapes the download.\" "
               "Testbed: cli, rtr, isp, srv namespaces (lab/testbed.sh). EMULATED only. "
-              "Table: planned full real-home test (docs/14), what was done tonight (quick S1, manual procedure, no automated gate), and what is next. No real-home numbers unless REAL_QUICK is filled from summary.json."))
+              "Table: planned full real-home test (docs/14), what was done tonight (quick S1, manual procedure, no automated gate), and what is next. Real-home quick test: gateway on the VM (LAN 192.168.77.1/24, WAN via Belkin to Airtel), DHCP failed (dnsmasq port 53 conflict) so the client used a static IP, tracert hop 1 was 192.168.77.1, 4 runs done (none, laglens, none, laglens). Goodput was 0.0 Mbps on every run and added p95 was about 2 ms in both arms, so the laptop download load almost certainly did not run. INCONCLUSIVE: do not present as a result or as little bufferbloat. Next: rerun with working load. Emulated numbers remain the evidence."))
 
     # ---- 8 Results
     def s8(ids):
@@ -414,7 +408,7 @@ def slides_content():
     S.append(("Dashboard, intent and Lag Report", s9,
               "Voice (montage): \"Six things it does. It explains a verdict in plain words. It boosts a call for a set time. It learns a correction, with its confidence. "
               "It rolls back a fix that does not help. It leaves no trace when reset. And it reports what the hardware can do, with advice for Wi-Fi.\" "
-              "The Lag Report text on this slide is example wording, not a measured result."))
+              "The Lag Report text on this slide is example wording, not a measured result. There is no recorded footage of the Boost button on the real-home setup; boost appears only in the replayed decision log (fixtures/sample_decisions.jsonl, intent event labelled SYNTHETIC EXAMPLE)."))
 
     # ---- 10 Production path
     def s10(ids):
@@ -432,7 +426,7 @@ def slides_content():
             para("Complements experience-measurement tools: they measure, LagLens fixes on the gateway.", 12, bullet=True, after=0)])))
         o.append(text(ids, 6.9, 1.7, 5.8, 0.3, para("Limitations", 15, True, ACCENT), inset=0.0))
         o.append(text(ids, 6.9, 2.05, 5.8, 3.6, "".join([
-            para("Emulated results only. No real-home data; real-home test next (docs/14).", 13, bullet=True, after=4),
+            para("Emulated results only. Real-home quick test inconclusive (load not generated); full test next (docs/14).", 13, bullet=True, after=4),
             para("Wi-Fi airtime control is PARTIAL: it needs supported hardware and driver, and is downlink only.", 13, bullet=True, after=4),
             para("S4, S5 not measured; F and S1v6 are N=1. Autorate arm not run. Simultaneous up and down upload estimator untested.", 13, bullet=True, after=4),
             para("Problems inside the ISP network can only be reported.", 13, bullet=True, after=4),
@@ -444,12 +438,12 @@ def slides_content():
         return "".join(o)
     S.append(("Production path, limitations, repository", s10, 
               "Voice: \"In production an ISP would push it to gateways over TR-369. Limits: emulated results only, Wi-Fi control needs driver support, no scale tests.\" "
-              "Closing: \"Team Freaks, GITAM. Thank you.\""))
+              "Real-home quick test was inconclusive (load not generated), so there is no real-home result. Closing: \"Team Freaks, GITAM. Thank you.\""))
     return S
 
 
 NOTE_S1 = ("Voice (hook): \"One home, one connection. A download starts, and the call freezes.\" "
-           "Closing: \"Team Freaks, GITAM. Thank you.\" Claim: LagLens finds where lag comes from and fixes it at the source.")
+           "Real-home quick test was inconclusive (load not generated), so there is no real-home result. Closing: \"Team Freaks, GITAM. Thank you.\" Claim: LagLens finds where lag comes from and fixes it at the source.")
 
 
 # --------------------------------------------------------------------------- package
