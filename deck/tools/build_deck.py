@@ -43,16 +43,19 @@ class Ids:
         return self.n
 
 
-def run(text, size, bold=False, color=INK, italic=False):
+def run(text, size, bold=False, color=INK, italic=False, hyperlink=None):
+    hyperlink_x = '<a:hlinkClick r:id="%s"/>' % hyperlink if hyperlink else ""
     return ('<a:r><a:rPr lang="en-US" sz="%d" b="%d" i="%d" dirty="0"><a:solidFill><a:srgbClr val="%s"/></a:solidFill>'
-            '<a:latin typeface="%s"/><a:cs typeface="%s"/></a:rPr><a:t>%s</a:t></a:r>'
-            % (int(size * 100), 1 if bold else 0, 1 if italic else 0, color, FONT, FONT, escape(text)))
+            '<a:latin typeface="%s"/><a:cs typeface="%s"/>%s</a:rPr><a:t>%s</a:t></a:r>'
+            % (int(size * 100), 1 if bold else 0, 1 if italic else 0, color, FONT, FONT,
+               hyperlink_x, escape(text)))
 
 
-def para(text, size=14, bold=False, color=INK, align="l", bullet=False, italic=False, after=4):
+def para(text, size=14, bold=False, color=INK, align="l", bullet=False, italic=False, after=4,
+         hyperlink=None):
     """text may be a string or a list of (text, bold, color) runs."""
     runs = text if isinstance(text, list) else [(text, bold, color)]
-    body = "".join(run(t, size, b, c, italic) for t, b, c in runs)
+    body = "".join(run(t, size, b, c, italic, hyperlink) for t, b, c in runs)
     if bullet:
         ppr = ('<a:pPr marL="228600" indent="-228600" algn="%s"><a:spcAft><a:spcPts val="%d"/></a:spcAft>'
                '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/></a:pPr>' % (align, after * 100))
@@ -443,7 +446,7 @@ def slides_content():
             para("No scale or certification testing.", 13, bullet=True, after=4)])))
         o.append(shape(ids, 6.9, 5.75, 5.8, 1.2,
                        para("Code, setup and results", 12, True, INK, after=3) +
-                       para("github.com/Umasaisrimasina/Laglens", 13, True, ACCENT, after=0),
+                       para(REPO, 13, True, ACCENT, after=0, hyperlink="rId10"),
                        fill=LIGHT, line=MID, anchor="ctr", inset=0.12))
         return "".join(o)
     S.append(("Production path, limitations, repository", s10, 
@@ -513,6 +516,11 @@ def rel(i, typ, target):
     return '<Relationship Id="%s" Type="%s%s" Target="%s"/>' % (i, RT, typ, target)
 
 
+def external_rel(i, typ, target):
+    return ('<Relationship Id="%s" Type="%s%s" Target="%s" TargetMode="External"/>'
+            % (i, RT, typ, escape(target)))
+
+
 def build():
     zin = zipfile.ZipFile(TEMPLATE)
     parts = {n: zin.read(n) for n in zin.namelist()}
@@ -543,6 +551,8 @@ def build():
         out["ppt/slides/slide%d.xml" % k] = xml.encode("utf8")
         base = s1_rels if k == 1 else s2_rels
         base = base.replace("</Relationships>", rel("rId9", "notesSlide", "../notesSlides/notesSlide%d.xml" % k) + "</Relationships>")
+        if k == 10:
+            base = base.replace("</Relationships>", external_rel("rId10", "hyperlink", REPO) + "</Relationships>")
         out["ppt/slides/_rels/slide%d.xml.rels" % k] = base.encode("utf8")
         out["ppt/notesSlides/notesSlide%d.xml" % k] = notes_xml(notes).encode("utf8")
         out["ppt/notesSlides/_rels/notesSlide%d.xml.rels" % k] = (
