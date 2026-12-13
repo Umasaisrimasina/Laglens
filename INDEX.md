@@ -72,6 +72,8 @@
 | `deck/INVENTORY.md` | Round 2 inventory: clips, available numbers with source and N, deck status |
 | `deck/LagLens_Round2.pptx` | Round 2 submission deck, 10 slides with speaker notes, built from the template (EMULATED numbers only) |
 | `deck/tools/build_deck.py` | Stdlib script that builds the deck (deck tooling, not product code) |
+| `deck/LagLens_Video.pptx` | Video deck, 15 slides in narration order (montage as six slides), notes = narration. Clip slides are placeholders naming the file to insert. With embedded clips it becomes large: keep that build uncommitted |
+| `deck/tools/build_video_deck.py` | Builds the video deck; copy clips to `video/clips/` and rerun to embed them full-screen (stdlib, deck tooling) |
 | `deck/PDF_EXPORT.md` | Why the PDF is not generated here and how to export it by hand |
 | `FEATURES.md` | Feature table: status (built + demo-able / measured / not available), evidence files, where shown |
 | `video/NARRATION.md` | 2:40 narration with segment map, sources, fallbacks, numbers with label and N, word count check |
