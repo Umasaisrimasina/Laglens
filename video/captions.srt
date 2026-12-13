@@ -1,0 +1,187 @@
+1
+00:00:00,000 --> 00:00:03,527
+One home, one connection.
+
+2
+00:00:03,527 --> 00:00:09,700
+A download starts, and the call freezes.
+
+3
+00:00:10,000 --> 00:00:12,557
+Big queues add delay.
+
+4
+00:00:12,557 --> 00:00:16,391
+Fixed rules cannot tell what matters.
+
+5
+00:00:16,391 --> 00:00:20,226
+And Wi-Fi is often the bottleneck:
+
+6
+00:00:20,226 --> 00:00:24,700
+41 of 47 homes in one study.
+
+7
+00:00:25,000 --> 00:00:39,700
+LagLens watches every device, recognises activities without reading content, finds where the lag comes from, fixes it there, checks it helped, and undoes it if not.
+
+8
+00:00:40,000 --> 00:00:43,424
+It runs on the home gateway:
+
+9
+00:00:43,424 --> 00:00:49,700
+monitor, understand, locate, adapt, verify, explain, with a dashboard on top.
+
+10
+00:00:50,000 --> 00:00:52,850
+A download fills the line's queue.
+
+11
+00:00:52,850 --> 00:00:58,550
+LagLens moves the call to the priority lane and shapes the download.
+
+12
+00:00:58,550 --> 00:01:00,450
+Emulated lab, three runs:
+
+13
+00:01:00,450 --> 00:01:07,575
+the call's added delay is 493 milliseconds with no control, and near zero with LagLens.
+
+14
+00:01:07,575 --> 00:01:09,950
+A static shaper matches it.
+
+15
+00:01:09,950 --> 00:01:11,850
+The cost is goodput:
+
+16
+00:01:11,850 --> 00:01:12,325
+85.
+
+17
+00:01:12,325 --> 00:01:13,750
+8 against 95.
+
+18
+00:01:13,750 --> 00:01:14,700
+5 megabits.
+
+19
+00:01:15,000 --> 00:01:18,920
+The line drops from 100 to 20 megabits.
+
+20
+00:01:18,920 --> 00:01:20,880
+LagLens re-adjusts in 2.
+
+21
+00:01:20,880 --> 00:01:21,860
+0 seconds.
+
+22
+00:01:21,860 --> 00:01:23,820
+The others never settle.
+
+23
+00:01:23,820 --> 00:01:25,290
+Emulated, three runs.
+
+24
+00:01:25,290 --> 00:01:26,270
+Goodput cost:
+
+25
+00:01:26,270 --> 00:01:26,760
+30.
+
+26
+00:01:26,760 --> 00:01:28,230
+7 against 45.
+
+27
+00:01:28,230 --> 00:01:29,700
+8 for static.
+
+28
+00:01:30,000 --> 00:01:32,242
+Six things it does.
+
+29
+00:01:32,242 --> 00:01:36,164
+It explains a verdict in plain words.
+
+30
+00:01:36,164 --> 00:01:40,647
+It boosts a call for a set time.
+
+31
+00:01:40,647 --> 00:01:44,570
+It learns a correction, with its confidence.
+
+32
+00:01:44,570 --> 00:01:49,613
+It rolls back a fix that does not help.
+
+33
+00:01:49,613 --> 00:01:52,975
+It leaves no trace when reset.
+
+34
+00:01:52,975 --> 00:01:59,700
+And it reports what the hardware can do, with advice for Wi-Fi.
+
+35
+00:02:00,000 --> 00:02:02,462
+Classifier, emulated generator traffic, six folds:
+
+36
+00:02:02,462 --> 00:02:03,694
+LightGBM macro-F1 0.
+
+37
+00:02:03,694 --> 00:02:04,925
+871, rules 0.
+
+38
+00:02:04,925 --> 00:02:05,335
+458.
+
+39
+00:02:05,335 --> 00:02:08,619
+Without the remote port it falls to 0.
+
+40
+00:02:08,619 --> 00:02:11,492
+595, so it leans on that feature.
+
+41
+00:02:11,492 --> 00:02:16,006
+On S1, LagLens only matches a static shaper, and keeps 89.
+
+42
+00:02:16,006 --> 00:02:19,700
+8 percent of goodput, under our 90 percent target.
+
+43
+00:02:20,000 --> 00:02:27,030
+In production an ISP would push it to gateways over TR-369.
+
+44
+00:02:27,030 --> 00:02:27,670
+Limits:
+
+45
+00:02:27,670 --> 00:02:34,700
+emulated results only, Wi-Fi control needs driver support, no scale tests.
+
+46
+00:02:35,000 --> 00:02:37,880
+Team Freaks, GITAM.
+
+47
+00:02:37,880 --> 00:02:39,800
+Thank you.

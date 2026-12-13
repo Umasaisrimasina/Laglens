@@ -77,8 +77,8 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 ### 8. Results (2:00-2:20)
 
 - Source: slides 6 and 8. Slide 8 also shows S3 (N=3), F (N=1) and S1v6 (N=1), all EMULATED; they are not in the 20 s voice. If mentioned: S3 is a light-load fairness check with no win over static, the locator missed HOME_UPLOADER (N=1), IPv6 enforcement works in the lab (N=1).
-- Voice: "Classifier, emulated generator traffic, six folds: LightGBM macro-F1 0.871, rules 0.458. Without the remote port it falls to 0.595, so it leans on that feature. On S1, LagLens only matches a static shaper."
-- Numbers (`results/ml/report.md`, EMULATED generator traffic, 6 folds, 30 sessions): macro-F1 rules 0.458, LightGBM 0.871, LightGBM with `remote_port` dropped 0.595. S1 line: `results_n3/20261212/REPORT.md`, N=3, laglens and static both -1.0 ms.
+- Voice: "Classifier, emulated generator traffic, six folds: LightGBM macro-F1 0.871, rules 0.458. Without the remote port it falls to 0.595, so it leans on that feature. On S1, LagLens only matches a static shaper, and keeps 89.8 percent of goodput, under our 90 percent target."
+- Numbers (`results/ml/report.md`, EMULATED generator traffic, 6 folds, 30 sessions): macro-F1 rules 0.458, LightGBM 0.871, LightGBM with `remote_port` dropped 0.595. S1 line: `results_n3/20261212/REPORT.md`, N=3, laglens and static both about 0 ms added p95 (raw -1.0). Goodput 85.8 / 95.5 = 89.8%, below the 90% target (honest line).
 
 ### 9. Production and limits (2:20-2:35)
 
