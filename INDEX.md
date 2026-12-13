@@ -58,6 +58,7 @@
 | `docs/11_KIRO_WORKFLOW.md` | How to use Kiro efficiently |
 | `docs/12_TEST_DEVICE_KIT.md` | Client devices + test-day runbook |
 | `docs/13_RISKS.md` | Risks and fallbacks |
+| `docs/14_REAL_HOME_TEST_PLAN.md` | REAL HOME test plan for the Mac/UTM gateway on the Airtel line (draft for review, nothing run yet) |
 | `docs/reference/` | Brief PDF, Round-1 slide, research, borrow list (md + xlsx), Wi-Fi settings, judge Q&A, open-source tools |
 | `prompts/` | `NEW_TASK.md`, `FIX_FAILING_TEST.md`, `PHASE_START.md` |
 | `fixtures/` | Synthetic tool outputs + `EXPECTED.md` + `sample_decisions.jsonl` |
