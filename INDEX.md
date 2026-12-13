@@ -76,6 +76,9 @@
 | `deck/tools/build_video_deck.py` | Builds the video deck; copy clips to `video/clips/` and rerun to embed them full-screen (stdlib, deck tooling) |
 | `deck/PDF_EXPORT.md` | Why the PDF is not generated here and how to export it by hand |
 | `FEATURES.md` | Feature table: status (built + demo-able / measured / not available), evidence files, where shown |
+| `SETUP.md` | Short setup guide (prerequisites, install, verify, run, emulation limits); UNVERIFIED items marked |
+| `LICENSES.md` | Third-party tools and licences (all UNVERIFIED offline) |
+| `SUBMISSION_CHECKLIST.md` | Slide to number to file table, scans (anonymisation, secrets), upload list, Uma's by-hand list |
 | `video/NARRATION.md` | 2:40 narration with segment map, sources, fallbacks, numbers with label and N, word count check |
 | `video/RECORDING_CHECKLIST.md` | Commands and shots for M1 to M6 and C1/C5/C6 (clips are git-ignored) |
 | `video/OPTIONAL_RUNS.md` | Optional VM runs: S3 N=3, locator bench F, S1v6 |

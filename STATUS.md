@@ -12,8 +12,8 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [ ] **P4** Specs 05 UI/API + 06 Experiments + 07 ML (parallel): software written; headroom cap + estimator-policy coordination + stability validated on the VM Sat 12 Dec 2026 (EMULATED SMOKE ONLY); 06/9 matrix smoke (S1,S2 x none,static,laglens, N=1: ok=6 failed=0), 07/3 recording (30 sessions, 112833 rows) and 07/5 train+evaluate ran on the VM Sat 12 Dec 2026 (EMULATED SMOKE ONLY; numbers in HANDOFF top entry); pending manual: browser check, ESP32 flash, client prep, locator tuning; P5 not started; one test fails in the 3.12 venv (test_missing_model_falls_back_to_rules, see HANDOFF); no `p4-done` yet
 - [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
 - [ ] **P6** Test day with Kesav (Sat 12 Dec 10:00–15:00, tentative): real home, Wi-Fi, video recordings; 2 GB per SIM limit · **code freeze Sat 12 Dec 18:00**
-- [ ] **P7** Spec 08 Deliverables: SETUP, LICENSES, diagram, deck content + charts (Uma designs the slides by hand)
-- [ ] **P8** Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
+- [ ] **P7** Spec 08 Deliverables: SETUP.md and LICENSES.md written (12 Dec, versions/licences UNVERIFIED), deck built (`deck/LagLens_Round2.pptx`, 10 slides); still open: architecture.png, PDF export (by hand)
+- [ ] **P8** (Round 2 prep: video deck, narration, recording checklist and `SUBMISSION_CHECKLIST.md` done; clips, CapCut edit, PDF, submit pending) Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
 
 ## Specs
 | Spec | Tasks done |
@@ -66,6 +66,12 @@ Source: `results_n3/20261212/REPORT.md` (S1), `results_s2ts/20261212/REPORT.md` 
 - **S2 (100 to 20 Mbps drop), EMULATED, N=3:** added p95 after the drop none 498.9 [498.8 to 499.9], static 499.8 [499.8 to 499.8], laglens 0.1 [0.1 to 0.2] ms (rerun with per-probe timestamps, `results_s2ts/20261212/REPORT.md`). LagLens estimator error 2.0 [1.9 to 2.0] %, rate changes/min 7.9 [7.8 to 7.9]. Goodput per run: none 49.6/49.7/49.4, static 45.8 x3, laglens 30.7 x3 Mbps. The latency gain costs goodput.
 - **S2 settle time (timestamp basis, EMULATED, N=3):** none never settles (3/3), static never settles (3/3), laglens settles in 2.0 [2.0 to 2.0] s. All runs use `settle_basis` timestamps from `ping -D`. The earlier index-based values in `results_n3` (static 21 s, laglens 0.0 s, laglens -0.4 ms after the drop) were artifacts of index-based timing and are superseded; S1 numbers in `results_n3/20261212/REPORT.md` stay valid (S1 has no settle metric).
 - **ML (results/ml/report.md), EMULATED, 30 sessions, generator labels, LightGBM LOSO 6 folds (seeds identical, effective N = 6 folds):** macro-F1 rules 0.458 (0.351 to 0.590); LightGBM all features 0.871 (0.691 to 0.950), abstain 0.056; LightGBM without `remote_port` 0.595 (0.515 to 0.631), abstain 0.928. Per class without the port: voice 0.764, game 0.735, video 0.659, bulk 0.600, best_effort 0.215. Fold 4 (held-out voice-05, not on port 3478): voice F1 0.000 with the port, 0.753 without. The rules also read the port and were not ablated. The single-split numbers (0.897 vs 0.590) are optimistic. Conclusion: the ML lead on this generator data rests mostly on `remote_port`.
+
+## Round 2 submission (12 Dec 2026)
+- [x] Deck `deck/LagLens_Round2.pptx` (10 slides) and `deck/LagLens_Video.pptx` (15 slides) built; every number checked against its source in `SUBMISSION_CHECKLIST.md` (no mismatches).
+- [x] `SETUP.md`, `LICENSES.md`, `FEATURES.md`, `video/NARRATION.md`, anonymisation and secrets scans (no real values found; one prefix to review in `docs/14`).
+- [ ] PDF export by hand (Keynote automation failed, no LibreOffice).
+- [ ] Record clips, build the video, optional VM runs (S3, F, S1v6), D12 decision, push, submit.
 
 ## Open items
 - [x] S2 rerun with timestamps: `results_s2ts/20261212/REPORT.md` (commit cbfc841).

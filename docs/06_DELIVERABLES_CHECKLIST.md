@@ -12,7 +12,7 @@ Tick `[x]` when done and fill in the path. Spec 08, task 6 makes sure no row is 
 | [ ] | Automated baseline-versus-optimized experiments | `lab/run_matrix.sh`, `scenarios/`, `results/<date>/REPORT.md` | 06 / P4–P5 |
 | [ ] | API or UI for temporary service intent | `POST /api/intent/boost` + dashboard form | 05 / P4 |
 | [ ] | Architecture diagram (device, edge, network, data, analytics, UI) | `docs/architecture.png`, slide 4 (source `docs/07_HLD.md` §2) | 08 / P7 |
-| [ ] | Setup guide: prerequisites, exact versions, commands, configuration, verification | `SETUP.md` | 08 / P7 |
+| [x] | Setup guide: prerequisites, exact versions, commands, configuration, verification | `SETUP.md` | 08 / P7 |
 | [ ] | Scripted demo: reset → condition → collect evidence → result report | `lab/demo.sh` | 06 / P4–P5 |
 | [ ] | Known-limitations section (hardware, certification, scale, proprietary integration) | `docs/00_SOLUTION.md` §8, `docs/09` §6, slide 10, `REPORT.md` | 08 / P7 |
 
@@ -25,7 +25,7 @@ Tick `[x]` when done and fill in the path. Spec 08, task 6 makes sure no row is 
 | [ ] | IPv4 + IPv6 | nft `inet` table with v6 sets; lab dual-stack; one IPv6 run in REPORT |
 | [ ] | Rollback + no starvation | `verify.py`, safe mode, CAKE tin floors, bulk guard; S3 starvation check |
 | [ ] | Classifier confidence + correction | `classify` events with confidence; `/api/intent/correct` |
-| [ ] | Third-party licences documented | `LICENSES.md` |
+| [x] | Third-party licences documented | `LICENSES.md` |
 | [ ] | Generated data + impairment settings included | `manifest.txt` per run, `scenarios/*.json`, `ml/generators/` |
 | [ ] | Emulation labelled + model and limits explained | `REPORT.md` labels; `SETUP.md` "Emulation model and limits" |
 | [ ] | No secrets in git; example secrets fictitious | `.gitignore`, `docs/09` §7 pre-push check |
@@ -35,7 +35,7 @@ Tick `[x]` when done and fill in the path. Spec 08, task 6 makes sure no row is 
 
 | ✓ | Item |
 |---|---|
-| [ ] | 10-slide PPT (+ PDF) |
+| [ ] | 10-slide PPT (+ PDF): `deck/LagLens_Round2.pptx` exists (10 slides); PDF NOT exported, Uma exports by hand |
 | [ ] | 3-minute video |
 | [ ] | Repo link / prototype evidence |
 | [ ] | Submitted on the portal before the official deadline (**UNVERIFIED**: recorded as 13 Dec 23:59 IST, confirm on the portal; internal target Sun 13 Dec 18:00) + confirmation screenshot |

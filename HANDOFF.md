@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-12 · task-round2-submission/FEAT-005 (final checks) · Auto
+Done (docs only): `SUBMISSION_CHECKLIST.md` (slide to number to file to label to N table, zero mismatches; scans; upload list; Uma's by-hand list), `SETUP.md`, `LICENSES.md`, INDEX/STATUS/docs-06 updated. Commits: see `git log` (feat: SETUP and LICENSES, docs: checklist and status).
+Not done: PDF export (Uma, by hand), clips, video edit, optional VM runs S3/F/S1v6 (no results, nothing on slide 8), D12 decision.
+Review: `docs/14` shows the `2401:4900` Airtel prefix start; slide 10 says "S3 to S7" while slide 7 lists S3 to S5, F, S1v6.
+
 ## 2026-12-12 · docs: hardware list updated to the new device set · Auto
 Done (docs only): `docs/01` §0a/§0b, `docs/00` §5.1, `docs/04` §1/S4/§9, `docs/12` now list the real devices: no PC, no ESP32-S3, WAN-1 = Kesav's Airtel router (40 Mbps, upload not measured, 4 LAN ports), gateway PROPOSED as the Mac's UTM Ubuntu VM with USB-LAN adapters passed through, Galaxy M35 Airtel SIM optional WAN-2, neighbour's Jio Wi-Fi for management only. S4 marked NOT TESTED. Old PC-based sections kept and marked superseded.
 UNVERIFIED: USB passthrough on this M5 (15-minute check pending); laptop Ethernet ports; Airtel upload rate; adapter chipsets. Emulated results used 100/20 Mbps; real runs must use measured Airtel rates.
