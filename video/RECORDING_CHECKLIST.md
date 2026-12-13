@@ -1,8 +1,32 @@
 # Recording checklist
 
-Nothing is recorded yet. Every clip below is EMULATED (netns testbed in the Ubuntu VM) or a replay of a recorded `decisions.jsonl`. Caption each one "EMULATED". There are no real-home results.
+Nothing is recorded yet. Lab clips below are EMULATED (netns testbed in the Ubuntu VM) or a replay of a recorded `decisions.jsonl`; caption each one "EMULATED". The `R_` clips (section "Real quick test recording") are REAL HOME, manual, no automated gate.
 
 Commands were read from `lab/testbed.sh`, `lab/demo.sh`, `lab/fault_inject.sh`, `laglens/__main__.py`, `laglens/ui/server.py`, `scenarios/runner.py`, `configs/lab.json`. Anything not confirmed from code is marked UNVERIFIED. Each command is short; paste one at a time.
+
+## Real quick test recording (tonight)
+
+Test: `docs/15_QUICK_REAL_TEST.md`. VM runs `lab/real_quick_orchestrator.sh` (root, in tmux): 4 interleaved runs, none run1, laglens run1, none run2, laglens run2, each 10 s idle + 30 s load with a 10 s pause. It prints a big cue "RUN k · ARM · PRESS ENTER ON LAPTOP NOW". The Galaxy Book (wired behind the gateway) runs `clients/quick_run.ps1` (4 Cloudflare downloads for 30 s, countdown). This is a manual test with no automated gate.
+
+Mac clips (save in `video/clips/`, git-ignored):
+
+| File | What | Length |
+|---|---|---|
+| R_quick_take.mov | One continuous take of the whole test, dashboard left, VM orchestrator terminal (UTM window) right | about 6 to 8 min |
+| R_setup_iphone.mov | iPhone 11 wide shot: Mac, Belkin and Honeywell adapters, Airtel router, Dell DA310u, Galaxy Book | 10 to 15 s |
+
+Steps:
+
+1. Dashboard tunnel, in a Mac terminal (keep it off screen): `ssh -L 8080:127.0.0.1:8080 uma@192.168.64.6`. Open `http://127.0.0.1:8080` in the browser. Token: same as above (token box only, never on screen).
+2. Place the browser on the left half and the UTM window (orchestrator in tmux) on the right half. Terminal font 18 pt or more. Hide real IP, MAC, SSID.
+3. Film `R_setup_iphone.mov` first (wide, then 2 s on each device).
+4. Cmd+Shift+5, Record Selected Portion over both windows, 1080p, microphone none, click Record once. Do not stop until run 4 ends.
+5. Start the orchestrator in the VM. At each big cue press Enter on the laptop, so the laptop countdown and the cue are in the same take. Keep the Galaxy Book countdown visible in the iPhone or by a short cut-in if the Mac screen cannot show it.
+6. The dashboard is up only while a laglens arm runs (the daemon starts per laglens run). In the none runs it is down (connection error or blank). That is expected: leave it, do not reload in a panic. After a none run, reload the page when the laglens cue appears.
+7. Boost demo during laglens run2 (the last laglens run): in the Boost form type the Galaxy Book LAN IP and 1 min (the M2 form), press Boost, show the countdown in the boosts list. If the IP is real, blur it in the edit. Do this once, about 20 s after the load starts.
+8. After run 4, wait 5 s, then Cmd+Control+Esc or the menu bar Stop button. Check the file plays and no token or real name shows.
+
+Lab clips still needed afterwards, EMULATED label, recorded after the real test (use the lab commands above): M4 rollback or safe mode, M6 probe level, C_S2_drop. The other lab clips are not needed for segment 5 any more (see EDIT_GUIDE).
 
 ## Mac recording
 

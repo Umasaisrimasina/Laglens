@@ -13,7 +13,7 @@ Never commit a video. `video/clips/` and `*.mp4` are git-ignored.
 | Slides `video/assets/slide01/02/03/04/06/08/10.png` | Agent 4 | exist (rendered from the stale PDF; re-render after the PDF is re-exported, see `video/assets/README.md`) |
 | Caption cards and corner labels | Agent 4 | exist: `card1.png` to `card6.png` (cards for M1 to M6), `label_emulated_lab.png`, `label_real_home.png`. There is no `label_real_call.png`; for C1 use a CapCut text box (below). |
 
-Clip names (exactly as in `RECORDING_CHECKLIST.md`): `C_S1_none.mp4`, `C_S1_laglens.mp4`, `C_S2_drop.mp4`, `M1_verdict_report.mp4`, `M2_boost_countdown_expiry.mp4`, `M3_class_correction.mp4`, `M4_rollback_or_safe_mode.mp4`, `M5_reset_no_trace.mp4`, `M6_probe_level.mp4`. Optional: `C1_real_call_stutter.mp4` (hook) and `C7_setup_wide.mp4` (B-roll, not in the 2:40 timing).
+Clip names (exactly as in `RECORDING_CHECKLIST.md`): `C_S1_none.mp4`, `C_S1_laglens.mp4`, `C_S2_drop.mp4`, `M1_verdict_report.mp4`, `M2_boost_countdown_expiry.mp4`, `M3_class_correction.mp4`, `M4_rollback_or_safe_mode.mp4`, `M5_reset_no_trace.mp4`, `M6_probe_level.mp4`. Real quick test: `R_quick_take.mov` (one continuous take), `R_setup_iphone.mov` (setup B-roll). Optional: `C1_real_call_stutter.mp4` (hook) and `C7_setup_wide.mp4` (B-roll, not in the 2:40 timing).
 
 ## Timeline
 
@@ -25,8 +25,8 @@ Total 160 s. (The briefing's 2:50 figure does not match its own segment lengths,
 | 2 | Problem | 0:10-0:25 | 15 s | `slide02.png` | none |
 | 3 | Solution | 0:25-0:40 | 15 s | `slide03.png` | none |
 | 4 | Architecture | 0:40-0:50 | 10 s | `slide04.png` | none |
-| 5a | S1, without LagLens | 0:50-1:00 | 10 s | `C_S1_none.mp4` | `label_emulated_lab.png`, text "Without LagLens" |
-| 5b | S1, with LagLens | 1:00-1:15 | 15 s | `C_S1_laglens.mp4` | `label_emulated_lab.png`, text "With LagLens" |
+| 5a | S1, without LagLens | 0:50-1:00 | 10 s | `R_quick_take.mov`, about 10 s from one none run: laptop countdown plus terminal | `label_real_home.png`, text "REAL HOME quick test (manual, no automated gate)" |
+| 5b | S1, with LagLens | 1:00-1:15 | 15 s | `R_quick_take.mov`, 10 to 15 s from one laglens run: dashboard verdict and latency | `label_real_home.png`, same text |
 | 6 | S2 drop | 1:15-1:30 | 15 s | `C_S2_drop.mp4` | `label_emulated_lab.png`, text "S2: link drops 100 to 20 Mbps" |
 | 7a | Montage M1 | 1:30-1:35 | 5 s | `M1_verdict_report.mp4` | `card1.png` |
 | 7b | M2 | 1:35-1:40 | 5 s | `M2_boost_countdown_expiry.mp4` (speed up the middle) | `card2.png`, `label_emulated_lab.png` |
@@ -41,9 +41,18 @@ Total 160 s. (The briefing's 2:50 figure does not match its own segment lengths,
 
 Rules for labels:
 
-- Every lab clip (5a, 5b, 6, and M-clips that came from the VM) gets `label_emulated_lab.png` as the corner label for its whole length.
+- Segments 5a and 5b come from the real quick test: corner label `label_real_home.png` (text "REAL HOME quick test (manual, no automated gate)"). Claim no more than that test shows; do not call it validated.
+- Every lab clip (6, and M-clips that came from the VM) gets `label_emulated_lab.png` as the corner label for its whole length.
 - Replay clips (M1, M3, M6 from `fixtures/sample_decisions.jsonl`) show a SYNTHETIC EXAMPLE Lag Report. Keep that text visible, or add the label "Synthetic example".
-- No REAL HOME result exists. Do not use `label_real_home.png` on any result. If C1 is used, its text box says "Real home line: the problem, no LagLens".
+- Use `label_real_home.png` only on the `R_` clips. If C1 is used, its text box says "Real home line: the problem, no LagLens".
+
+## Segment 5 from the quick test (step by step)
+
+1. Import `R_quick_take.mov` (and `R_setup_iphone.mov` as optional B-roll).
+2. Find a none run: the "RUN k · none" cue, then the laptop countdown and terminal during load. Cut about 10 s. Dashboard on the left is down in none runs; that is expected.
+3. Find a laglens run: cut 10 to 15 s where the dashboard shows the verdict and latency (the boost demo in run2 is optional here).
+4. Put both on the track as 5a and 5b, add `label_real_home.png` top corner with the text above.
+5. Lab clips still to record afterwards, with `label_emulated_lab.png`: M4 (rollback or safe mode), M6 (probe level), `C_S2_drop.mp4`. M1, M2, M3, M5 may use the quick-test take or earlier lab clips; label by source.
 
 ## Steps in CapCut
 
@@ -125,6 +134,6 @@ For 720p add `-vf scale=1280:720` before `-c:v`.
 - [ ] Size at most 45 MB (never above 50 MB).
 - [ ] 1080p 30 fps (or 720p if you had to re-export).
 - [ ] "EMULATED lab" on every lab clip; C1 captioned as problem only.
-- [ ] No REAL HOME claim anywhere.
+- [ ] REAL HOME label only on segment 5 (the quick test), with "manual, no automated gate".
 - [ ] No personal data on screen.
 - [ ] `git status` shows no video file.
