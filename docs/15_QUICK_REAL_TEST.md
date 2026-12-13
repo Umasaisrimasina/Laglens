@@ -112,33 +112,29 @@ If `$C` is empty in a new shell, run `C="$(nmcli -g GENERAL.CONNECTION dev show 
 
 ## Outcome 13 Dec
 
-Result: the test ran end to end but is INCONCLUSIVE. Gateway came up on the VM (LAN 192.168.77.1/24 on the Honeywell adapter, WAN via the Belkin to Airtel). dnsmasq DHCP failed (port 53 conflict), so the Galaxy Book used static 192.168.77.100/24, gateway .1, DNS 1.1.1.1. tracert hop 1 was 192.168.77.1, ping 1.1.1.1 got 4/4, `ip route get` confirmed the WAN adapter. Orchestrator ARMS="none laglens", N=2, 4 runs, daemon torn down cleanly; `summarize_real_quick` ran. The load capture failed: goodput 0.0 Mbps in every run in both arms (added p95 about 2.1 ms laglens vs 2.0 ms none), so the laptop's curl load almost certainly did not run. Not a performance result, not a bufferbloat finding; no REAL HOME number is used anywhere. Open issues: (1) dnsmasq port 53 conflict; (2) client load not generated; (3) dashboard Boost button showed no confirmation, probably no access token saved, unconfirmed whether a bug; no boost footage from the real take.
+### Corrected successful rerun
 
-Next fix ideas (UNTESTED):
+**REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).**
 
-- Verify the curl load on the laptop with progress visible (`curl -o NUL --progress-bar`, or watch Task Manager), or measure laptop-side bytes (for example `netstat -e` before and after) so goodput does not depend only on the VM.
-- DHCP: set `port=0` in the dnsmasq config (DHCP only, no DNS), or disable the systemd-resolved stub listener (`DNSStubListener=no`), then retry DHCP instead of a static IP.
-- Boost: save the access token in the dashboard before pressing Boost, then check the response.
-- Rerun N=2 only after these are checked; until then no real-home number is reported.
+| Metric | none | LagLens |
+|---|---:|---:|
+| Idle RTT median | 20.8 ms | 20.8 ms |
+| Load RTT p50 | 100-250 ms | 21-27 ms |
+| Load RTT p95 | 220 ms | 27 ms |
+| Load RTT p99 | 300 ms | 35 ms |
+| Added latency p95 | 199 ms | 6 ms |
+| Loss | 0.0-0.5% | 0.0-0.2% |
+| Goodput | 38.2 Mbps | 34.3 Mbps |
 
-## Corrected rerun result template
+Approximate per-run added p95 and goodput:
 
-**PENDING VERIFIED RERUN. These fields are not results.** Keep them unresolved unless both arms have nonzero WAN goodput and saved routing evidence proves client traffic traversed the gateway and intended WAN. Use `results/20261213/real_home_quick/summary.json` and `REPORT.md`, or a new dated rerun path supplied by Uma. The complete field list, ranges, validity rules and replacement gate are in `FINAL_RESULTS_PLACEHOLDERS.md`.
+- none run 1: about 180 ms and 38.0 Mbps
+- none run 2: about 220 ms and 38.4 Mbps
+- LagLens run 1: about 5 ms and 34.1 Mbps
+- LagLens run 2: about 7 ms and 34.5 Mbps
 
-| Field | Pending value |
-|---|---|
-| Validity | `{{REAL_VALIDITY}}` |
-| Exact label | `{{REAL_LABEL}}` |
-| Date | `{{REAL_DATE}}` |
-| N per arm | `{{REAL_N}}` |
-| None idle median / load p95 | `{{REAL_NONE_IDLE_MED_MS}}` / `{{REAL_NONE_LOAD_P95_MS}}` ms |
-| LagLens idle median / load p95 | `{{REAL_LAGLENS_IDLE_MED_MS}}` / `{{REAL_LAGLENS_LOAD_P95_MS}}` ms |
-| None added p95 median [min to max] | `{{REAL_NONE_ADDED_P95_MED_MS}}` [`{{REAL_NONE_ADDED_P95_MIN_MS}}` to `{{REAL_NONE_ADDED_P95_MAX_MS}}`] ms |
-| LagLens added p95 median [min to max] | `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` [`{{REAL_LAGLENS_ADDED_P95_MIN_MS}}` to `{{REAL_LAGLENS_ADDED_P95_MAX_MS}}`] ms |
-| None goodput median [min to max] | `{{REAL_NONE_GOODPUT_MED_MBPS}}` [`{{REAL_NONE_GOODPUT_MIN_MBPS}}` to `{{REAL_NONE_GOODPUT_MAX_MBPS}}`] Mbps |
-| LagLens goodput median [min to max] | `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` [`{{REAL_LAGLENS_GOODPUT_MIN_MBPS}}` to `{{REAL_LAGLENS_GOODPUT_MAX_MBPS}}`] Mbps |
-| Loss, none / LagLens | `{{REAL_NONE_LOSS_PCT}}` / `{{REAL_LAGLENS_LOSS_PCT}}` % |
-| Gateway / gate | `{{REAL_GATEWAY_STATUS}}` / `{{REAL_GATE_STATUS}}` |
-| Sources | `{{REAL_SUMMARY_PATH}}`; `{{REAL_REPORT_PATH}}` |
+The canonical supplied results are in `FINAL_RESULTS_PLACEHOLDERS.md`.
 
-Before export, `git grep -n -E '\{\{REAL_' -- '*.md' '*.py'` must print nothing. Unresolved tokens block submission.
+### Earlier failed quick attempt, superseded
+
+Before the corrected rerun, a quick attempt brought up the gateway and routing but failed to generate or capture the client load. It recorded 0.0 Mbps goodput in every run in both arms. That attempt is not a performance result and is superseded by the corrected successful rerun above. Its setup details remain useful history: dnsmasq DHCP hit a port 53 conflict, the Galaxy Book used static 192.168.77.100/24, and the dashboard Boost press showed no confirmation.

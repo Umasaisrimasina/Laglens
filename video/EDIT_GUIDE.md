@@ -41,10 +41,11 @@ Total 160 s. (The briefing's 2:50 figure does not match its own segment lengths,
 
 Rules for labels:
 
-- Segments 5a and 5b are lab clips with `label_emulated_lab.png`. The real-home quick test (13 Dec) is INCONCLUSIVE (0 Mbps goodput in every run), so it is never a result in this video.
+- Segments 5a and 5b remain EMULATED lab clips with `label_emulated_lab.png`.
+- The current result is **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**. The production segment and captions state the corrected rerun's added p95 and goodput values.
 - Every lab clip (6, and M-clips that came from the VM) gets `label_emulated_lab.png` as the corner label for its whole length.
 - Replay clips (M1, M3, M6 from `fixtures/sample_decisions.jsonl`) show a SYNTHETIC EXAMPLE Lag Report. Keep that text visible, or add the label "Synthetic example".
-- `label_real_home.png` is not used as a result label. `R_quick_take.mov` may appear only as optional B-roll of the real-home setup and routing (gateway up, tracert hop 1, ping replies), captioned "Real-home setup test (load capture failed, inconclusive)", with no latency or goodput numbers on screen. If C1 is used, its text box says "Real home line: the problem, no LagLens".
+- `label_real_home.png` may label only the corrected successful rerun result. `R_quick_take.mov` came from the earlier failed load capture, so it may appear only as setup B-roll captioned "Earlier setup attempt, load capture failed; superseded", with no result numbers over that footage. If C1 is used, its text box says "Real home line: the problem, no LagLens".
 
 ## Segment 5 from lab clips (step by step)
 
@@ -133,6 +134,7 @@ For 720p add `-vf scale=1280:720` before `-c:v`.
 - [ ] Size at most 45 MB (never above 50 MB).
 - [ ] 1080p 30 fps (or 720p if you had to re-export).
 - [ ] "EMULATED lab" on every lab clip; C1 captioned as problem only.
-- [ ] No real-home number or latency on screen; REAL HOME label not used as a result. Any `R_` footage is setup and routing only.
+- [ ] The production segment shows the corrected REAL HOME added p95 199/6 ms and goodput 38.2/34.3 Mbps, with N=2 per arm. Any `R_quick_take.mov` footage is explicitly the earlier failed attempt and is captioned superseded.
+- [ ] REAL HOME and EMULATED values are visually separate.
 - [ ] No personal data on screen.
 - [ ] `git status` shows no video file.

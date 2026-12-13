@@ -119,16 +119,37 @@ def results_slide(ids):
                    para("On S1 LagLens only matches a static shaper (about 0 ms for both; raw -1.0 ms).", 13, bullet=True, after=3) +
                    para("S1 goodput costs 85.8 against 95.5 Mbps.", 13, bullet=True, after=3) +
                    para("S2 settle time: LagLens 2.0 s, none and static never (3 of 3).", 13, bullet=True, after=3) +
-                   para("The classifier leans on the remote port. No real-home measurement exists.", 13, bullet=True, after=0),
+                   para("The classifier leans on the remote port. REAL HOME results are shown separately.", 13, bullet=True, after=0),
                    fill=LIGHT, line=INK, lw=1.5, inset=0.15))
     return "".join(o)
+
+
+def production_slide(ids):
+    """Corrected REAL HOME result, separate from the EMULATED result slide."""
+    label = ("REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, "
+             "Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)")
+    rows = [["Metric", "none", "LagLens"],
+            ["Idle median", "20.8 ms", "20.8 ms"],
+            ["Load p50", "100-250 ms", "21-27 ms"],
+            ["Load p95 / p99", "220 / 300 ms", "27 / 35 ms"],
+            ["Added p95", "199 ms", "6 ms"],
+            ["Loss", "0.0-0.5%", "0.0-0.2%"],
+            ["Goodput", "38.2 Mbps", "34.3 Mbps"]]
+    return (text(ids, 0.6, 1.45, 12.1, 0.7, para(label, 15, True, ACCENT, "ctr", after=0),
+                 inset=0.02, anchor="ctr") +
+            table(ids, 1.3, 2.25, [3.2, 3.1, 3.1], 0.43, rows, size=12,
+                  aligns=["l", "ctr", "ctr"]) +
+            text(ids, 1.0, 5.55, 11.3, 0.85,
+                 para("Approximate runs: none 180 ms + 38.0 Mbps, 220 ms + 38.4 Mbps; "
+                      "LagLens 5 ms + 34.1 Mbps, 7 ms + 34.5 Mbps.",
+                      12, False, INK, "ctr", after=0), inset=0.05, anchor="ctr"))
 
 
 def end_slide(ids):
     return (text(ids, 1.0, 2.4, SW - 2.0, 1.0, para("Team Freaks, GITAM", 40, True, INK, "ctr", after=0), anchor="ctr") +
             text(ids, 1.0, 3.5, SW - 2.0, 0.6, para("Thank you", 24, False, GREY, "ctr", after=0), anchor="ctr") +
             text(ids, 1.0, 4.4, SW - 2.0, 0.5, para("LagLens finds where lag comes from and fixes it at the source.", 16, False, INK, "ctr", after=0)) +
-            text(ids, 1.0, 5.0, SW - 2.0, 0.5, para("All numbers shown are from emulated lab runs.", 12, False, GREY, "ctr", after=0)))
+            text(ids, 1.0, 5.0, SW - 2.0, 0.5, para("EMULATED lab and REAL HOME results are labelled separately.", 12, False, GREY, "ctr", after=0)))
 
 
 V = {  # narration voice text, copied from video/NARRATION.md
@@ -140,7 +161,7 @@ V = {  # narration voice text, copied from video/NARRATION.md
     "s2": "The line drops from 100 to 20 megabits. LagLens re-adjusts in 2.0 seconds. The others never settle. Emulated, three runs. Goodput cost: 30.7 against 45.8 for static.",
     "montage": "Six things it does. It explains a verdict in plain words. It boosts a call for a set time. It learns a correction, with its confidence. It rolls back a fix that does not help. It leaves no trace when reset. And it reports what the hardware can do, with advice for Wi-Fi.",
     "results": "Classifier, emulated generator traffic, six folds: LightGBM macro-F1 0.871, rules 0.458. Without the remote port it falls to 0.595, so it leans on that feature. On S1, LagLens only matches a static shaper.",
-    "prod": "In production an ISP would push it to gateways over TR-369. Limits: emulated results only, Wi-Fi control needs driver support, no scale tests.",
+    "prod": "Real home, two runs per arm. At the ninety-fifth percentile, added delay fell from 199 milliseconds with no control to 6 with LagLens. Goodput was 38.2 versus 34.3 megabits. No scale tests.",
     "end": "Team Freaks, GITAM. Thank you.",
 }
 
@@ -181,8 +202,11 @@ def plan(clips_dir):
     P.append(dict(kind="deck", title="Results: classifier and S1/S2, emulated", fn=results_slide,
                   notes="Results (20 s, 2:00-2:20). Voice: \"%s\" Sources: results/ml/report.md (EMULATED generator traffic, 6 folds, 30 sessions: rules 0.458, LightGBM 0.871, "
                         "remote_port dropped 0.595); results_n3/20261212/REPORT.md (S1, N=3); results_s2ts/20261212/REPORT.md (S2, N=3)." % V["results"]))
-    title, fn, _ = content[8]
-    P.append(dict(kind="deck", title=title, fn=fn, notes="Production and limits (15 s, 2:20-2:35). Voice: \"%s\"" % V["prod"]))
+    P.append(dict(kind="deck", title="Corrected REAL HOME rerun", fn=production_slide,
+                  notes="Production and limits (15 s, 2:20-2:35). Voice: \"%s\" "
+                        "Exact label: REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, "
+                        "Airtel 40 Mbps fixed line, N=2, 13 Dec 2026). The earlier 0.0 Mbps attempt was a failed "
+                        "load capture and is superseded." % V["prod"]))
     P.append(dict(kind="end", notes="End card (5 s, 2:35-2:40). Voice: \"%s\"" % V["end"]))
     return P
 

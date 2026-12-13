@@ -2,7 +2,7 @@
 
 **These timings replace the original 2:50 plan.** The addendum timings (hook 10, problem 15, solution 15, architecture 10, S1 25, S2 15, montage 30, results 20, production + limits 15, end 5) supersede the first STEP 3 timings. Total 160 s = 2:40, under the 3:00 limit.
 
-Rules: every number comes from a REPORT or summary file, labelled EMULATED (lab netns, 100/20 Mbps, base RTT 10 ms, inside a VM) with N. There is no gated REAL HOME result. The real-home quick test (13 Dec) ran, but its load capture failed (0 Mbps goodput in every run), so it is INCONCLUSIVE: the production segment says so in words, and no real-home number is spoken or shown. Anonymise on screen (D16): synthetic names, token masked. No video file is committed (`video/clips/` is git-ignored).
+Rules: keep EMULATED lab results and REAL HOME results visibly separate, with N. The corrected rerun is **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**. The earlier quick attempt's 0.0 Mbps load capture is superseded and is not a result. Anonymise on screen (D16): synthetic names, token masked. No video file is committed (`video/clips/` is git-ignored).
 
 ## Segment map
 
@@ -82,12 +82,12 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 
 ### 9. Production and limits (2:20-2:35)
 
-- Source: slide 10.
-- Voice (single honest version, 35 words, 140 wpm limit): "Limits: no scale tests. We also tried a real-home run on a 40 Mbps Airtel line. The gateway worked, but the download load did not register, so it is inconclusive and our numbers stay emulated."
-- Real-home facts behind it: gateway came up, routing worked, but goodput was 0.0 Mbps in every run in both arms, so no comparison is possible. Do not show the real-home numbers, do not use the REAL HOME label as a result.
-- **OPTIONAL REPLACEMENT, INACTIVE UNTIL VERIFIED:** "Real home, `{{REAL_N}}` runs per arm: added delay p95 was `{{REAL_NONE_ADDED_P95_MED_MS}}` milliseconds with no control and `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` with LagLens. Goodput was `{{REAL_NONE_GOODPUT_MED_MBPS}}` against `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` megabits." Source: `{{REAL_REPORT_PATH}}` and `{{REAL_SUMMARY_PATH}}`; label `{{REAL_LABEL}}`, date `{{REAL_DATE}}`. Activate this paragraph only after both arms have nonzero WAN goodput, routing evidence is saved, every validity rule in `FINAL_RESULTS_PLACEHOLDERS.md` passes, and every token is resolved. Until then, the active voice above remains unchanged.
-- Trimmed to stay in 15 s: the TR-369 sentence (still on slide 10) and the Wi-Fi driver limit (still on slide 10).
-- Numbers: none in the active version.
+- Source: slide 10 and `FINAL_RESULTS_PLACEHOLDERS.md`.
+- Voice (35 words maximum): "Real home, two runs per arm. At the ninety-fifth percentile, added delay fell from 199 milliseconds with no control to 6 with LagLens. Goodput was 38.2 versus 34.3 megabits. No scale tests."
+- Exact label: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).**
+- Other supplied REAL HOME values: idle median 20.8/20.8 ms; load p50 100-250/21-27 ms; load p95 220/27 ms; load p99 300/35 ms; loss 0.0-0.5%/0.0-0.2%. Approximate per-run added p95 and goodput: none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, LagLens run 2 about 7 ms and 34.5 Mbps.
+- Historical note: the earlier quick attempt with 0.0 Mbps goodput was a failed load capture. The corrected successful rerun supersedes it.
+- Trimmed to stay in 15 s: the TR-369 sentence and Wi-Fi driver limit remain on slide 10.
 
 ### 10. End (2:35-2:40)
 
@@ -108,8 +108,8 @@ Limit used: 140 words per minute, so the maximum words per segment is seconds x 
 | S2 | 15 | 27 | 108 | 35 |
 | Montage | 30 | 53 | 106 | 70 |
 | Results | 20 | 33 | 99 | 46 |
-| Production + limits | 15 | 35 | 140 | 35 |
+| Production + limits | 15 | 32 | 128 | 35 |
 | End | 5 | 5 | 60 | 11 |
-| **Total** | **160 (2:40)** | **280** | **105** | **373** |
+| **Total** | **160 (2:40)** | **277** | **104** | **373** |
 
 All segments fit. Words are counted by whitespace in the voice text above, numbers spoken as words count once. Leave pauses at the clip changes; the low pace leaves room for them.

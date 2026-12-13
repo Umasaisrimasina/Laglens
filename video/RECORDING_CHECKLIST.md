@@ -1,10 +1,10 @@
 # Recording checklist
 
-Nothing is recorded yet. Lab clips below are EMULATED (netns testbed in the Ubuntu VM) or a replay of a recorded `decisions.jsonl`; caption each one "EMULATED". The `R_` clips (section "Real quick test recording") come from the 13 Dec real-home quick test, which is INCONCLUSIVE (load capture failed, 0 Mbps goodput). Use them only as setup and routing B-roll, never as a result, never with numbers.
+Nothing is recorded yet. Lab clips below are EMULATED (netns testbed in the Ubuntu VM) or a replay of a recorded `decisions.jsonl`; caption each one "EMULATED". The current corrected result is **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**. The `R_` clips in the historical section below came from an earlier failed load-capture attempt with 0.0 Mbps goodput. That attempt is superseded, so those clips may be used only as setup B-roll and must not illustrate the corrected result.
 
 Commands were read from `lab/testbed.sh`, `lab/demo.sh`, `lab/fault_inject.sh`, `laglens/__main__.py`, `laglens/ui/server.py`, `scenarios/runner.py`, `configs/lab.json`. Anything not confirmed from code is marked UNVERIFIED. Each command is short; paste one at a time.
 
-## Real quick test recording (done 13 Dec, inconclusive; section kept for reference, do not repeat for the video)
+## Earlier failed quick-attempt recording (done 13 Dec, superseded historical reference)
 
 Test: `docs/15_QUICK_REAL_TEST.md`. VM runs `lab/real_quick_orchestrator.sh` (root, in tmux): 4 interleaved runs, none run1, laglens run1, none run2, laglens run2, each 10 s idle + 30 s load with a 10 s pause. It prints a big cue "RUN k · ARM · PRESS ENTER ON LAPTOP NOW". The Galaxy Book (wired behind the gateway) runs `clients/quick_run.ps1` (4 Cloudflare downloads for 30 s, countdown). This is a manual test with no automated gate.
 

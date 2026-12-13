@@ -11,15 +11,20 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
-## 2026-12-13 · REAL HOME rerun placeholders (docs and deck only) · Auto
-Done: added the canonical validity gate and token set in `FINAL_RESULTS_PLACEHOLDERS.md`; slide 7 and submission-facing docs now carry a PENDING VERIFIED RERUN template. Existing EMULATED values are unchanged.
-Pending template, not a result: `{{REAL_LABEL}}`, `{{REAL_DATE}}`, N=`{{REAL_N}}`; added p95 none / LagLens `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms; goodput none / LagLens `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps; sources `{{REAL_SUMMARY_PATH}}`, `{{REAL_REPORT_PATH}}`.
-Do not fill unless both arms have nonzero WAN goodput and saved routing evidence. The previous run stays INCONCLUSIVE because every run reported 0.0 Mbps goodput. Unresolved tokens block submission.
-Next: fill every token from the verified rerun, run `git grep -n -E '\{\{REAL_' -- '*.md' '*.py'`, rebuild the 10-slide PPTX, inspect slide 7, and manually re-export the PDF.
+## 2026-12-13 · corrected REAL HOME rerun results · Auto
+Done: recorded **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)** across current non-deck submission docs. EMULATED values remain separate and unchanged.
+Results: idle median none/LagLens 20.8/20.8 ms; load p50 100-250/21-27 ms; p95 220/27 ms; p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps. Approximate runs: none 180 ms + 38.0 Mbps and 220 ms + 38.4 Mbps; LagLens 5 ms + 34.1 Mbps and 7 ms + 34.5 Mbps.
+History: the earlier 0.0 Mbps quick attempt was a failed load capture and is superseded, not a performance result.
+Next: FEAT-003 updates the deck builder and generated PPTX; the PDF still needs manual export.
 
-## 2026-12-13 · real-home quick test outcome (docs only) · Auto
-Done: recorded the attempt. Real-home quick test, 13 Dec 2026: ran end to end but INCONCLUSIVE. Gateway came up on the VM (LAN 192.168.77.1/24 on the Honeywell adapter, WAN via the Belkin to Airtel). dnsmasq DHCP failed (port 53 conflict), so the Galaxy Book used static 192.168.77.100/24, gateway .1, DNS 1.1.1.1. tracert hop 1 was 192.168.77.1, ping 1.1.1.1 got 4/4, `ip route get` confirmed the WAN adapter. Orchestrator ARMS="none laglens", N=2, 4 runs, daemon torn down cleanly; `summarize_real_quick` ran. The load capture failed: goodput 0.0 Mbps in every run in both arms (added p95 about 2.1 ms laglens vs 2.0 ms none), so the laptop's curl load almost certainly did not run. Not a performance result, not a bufferbloat finding; no REAL HOME number is used anywhere. Open issues: (1) dnsmasq port 53 conflict; (2) client load not generated; (3) dashboard Boost button showed no confirmation, probably no access token saved, unconfirmed whether a bug; no boost footage from the real take. Narration variant B removed; the production line now says the real-home comparison is inconclusive. Segment 5 uses lab clips; M2 is a fixture replay (synthetic) or cut.
-Not done: any real-home number; a rerun. Next fixes are in `docs/15` (untested).
+## 2026-12-13 · superseded REAL HOME rerun placeholder setup (historical) · Auto
+Historical note: this placeholder state was replaced by the corrected successful rerun results in the entry above. Existing EMULATED values were unchanged.
+The template previously held a label, date, N, added p95, goodput and source fields. Those placeholder fields are no longer active.
+The earlier 0.0 Mbps attempt remained a failed load capture. It was later superseded by the corrected successful rerun.
+
+## 2026-12-13 · superseded failed real-home quick attempt (historical) · Auto
+Historical record of the earlier attempt: it ran end to end but its load capture failed. The gateway came up on the VM (LAN 192.168.77.1/24 on the Honeywell adapter, WAN via the Belkin to Airtel). dnsmasq DHCP failed (port 53 conflict), so the Galaxy Book used static 192.168.77.100/24, gateway .1, DNS 1.1.1.1. tracert hop 1 was 192.168.77.1, ping 1.1.1.1 got 4/4, and `ip route get` confirmed the WAN adapter. The orchestrator ran `none` and `laglens`, N=2, and tore down the daemon cleanly. Goodput was 0.0 Mbps in every run, so this was not a performance result. The corrected successful rerun in the entry above supersedes it.
+At that time, a rerun was still needed. The corrected rerun is now complete.
 
 ## 2026-12-13 · consistency check and portal checklist (docs only) · Auto
 Done: re-checked every number in the pptx slides and notes, NARRATION, TELEPROMPTER, captions and README against the result files: zero mismatches, no real-home number, roll numbers and slide 10 link present. `SUBMISSION_CHECKLIST.md` now has section 1b, the portal limits (PDF at most 10 MB, video at most 50 MB and 3:00) and the portal steps. `video/EDIT_GUIDE.md` and `NARRATION.md` use the real clip and asset names. INDEX, STATUS, docs/06 updated.
