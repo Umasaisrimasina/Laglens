@@ -118,5 +118,6 @@
 | `clients/` (role scripts sh/ps1, README, `esp32_slow_station/`) | 06 | done (ps1 and hardware unverified until test day) |
 | `ml/{generators/,record_flows.py,train_classifier.py,evaluate.py,models/}` | 07 | code done (tasks 1, 2, 4 code); recording (task 3) and real report pending |
 | `SETUP.md` · `LICENSES.md` · `docs/architecture.{png,svg}` · `deck/content.md` (slide text + numbers; Uma designs the slides by hand, D9) | 08 | planned |
+| `docs/15_QUICK_REAL_TEST.md` · `lab/real_quick_orchestrator.sh` · `clients/quick_run.ps1` · `analysis/summarize_real_quick.py` · `tests/test_summarize_real_quick.py` | quick real test | docs/15 done; scripts written by other agents (test file name unverified) |
 | `tests/test_<module>.py` | all | planned |
 | `results/` | runs | empty |
