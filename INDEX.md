@@ -70,6 +70,9 @@
 | `tools/split_rtt.py` | Passive split RTT from a pcap (research tool) |
 | `deck/Teliport S4_Submission Template.pptx` | Slide template (Uma designs the slides in it) |
 | `deck/INVENTORY.md` | Round 2 inventory: clips, available numbers with source and N, deck status |
+| `deck/LagLens_Round2.pptx` | Round 2 submission deck, 10 slides with speaker notes, built from the template (EMULATED numbers only) |
+| `deck/tools/build_deck.py` | Stdlib script that builds the deck (deck tooling, not product code) |
+| `deck/PDF_EXPORT.md` | Why the PDF is not generated here and how to export it by hand |
 | `FEATURES.md` | Feature table: status (built + demo-able / measured / not available), evidence files, where shown |
 | `video/NARRATION.md` | 2:40 narration with segment map, sources, fallbacks, numbers with label and N, word count check |
 | `video/RECORDING_CHECKLIST.md` | Commands and shots for M1 to M6 and C1/C5/C6 (clips are git-ignored) |
