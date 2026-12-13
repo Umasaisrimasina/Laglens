@@ -8,7 +8,7 @@ Status words:
 
 No REAL HOME result exists (no run, no `vm_gate.txt` with `gate: PASS`), so no row claims real-home behaviour. "Where shown" uses deck slide numbers (`deck/CONTENT.md`) and video segments (`video/NARRATION.md`). Clip names in the video column are the planned recordings; none exists yet (`deck/INVENTORY.md`).
 
-Measured sources: S1 = `results_n3/20261212/REPORT.md` (N=3), S2 = `results_s2ts/20261212/REPORT.md` (N=3; S2 goodput from `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json`), classifier = `results/ml/report.md` (6 folds, generator traffic). The S2 section of `results_n3` is superseded and not used.
+Measured sources: S3 = `results_s3/20261212/REPORT.md` (N=3), F = `results_f/20261212/REPORT.md` (N=1), S1v6 = `results_s1v6/20261212/REPORT.md` (N=1), S1 = `results_n3/20261212/REPORT.md` (N=3), S2 = `results_s2ts/20261212/REPORT.md` (N=3; S2 goodput from `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json`), classifier = `results/ml/report.md` (6 folds, generator traffic). The S2 section of `results_n3` is superseded and not used.
 
 | Feature | Status | Evidence (code, tests, results) | Where shown |
 |---|---|---|---|
@@ -31,4 +31,5 @@ Measured sources: S1 = `results_n3/20261212/REPORT.md` (N=3), S2 = `results_s2ts
 | Decision log (JSON lines, one event per decision) | built + demo-able | `laglens/core/decisionlog.py`; `tests/test_decisionlog.py`; `fixtures/sample_decisions.jsonl` | Slide 9; video: M1 (replay) |
 | Deploy scripts (gateway setup, VM gate, reset, systemd unit) | built + demo-able; not run on a real home | `deploy/pc_gateway_setup.sh`, `deploy/vm_gate.sh`, `deploy/reset.sh`, `deploy/laglens.service`; `tests/test_deploy.py` (syntax, conntrack accounting, service hardening) | Slide 7, 10 |
 | Lab runner, matrix and demo (EMULATED) | measured | `lab/testbed.sh`, `lab/run_matrix.sh`, `lab/demo.sh`, `scenarios/*.json`, `scenarios/runner.py`; `tests/test_runner.py`, `tests/test_scenarios.py`, `tests/test_matrix_shell.py`, `tests/test_testbed_shell.py`. Produced the S1 and S2 tables above | Slide 7, 8; video: S1, S2 |
+| Scenario S3: three TVs and a game (fairness, no starvation) | measured | `scenarios/S3.json`; `results_s3/20261212/REPORT.md` (EMULATED, N=3): game added p95 none 11.7, static 1.0, laglens 0.6 ms (ranges overlap, laglens equals static); each TV 33.5 Mbps, Jain 1.000, no starvation in all arms. The `none` arm is only 11.7 ms, so the scenario separates the arms weakly | Slide 8 |
 | CPU cost of the daemon | measured | S1 0.25 % mean (N=3, `results_n3/20261212/REPORT.md`), S2 0.17 % mean (N=3, `results_s2ts/20261212/REPORT.md`); 1 core = 100 %, EMULATED, inside a VM | Slide 8 |
