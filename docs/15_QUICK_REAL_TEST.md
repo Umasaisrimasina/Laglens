@@ -109,3 +109,14 @@ sudo nmcli dev reapply $WAN_IF
 ```
 
 If `$C` is empty in a new shell, run `C="$(nmcli -g GENERAL.CONNECTION dev show $WAN_IF)"` first. If LagLens state remains, `sudo python3 -m laglens --reset` (see `deploy/reset.sh`).
+
+## Outcome 13 Dec
+
+Result: the test ran end to end but is INCONCLUSIVE. Gateway came up on the VM (LAN 192.168.77.1/24 on the Honeywell adapter, WAN via the Belkin to Airtel). dnsmasq DHCP failed (port 53 conflict), so the Galaxy Book used static 192.168.77.100/24, gateway .1, DNS 1.1.1.1. tracert hop 1 was 192.168.77.1, ping 1.1.1.1 got 4/4, `ip route get` confirmed the WAN adapter. Orchestrator ARMS="none laglens", N=2, 4 runs, daemon torn down cleanly; `summarize_real_quick` ran. The load capture failed: goodput 0.0 Mbps in every run in both arms (added p95 about 2.1 ms laglens vs 2.0 ms none), so the laptop's curl load almost certainly did not run. Not a performance result, not a bufferbloat finding; no REAL HOME number is used anywhere. Open issues: (1) dnsmasq port 53 conflict; (2) client load not generated; (3) dashboard Boost button showed no confirmation, probably no access token saved, unconfirmed whether a bug; no boost footage from the real take.
+
+Next fix ideas (UNTESTED):
+
+- Verify the curl load on the laptop with progress visible (`curl -o NUL --progress-bar`, or watch Task Manager), or measure laptop-side bytes (for example `netstat -e` before and after) so goodput does not depend only on the VM.
+- DHCP: set `port=0` in the dnsmasq config (DHCP only, no DNS), or disable the systemd-resolved stub listener (`DNSStubListener=no`), then retry DHCP instead of a static IP.
+- Boost: save the access token in the dashboard before pressing Boost, then check the response.
+- Rerun N=2 only after these are checked; until then no real-home number is reported.

@@ -52,7 +52,7 @@ Caveats to carry into any slide or narration:
 - The single fixed split (0.897 vs 0.590) is optimistic. Prefer the 6-fold figures.
 - results/20261212/ is a separate matrix folder and is not used for any number here.
 
-REAL HOME rows: none. No REAL HOME result and no `vm_gate.txt` containing `gate: PASS` exists in the repo, so no real-home number may appear anywhere.
+REAL HOME rows: none. The 13 Dec real-home quick test ran but is INCONCLUSIVE (0.0 Mbps goodput in every run, both arms; gateway and routing worked; dnsmasq port 53 conflict, client load not generated, Boost button unconfirmed). Clips: `R_quick_take` is not used for segment 5; segment 5 uses `C_S1_none` and `C_S1_laglens` (lab). M2 is a replay of the synthetic fixture or cut. None of M4, M6, C_S2_drop, M5 is confirmed recorded. No REAL HOME result and no `vm_gate.txt` containing `gate: PASS` exists in the repo, so no real-home number may appear anywhere.
 
 ## c) Deck status
 

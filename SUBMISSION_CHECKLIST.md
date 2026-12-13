@@ -52,6 +52,8 @@ Every number in the pptx slide XML and notes, `video/NARRATION.md`, `video/TELEP
 
 Findings:
 - Mismatches: none. No real-home number on any slide, in the narration, teleprompter, captions or README.
+- Honest-reporting lines that must stay visible (slide 8/10 or voice): LagLens = static in S1/S3; 89.8% < 90% goodput target; S2 goodput cost (30.7 vs 45.8 Mbps); HOME_UPLOADER missed; classifier depends on the remote port (0.871 to 0.595); **real-home load capture failed (0 Mbps goodput), reported as inconclusive, not used as a result**.
+- Narration variant B (needed a filled `summary.json`) is removed. The production line says the real-home comparison is inconclusive. There is no step to fill `REAL_QUICK` or placeholders.
 - Unlabelled numbers: none. The only numbers without "EMULATED" next to them are the 41 of 47 (cited study) and the Lag Report example (slide 9, labelled "not a measurement").
 - No target is shown as a result. 89.8 % and 89.9 % are stated as below the 90 % target.
 - Roll numbers on slide 1: Uma Sai Sri Masina 2023000511, Movva Chenna Kesav 2023000452. Match.
@@ -69,7 +71,7 @@ Findings:
 | Limitations slide | Present (slide 10, "Production path, limitations, repository"; also a "do not favour us" box on slide 8) |
 | Unlabelled numbers | None found: every result carries EMULATED and N on the slide or its caption |
 | "Target" shown as a result | None. The only "target" is the 90 % goodput target on slide 8, shown as a missed criterion under "Results that do not favour us" |
-| Real-home numbers | None |
+| Real-home numbers | None. The 13 Dec quick test is inconclusive (0 Mbps goodput) and not used as a result |
 | Slide 10 wording (fixed 12 Dec) | Slide 10 now says "S3 to S5, F, S1v6 not measured", matching slide 7. S6 and S7 have no scenario file in `scenarios/`. Decks regenerated, 10 and 15 slides, zip and XML valid |
 | Optional VM runs (S3, F, S1v6) | Done 12 Dec: result files committed (24bd1a7), numbers on slide 8 and in the table above (rows 8 S3, F, S1v6). Slide 10 now says S4, S5 not measured |
 
@@ -134,7 +136,7 @@ The pptx (1,010,262 bytes) is not an upload item. Do not commit the video or cli
 ## 8. Uma must do by hand
 - [ ] Re-export `LagLens_Round2.pdf` from `deck/LagLens_Round2.pptx` (`deck/PDF_EXPORT.md`), check slides 5, 8 and 10 for overflow, check the size is at most 9.5 MB.
 - [ ] Then re-render the slide PNGs: `swift deck/tools/render_slides.swift deck/LagLens_Round2.pdf video/assets 1,2,3,4,6,8,10 && swift deck/tools/render_cards.swift video/assets`.
-- [ ] Record the clips (`video/RECORDING_CHECKLIST.md`). The live dashboard through the SSH tunnel is UNVERIFIED; replay is the fallback. For M5, "NO_TRACE_OK" is not printed by the code; the proof is empty `tc` and `nft` output after `--reset`.
+- [ ] Record the clips (`video/RECORDING_CHECKLIST.md`): M4 (safe mode), M6 (ADDON), C_S2_drop, optional M5, C_S1_none/C_S1_laglens if not yet filmed; none confirmed recorded. M2 is the synthetic fixture replay or cut. Do not use `R_quick_take` as a result. The live dashboard through the SSH tunnel is UNVERIFIED; replay is the fallback. For M5, "NO_TRACE_OK" is not printed by the code; the proof is empty `tc` and `nft` output after `--reset`.
 - [ ] Build the video in CapCut (`video/EDIT_GUIDE.md`), 2:40, at most 45 MB.
 - [ ] Decide D12 (public or private repo) and choose a licence. The repo must be readable by the judges.
 - [ ] Optional: mask `2401:4900` in `docs/14` line 80.

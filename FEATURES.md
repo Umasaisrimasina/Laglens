@@ -6,7 +6,7 @@ Status words:
 - **measured**: a committed REPORT/summary file has the number (EMULATED, lab netns, 100/20 Mbps, base RTT 10 ms, inside a VM).
 - **not available**: cannot be shown on the current hardware; no demo is faked.
 
-No REAL HOME result exists (no run, no `vm_gate.txt` with `gate: PASS`), so no row claims real-home behaviour. "Where shown" uses deck slide numbers (`deck/CONTENT.md`) and video segments (`video/NARRATION.md`). Clip names in the video column are the planned recordings; none exists yet (`deck/INVENTORY.md`).
+No REAL HOME result exists (no gated run, no `vm_gate.txt` with `gate: PASS`). The 13 Dec real-home quick test ran but is INCONCLUSIVE (load capture failed, 0.0 Mbps goodput in every run), so no row claims real-home behaviour. The gateway setup and routing did work on that line (setup evidence only). Boost button: no confirmation seen on the real take, cause unconfirmed (token not saved?). "Where shown" uses deck slide numbers (`deck/CONTENT.md`) and video segments (`video/NARRATION.md`). Clip names in the video column are the planned recordings; none exists yet (`deck/INVENTORY.md`).
 
 Measured sources: S3 = `results_s3/20261212/REPORT.md` (N=3), F = `results_f/20261212/REPORT.md` (N=1), S1v6 = `results_s1v6/20261212/REPORT.md` (N=1), S1 = `results_n3/20261212/REPORT.md` (N=3), S2 = `results_s2ts/20261212/REPORT.md` (N=3; S2 goodput from `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json`), classifier = `results/ml/report.md` (6 folds, generator traffic). The S2 section of `results_n3` is superseded and not used.
 

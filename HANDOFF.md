@@ -11,6 +11,10 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-13 · real-home quick test outcome (docs only) · Auto
+Done: recorded the attempt. Real-home quick test, 13 Dec 2026: ran end to end but INCONCLUSIVE. Gateway came up on the VM (LAN 192.168.77.1/24 on the Honeywell adapter, WAN via the Belkin to Airtel). dnsmasq DHCP failed (port 53 conflict), so the Galaxy Book used static 192.168.77.100/24, gateway .1, DNS 1.1.1.1. tracert hop 1 was 192.168.77.1, ping 1.1.1.1 got 4/4, `ip route get` confirmed the WAN adapter. Orchestrator ARMS="none laglens", N=2, 4 runs, daemon torn down cleanly; `summarize_real_quick` ran. The load capture failed: goodput 0.0 Mbps in every run in both arms (added p95 about 2.1 ms laglens vs 2.0 ms none), so the laptop's curl load almost certainly did not run. Not a performance result, not a bufferbloat finding; no REAL HOME number is used anywhere. Open issues: (1) dnsmasq port 53 conflict; (2) client load not generated; (3) dashboard Boost button showed no confirmation, probably no access token saved, unconfirmed whether a bug; no boost footage from the real take. Narration variant B removed; the production line now says the real-home comparison is inconclusive. Segment 5 uses lab clips; M2 is a fixture replay (synthetic) or cut.
+Not done: any real-home number; a rerun. Next fixes are in `docs/15` (untested).
+
 ## 2026-12-13 · consistency check and portal checklist (docs only) · Auto
 Done: re-checked every number in the pptx slides and notes, NARRATION, TELEPROMPTER, captions and README against the result files: zero mismatches, no real-home number, roll numbers and slide 10 link present. `SUBMISSION_CHECKLIST.md` now has section 1b, the portal limits (PDF at most 10 MB, video at most 50 MB and 3:00) and the portal steps. `video/EDIT_GUIDE.md` and `NARRATION.md` use the real clip and asset names. INDEX, STATUS, docs/06 updated.
 Not done (Uma, by hand): re-export the PDF (the one on disk is stale) and check slides 5, 8, 10 for overflow; re-render `video/assets` slides after that; record clips; CapCut edit; D12; push; submit and keep the screenshot.

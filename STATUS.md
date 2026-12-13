@@ -15,6 +15,8 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [ ] **P7** Spec 08 Deliverables: SETUP.md and LICENSES.md written (12 Dec, versions/licences UNVERIFIED), deck built (`deck/LagLens_Round2.pptx`, 10 slides); still open: architecture.png, PDF export (by hand)
 - [ ] **P8** (Round 2 prep done: deck, narration, teleprompter, captions, recording checklist, edit guide, video assets, `SUBMISSION_CHECKLIST.md` re-checked 13 Dec with zero number mismatches; pending by hand: PDF re-export (at most 10 MB), clips, CapCut edit (at most 45 MB, 2:55), submit) Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
 
+- [ ] **Real-home quick test (13 Dec): attempted, INCONCLUSIVE.** Gateway and routing worked; load capture failed (0.0 Mbps goodput in every run, both arms). No REAL HOME result. Open: dnsmasq port 53 conflict (static IP used), client load not generated, Boost button showed no confirmation (no token saved? unconfirmed). See `docs/15_QUICK_REAL_TEST.md` "Outcome 13 Dec".
+
 ## Specs
 | Spec | Tasks done |
 |---|---|

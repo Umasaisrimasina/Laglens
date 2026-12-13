@@ -4,7 +4,7 @@ Team Freaks · TELIPORT Season 4 · Case Study 3 (MCV) · Round 2 (deadline Sun 
 
 LagLens is a home-gateway daemon that finds out why a call or game lags and fixes it on the gateway. It watches flow counters, queue state and probe round-trip times. It never reads packet payloads. When delay under load rises, it names the likely cause (line down, a home device hogging the uplink, a Wi-Fi station, the ISP path). It then applies a bounded fix with Linux `tc` CAKE, checks that delay improved, and undoes the change if it did not.
 
-**Every number in this repo is EMULATED** (Linux network namespaces inside an Ubuntu VM, 100/20 Mbps line, base RTT 10 ms). No REAL HOME run exists yet: **real-home test next, `docs/14_REAL_HOME_TEST_PLAN.md`**.
+**Every number in this repo is EMULATED** (Linux network namespaces inside an Ubuntu VM, 100/20 Mbps line, base RTT 10 ms). No REAL HOME result exists. A quick real-home test on 13 Dec ran but is inconclusive (the load capture failed, 0 Mbps goodput); the gated test is next, `docs/14_REAL_HOME_TEST_PLAN.md`.
 
 ## What it does
 - **Monitor:** conntrack flows, `tc` queue stats, `iw` station data, ping/irtt probes.
@@ -40,7 +40,7 @@ Arms: `none` = no queue management, `static` = fixed CAKE at 90% of the line, `l
 | Classifier, rules vs LightGBM (generator traffic) | 6 folds | Macro-F1: rules 0.458, LightGBM 0.871, LightGBM without `remote_port` 0.595 | `results/ml/report.md` |
 
 ## Limitations (stated, not hidden)
-- **EMULATED only.** No REAL HOME result exists. Real-home test next: `docs/14`.
+- **EMULATED only.** No REAL HOME result exists. The 13 Dec real-home quick test brought the gateway up and routed traffic, but its load capture failed (0 Mbps goodput in every run, both arms), so it is inconclusive and not used as a result. Open: dnsmasq DHCP port 53 conflict, client load not generated, Boost button unconfirmed. Gated test next: `docs/14`.
 - **LagLens equals static CAKE in S1, S1v6 and S3.** The gain over a fixed CAKE shows only when the line rate changes (S2), and it costs goodput (30.7 vs 45.8 Mbps).
 - **Goodput:** laglens is at 89.8% (S1) and 89.9% (S1v6, N=1) of the `none` arm, below the 90% target.
 - **Locator:** HOME_UPLOADER was missed in the N=1 bench. WIFI_STATION cannot be injected in a namespace lab and is not measured.

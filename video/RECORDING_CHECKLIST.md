@@ -1,10 +1,10 @@
 # Recording checklist
 
-Nothing is recorded yet. Lab clips below are EMULATED (netns testbed in the Ubuntu VM) or a replay of a recorded `decisions.jsonl`; caption each one "EMULATED". The `R_` clips (section "Real quick test recording") are REAL HOME, manual, no automated gate.
+Nothing is recorded yet. Lab clips below are EMULATED (netns testbed in the Ubuntu VM) or a replay of a recorded `decisions.jsonl`; caption each one "EMULATED". The `R_` clips (section "Real quick test recording") come from the 13 Dec real-home quick test, which is INCONCLUSIVE (load capture failed, 0 Mbps goodput). Use them only as setup and routing B-roll, never as a result, never with numbers.
 
 Commands were read from `lab/testbed.sh`, `lab/demo.sh`, `lab/fault_inject.sh`, `laglens/__main__.py`, `laglens/ui/server.py`, `scenarios/runner.py`, `configs/lab.json`. Anything not confirmed from code is marked UNVERIFIED. Each command is short; paste one at a time.
 
-## Real quick test recording (tonight)
+## Real quick test recording (done 13 Dec, inconclusive; section kept for reference, do not repeat for the video)
 
 Test: `docs/15_QUICK_REAL_TEST.md`. VM runs `lab/real_quick_orchestrator.sh` (root, in tmux): 4 interleaved runs, none run1, laglens run1, none run2, laglens run2, each 10 s idle + 30 s load with a 10 s pause. It prints a big cue "RUN k · ARM · PRESS ENTER ON LAPTOP NOW". The Galaxy Book (wired behind the gateway) runs `clients/quick_run.ps1` (4 Cloudflare downloads for 30 s, countdown). This is a manual test with no automated gate.
 
@@ -26,7 +26,7 @@ Steps:
 7. Boost demo during laglens run2 (the last laglens run): in the Boost form type the Galaxy Book LAN IP and 1 min (the M2 form), press Boost, show the countdown in the boosts list. If the IP is real, blur it in the edit. Do this once, about 20 s after the load starts.
 8. After run 4, wait 5 s, then Cmd+Control+Esc or the menu bar Stop button. Check the file plays and no token or real name shows.
 
-Lab clips still needed afterwards, EMULATED label, recorded after the real test (use the lab commands above): M4 rollback or safe mode, M6 probe level, C_S2_drop. The other lab clips are not needed for segment 5 any more (see EDIT_GUIDE).
+Lab clips still needed, EMULATED label (the user records these on the lab testbed; none confirmed yet): M4 (safe mode, not rollback), M6 (probe level ADDON, airtime not available), C_S2_drop (replay of the S2 run), optional M5 (reset). Segment 5 uses `C_S1_none` and `C_S1_laglens` (lab), not `R_quick_take` (see EDIT_GUIDE). No boost footage exists from the real take (the Boost button showed no confirmation, cause unconfirmed).
 
 ## Mac recording
 
@@ -128,7 +128,7 @@ Note: the S1 evidence says LagLens matches a static shaper. Caption C_S1_laglens
 | File | Show | Length | How |
 |---|---|---|---|
 | M1_verdict_report.mp4 | Verdict badge (LINE_DOWN), then the Lag Report sentence in the feed and the action row | 6 s | Replay of the fixture or a lab log (commands above) |
-| M2_boost_countdown_expiry.mp4 | Type a lab IP (10.0.1.2) and 1 min into the Boost form, press Boost, show the countdown in the boosts list, then expiry. Speed up the middle in the edit | 8 s | Live daemon + bridge (above, UNVERIFIED). Fallback: fixture replay shows an active boost with remaining time, no live countdown |
+| M2_boost_countdown_expiry.mp4 | Replay of `fixtures/sample_decisions.jsonl` (one `intent` event, labelled SYNTHETIC EXAMPLE). Caption "Replayed decision log (synthetic example)"; say the live countdown was not recorded. The emulated run logs (`results_s2ts`, `results_f`, `results_n3`) hold no intent or boost events. If not recorded, cut M2 and give its 5 s to M1 and M3 | 5 s | Fixture replay (commands above). A live boost needs the access token saved in the dashboard first (the 13 Dec Boost press showed no confirmation, cause unconfirmed) |
 | M3_class_correction.mp4 | Enter a flow key or IP, pick a class (voice), press Correct, show the classify event with its confidence | 6 s | Live daemon (form posts to `/api/intent/correct`). Fallback: the `classify` row in replay (voice, 0.9) |
 | M4_rollback_or_safe_mode.mp4 | Safe mode terminal output and the `safe_mode` log line; or a `verify` row with outcome `rollback` if a lab run produced one. Say in the caption which one it is | 6 s | `python3 -m laglens --config configs/lab.json --dry-run --safe-mode` (applies safe mode and exits; dry-run runs no command). No command forces a rollback |
 | M5_reset_no_trace.mp4 | Before: LagLens qdiscs and `inet laglens` present. After `--reset`: no cake or ingress qdisc, no `inet laglens`. Add the text "NO_TRACE_OK" as an edit caption only after the empty output is visible: the daemon never prints it (not found in code) | 8 s | With a laglens arm active (`sudo ./lab/testbed.sh arm laglens results 120`), run `sudo ip netns exec ll-rtr tc qdisc show` and `sudo ip netns exec ll-rtr nft list tables`. Then `sudo ip netns exec ll-rtr env PYTHONPATH=$PWD python3 -m laglens --config configs/lab.json --reset`, then the two show commands again. Stop the daemon first with `sudo ./lab/testbed.sh disarm results` if needed (arm DIR must exist: `mkdir -p results`) |

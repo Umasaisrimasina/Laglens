@@ -2,7 +2,7 @@
 
 **These timings replace the original 2:50 plan.** The addendum timings (hook 10, problem 15, solution 15, architecture 10, S1 25, S2 15, montage 30, results 20, production + limits 15, end 5) supersede the first STEP 3 timings. Total 160 s = 2:40, under the 3:00 limit.
 
-Rules: every number comes from a REPORT or summary file, labelled EMULATED (lab netns, 100/20 Mbps, base RTT 10 ms, inside a VM) with N. There is no gated REAL HOME result. Variant A of the production segment mentions the quick real-home check with no numbers; variant B adds numbers only from `results/20261213/real_home_quick/summary.json`. Anonymise on screen (D16): synthetic names, token masked. No video file is committed (`video/clips/` is git-ignored).
+Rules: every number comes from a REPORT or summary file, labelled EMULATED (lab netns, 100/20 Mbps, base RTT 10 ms, inside a VM) with N. There is no gated REAL HOME result. The real-home quick test (13 Dec) ran, but its load capture failed (0 Mbps goodput in every run), so it is INCONCLUSIVE: the production segment says so in words, and no real-home number is spoken or shown. Anonymise on screen (D16): synthetic names, token masked. No video file is committed (`video/clips/` is git-ignored).
 
 ## Segment map
 
@@ -16,7 +16,7 @@ Rules: every number comes from a REPORT or summary file, labelled EMULATED (lab 
 | 6 | S2 | 1:15-1:30 | 15 s | C_S2_drop | replay of S2 or slide 8 S2 table |
 | 7 | Feature montage | 1:30-2:00 | 30 s | M1 to M6 (six shots of about 5 s) | placeholder caption card |
 | 8 | Results | 2:00-2:20 | 20 s | slides 6 + 8 | none needed |
-| 9 | Production + limits | 2:20-2:35 | 15 s | slide 10 (variant B may show slide 7 table) | none needed |
+| 9 | Production + limits | 2:20-2:35 | 15 s | slide 10 | none needed |
 | 10 | End | 2:35-2:40 | 5 s | closing slide | none needed |
 
 C7_setup_wide is not used in these timings. It is optional B-roll (for example under the problem segment).
@@ -68,7 +68,7 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 | Shot | Time | Clip | Caption |
 |---|---|---|---|
 | M1 | 1:30-1:35 | M1_verdict_report | "Located: line is the bottleneck. Plain-language Lag Report." |
-| M2 | 1:35-1:40 | M2_boost_countdown_expiry | "Boost a call for 30 min. Countdown, then it expires." |
+| M2 | 1:35-1:40 | M2_boost_countdown_expiry (replay of `fixtures/sample_decisions.jsonl`, its one `intent` event) | "Boost a call for a set time. Replayed decision log (synthetic example); live countdown not recorded." If the replay clip is not made, cut M2 and give its 5 s to M1 and M3 (7.5 s each); the montage stays 30 s. |
 | M3 | 1:40-1:45 | M3_class_correction | "Correct a class. Confidence shown." |
 | M4 | 1:45-1:50 | M4_rollback_or_safe_mode | "A fix that does not help is rolled back. Safe mode on errors." |
 | M5 | 1:50-1:55 | M5_reset_no_trace | "--reset: nothing of ours left (NO_TRACE_OK, caption added in edit)." |
@@ -83,10 +83,10 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 ### 9. Production and limits (2:20-2:35)
 
 - Source: slide 10.
-- Voice, variant A (no numbers, the default): "Limits: emulated lab results and no scale tests. Tonight we also ran a quick real-home check on a 40 Mbps Airtel line, one wired laptop, no automated gate; the full gated test is next."
-- Voice, variant B (template, use only once `results/20261213/real_home_quick/summary.json` exists): "Limits: emulated lab results. Tonight we also ran a quick real-home check, one wired laptop, no automated gate, N=2: call delay {NONE_P95_MS} milliseconds with no control, {LAGLENS_P95_MS} with LagLens. The full gated test is next." Fill `{NONE_P95_MS}` and `{LAGLENS_P95_MS}` only from that summary.json (call added-latency p95 per arm, N=2); if either is missing, use variant A. On screen label it "REAL HOME quick test (manual procedure, no automated gate), N=2".
+- Voice (single honest version, 35 words, 140 wpm limit): "Limits: no scale tests. We also tried a real-home run on a 40 Mbps Airtel line. The gateway worked, but the download load did not register, so it is inconclusive and our numbers stay emulated."
+- Real-home facts behind it: gateway came up, routing worked, but goodput was 0.0 Mbps in every run in both arms, so no comparison is possible. Do not show the real-home numbers, do not use the REAL HOME label as a result.
 - Trimmed to stay in 15 s: the TR-369 sentence (still on slide 10) and the Wi-Fi driver limit (still on slide 10).
-- Numbers: variant A none. Variant B only the two placeholders above. The quick check is not a gated result and is not compared with the EMULATED numbers.
+- Numbers: none.
 
 ### 10. End (2:35-2:40)
 
@@ -107,8 +107,8 @@ Limit used: 140 words per minute, so the maximum words per segment is seconds x 
 | S2 | 15 | 27 | 108 | 35 |
 | Montage | 30 | 53 | 106 | 70 |
 | Results | 20 | 33 | 99 | 46 |
-| Production + limits (variant A) | 15 | 34 | 136 | 35 |
+| Production + limits | 15 | 35 | 140 | 35 |
 | End | 5 | 5 | 60 | 11 |
-| **Total** | **160 (2:40)** | **279** | **105** | **373** |
+| **Total** | **160 (2:40)** | **280** | **105** | **373** |
 
 All segments fit. Words are counted by whitespace in the voice text above, numbers spoken as words count once. Leave pauses at the clip changes; the low pace leaves room for them.
