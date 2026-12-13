@@ -4,6 +4,39 @@ This setup guide doubles as a brief deliverable: "prerequisites, exact versions,
 
 ## 0. Devices
 
+> **Update 12 Dec 2026 (hardware reality).** No desktop PC and no ESP32-S3 are available. The home line is **Kesav's Airtel router, 40 Mbps plan (upload not yet measured), 4 LAN ports**, not Uma's Jio fibre. The gateway candidate is now the **MacBook M5 running the existing UTM Ubuntu VM** (`uma-QEMU-Virtual-Machine`, QEMU backend) with USB-to-LAN adapters passed through to the VM. **Status: PROPOSED. USB passthrough on this M5 / macOS is UNVERIFIED** (a 15-minute check is pending). The PC rows and the PC-based §1 / §5 below are kept as the original plan and are **superseded** by §0b. Where this file says "PC", read "the Mac's UTM VM" once §0b is verified.
+
+### 0a. Current device list (12 Dec 2026)
+
+| Role | Device | Owner | Status |
+|---|---|---|---|
+| **LagLens gateway (proposed)** | MacBook M5 16 GB running the **UTM Ubuntu VM** (QEMU backend), USB-LAN adapters passed through | Uma | PROPOSED, passthrough UNVERIFIED |
+| Network adapters | 3 x USB-C to LAN, 1 x USB-A to LAN, a USB hub | Uma | Owned, chipsets not yet recorded |
+| Hub monitor | Dell P322QE 32-inch 4K USB-C hub (RJ45 LAN port, USB-A downstream ports): the Mac's own management connection, or extra ports | Uma | Owned |
+| WAN-1 (real) | **Kesav's Airtel router**, 40 Mbps plan, upload rate not yet measured, 4 LAN ports | Kesav | Owned, **line rates to be measured** |
+| WAN-2 (optional) | Samsung Galaxy M35 with an Airtel SIM, USB tethering (mobile data, 2 GB per SIM per test day, D17) | Uma/Kesav | Owned, optional |
+| Neighbour's Jio Wi-Fi | Wi-Fi only: for the Mac's own internet/management, **not a test WAN** | Kesav | Not a test device |
+| Clients | Galaxy Book5 360 (game), Vivobook 16X (download), both Windows 11 (Kesav); **Ethernet ports UNVERIFIED** | Kesav | Ethernet UNVERIFIED |
+| Builder machine | The same MacBook M5 (Kiro, lab) | Uma | In use |
+| **Not available** | Desktop PC (i7-8700), ESP32-S3, borrowed Wi-Fi AP / ALFA (unless verified later) | - | S4 NOT TESTED |
+
+### 0b. Proposed Mac/UTM gateway topology (PROPOSED, UNVERIFIED)
+
+```
+Airtel router LAN port ──USB-LAN #1 (WAN, passed to the VM)──┐
+                                                             ├──► UTM Ubuntu VM = LagLens gateway
+wired test laptop(s) ◄──USB-LAN #2 (LAN, passed to the VM)───┘
+Mac management: Wi-Fi (neighbour's Jio) or the Dell monitor's LAN port. Not in the test path.
+```
+- Preferred: USB passthrough of two adapters to the VM. Fallback: UTM **bridged** mode on a wired adapter (then client traffic crosses the VM only if the VM is the clients' gateway; prove it with G5).
+- More clients: a third adapter bridged on the LAN side, or a switch. Clients must be wired (no Wi-Fi AP on the LagLens LAN side).
+- Run `caffeinate -dimsu` on the Mac during tests (no sleep).
+- The lab netns testbed and the real gateway **never run at the same time** in the VM.
+- Line rates for real runs must be **re-measured on the 40 Mbps Airtel line**. Emulated results used 100/20 Mbps.
+- The VM gate G1-G7 (§1) still decides REAL HOME vs EMULATED. If it fails, label results EMULATED.
+
+### Original device table (superseded, kept for the record)
+
 | Role | Device | Where |
 |---|---|---|
 | **LagLens gateway** | Desktop PC (Windows host): i7-8700 (6C/12T), 24 GB RAM, 512 GB NVMe, GT 1030 (not needed), running the **Ubuntu 24.04 VM** (D14) | Uma |
@@ -118,6 +151,8 @@ sudo ip netns exec ll-cli ping -n -c 5 10.0.3.2           > ../fixtures/real_pin
 (`iw station dump` comes later, only if a Wi-Fi device is borrowed: `sudo iw dev <wlan> station dump > ../fixtures/real_iw_station_dump.txt`.)
 
 ## 5. Real-home topologies
+
+> **Superseded 12 Dec 2026:** Topologies A to C below assume the desktop PC, Jio router, ESP32 and an AP. None of those are available. The current proposal is the Mac/UTM wired topology in §0b (PROPOSED, UNVERIFIED). Topology C (Wi-Fi airtime, S4) is **NOT TESTED**.
 
 ### Topology A: zero cost (one Ethernet port + phone)
 

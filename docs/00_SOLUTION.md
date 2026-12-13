@@ -72,20 +72,20 @@ The same software probes what the gateway allows at start-up and turns on only t
 
 | Role | Device | Notes |
 |---|---|---|
-| **LagLens gateway** (Add-on box / Full level) | Desktop PC, i7-8700, 24 GB RAM, **Ubuntu 24.04 in a VM on Windows (D14)**: CAKE, IFB, nftables, collector, controller, dashboard | Uma |
-| WAN-1 | Jio router, wired into the PC's Ethernet port | Uma |
-| WAN-2 (and the variable-speed case) | Jio / Airtel phone on **USB tethering** into the PC (real mobile data, like 5G FWA homes) | Both |
-| Home Wi-Fi, Full level | Borrowed mt76 AP (GL.iNet Beryl AX / Flint 2) behind the PC, **or** ALFA AWUS036ACM in the PC (PC becomes the AP) | Borrow (`09`) |
-| Home Wi-Fi, Partial/advice level | The ISP router's own Wi-Fi (no airtime control) | Owned |
-| Clients | MacBook M5 (video call), Galaxy Book5 360 (game), Vivobook 16X (download), phones, ESP32-S3 (IoT / deliberately slow 11b device) | Both |
+| **LagLens gateway** (Add-on box) | **PROPOSED (12 Dec 2026, USB passthrough UNVERIFIED):** MacBook M5 running the UTM **Ubuntu 24.04 VM**, with USB-LAN adapters (3 x USB-C, 1 x USB-A, hub) passed to the VM: CAKE, IFB, nftables, collector, controller, dashboard. The desktop PC (i7-8700) is not available | Uma |
+| WAN-1 | **Kesav's Airtel router**, 40 Mbps plan (upload not yet measured), 4 LAN ports, into USB-LAN #1 | Kesav |
+| WAN-2 (optional, variable-speed case) | Samsung Galaxy M35, Airtel SIM, **USB tethering** (mobile data). The neighbour's Jio Wi-Fi is for the Mac's management only, not a test WAN | Uma |
+| Home Wi-Fi, Full level | Not available (no AP, no ESP32). Wi-Fi airtime control (S4) is **NOT TESTED**; clients are wired | - |
+| Management / extra ports | Dell P322QE 4K USB-C hub monitor (RJ45 + USB-A), USB hub | Uma |
+| Clients | MacBook M5 (video call), Galaxy Book5 360 (game), Vivobook 16X (download), both Windows, wired (Ethernet ports UNVERIFIED). The Mac is the gateway host, so it is not a client | Kesav |
 | ML training | Mac (Kiro) or the PC; LightGBM is CPU-light | Uma |
-| Lab (EMULATED) | Network namespaces in the UTM Ubuntu VM on the Mac (while building) and in the PC's Ubuntu VM (full matrix): `lab/testbed.sh` | Uma |
+| Lab (EMULATED) | Network namespaces in the UTM Ubuntu VM on the Mac (never at the same time as the real gateway): `lab/testbed.sh` | Uma |
 | Builder | MacBook M5 with **Kiro**; Kesav runs the client devices on test day only | Uma |
 
 ```
- Jio router ──Ethernet──┐
-                        ├──► PC (Ubuntu VM) = LagLens gateway ──LAN──► mt76 AP (or ALFA in the PC) ──Wi-Fi──► Mac · Galaxy · Vivobook · phones · ESP32
- Phone (SIM) ──USB──────┘    collector · classifier · locator · estimator · policy · enforcer · verify · dashboard · Lag Report
+ Airtel router ──USB-LAN #1 (WAN)──┐
+                                   ├──► Mac: UTM Ubuntu VM = LagLens gateway ──USB-LAN #2 (LAN)──► wired Galaxy Book · Vivobook   (PROPOSED, UNVERIFIED)
+ Galaxy M35 (SIM, optional) ──USB──┘    collector · classifier · locator · estimator · policy · enforcer · verify · dashboard · Lag Report
 ```
 
 ### 5.2 Software modules (`laglens/`, Python + Linux tools; all built by Uma with Kiro; layout in `docs/02` §1)
@@ -109,7 +109,7 @@ The same software probes what the gateway allows at start-up and turns on only t
 | S1 | Big download + video call | Bufferbloat fixed on the line |
 | S2 | Line drops 100 → 20 Mbps (lab), and live mobile-data dips (real SIM) | Estimator follows the line |
 | S3 | Someone uploading at home | Locator finds the uploader, upload lane shaped |
-| S4 | Slow Wi-Fi device hogs airtime (ESP32 in 11b) | Locator says "Wi-Fi, device X"; airtime weight fixes it (Full level) or advice (Partial) |
+| S4 | **NOT TESTED** (no ESP32, no Wi-Fi AP). Slow Wi-Fi device hogs airtime (ESP32 in 11b) | Locator says "Wi-Fi, device X"; airtime weight fixes it (Full level) or advice (Partial) |
 | S5 | WAN-1 dips while WAN-2 is fine | Bulk download moved to the second connection |
 
 **Arms compared:** no QoS · static CAKE + port rules · cake-autorate · **LagLens**. Each runs 5+ times with fixed seeds; the noise floor is measured (A/A runs).
@@ -122,7 +122,7 @@ The same software probes what the gateway allows at start-up and turns on only t
 - Responsiveness (RPM) "poor → good".
 - Classifier macro-F1 and abstain rate; locator F1 on injected faults.
 
-Results are labelled **EMULATED** (lab, simulated) or **REAL HOME** (real client traffic through the PC's Ubuntu VM, Jio fibre/SIM). Real-home shaping or routing is claimed only after the VM network gate passes (`docs/01` §1). We also report a section on results that don't favour us.
+Results are labelled **EMULATED** (lab, simulated) or **REAL HOME** (real client traffic through the gateway VM, Airtel line/SIM). Real-home shaping or routing is claimed only after the VM network gate passes (`docs/01` §1). We also report a section on results that don't favour us.
 
 ## 6. Brief constraints, and how we meet them
 
