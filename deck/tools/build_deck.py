@@ -150,8 +150,8 @@ def chart_bars(ids, x, y, w, h, title, unit, series, maxv, note=None):
 # --------------------------------------------------------------------------- slide content
 REPO = "https://github.com/Umasaisrimasina/Laglens"
 
-# Real-home quick test: load capture failed (0 Mbps goodput), result inconclusive.
-# Slide 7 carries unresolved rerun tokens from FINAL_RESULTS_PLACEHOLDERS.md, not results.
+# REAL HOME and EMULATED results are shown separately. Slide 7 uses only the
+# supplied REAL HOME aggregate values and keeps approximate per-run values in notes.
 
 LABEL = "EMULATED (lab network namespaces in a VM, 100/20 Mbps, base RTT 10 ms)"
 
@@ -325,29 +325,36 @@ def slides_content():
             if k < 3:
                 o.append(arrow(ids, xx + bw, 2.6, xx + bw + gap, 2.6))
         o.append(text(ids, 0.6, 3.25, 6.0, 0.3, para("Scenarios and arms", 13, True, ACCENT), inset=0.0))
-        o.append(text(ids, 0.6, 3.52, 6.0, 1.7, "".join([
-            para("Measured: S1 (download during a call) and S2 (line drops 100 to 20 Mbps), N=3. Also S3, F and S1v6 (slide 8).", 11, bullet=True, after=2),
-            para("Arms: none, static CAKE, LagLens. N=3 per arm (S3 N=3; F N=1, LagLens arm; S1v6 N=1).", 11, bullet=True, after=2),
-            para("Defined, not measured: S4, S5. Autorate arm not run.", 11, bullet=True, after=0)])))
+        o.append(text(ids, 0.6, 3.52, 6.0, 1.15, "".join([
+            para("Measured: S1 and S2, N=3. Also S3, F and S1v6 on slide 8.", 10.5, bullet=True, after=1),
+            para("Arms: none, static CAKE, LagLens. S1 to S3 N=3; F N=1; S1v6 N=1.", 10.5, bullet=True, after=1),
+            para("Defined, not measured: S4, S5. Autorate arm not run.", 10.5, bullet=True, after=0)])))
         o.append(text(ids, 6.9, 3.25, 5.8, 0.3, para("How a run is scored", 13, True, ACCENT), inset=0.0))
-        o.append(text(ids, 6.9, 3.52, 5.8, 1.7, "".join([
-            para("Call-like probe: a ping every 20 ms, idle first, then under load.", 11, bullet=True, after=2),
-            para("Added latency = probe RTT under load minus the median idle RTT of the same run.", 11, bullet=True, after=2),
-            para("VM timing noise applies to every latency number. Scripted runs: lab/run_matrix.sh, summarised by analysis/summarize_matrix.py.", 11, bullet=True, after=0)])))
-        o.append(text(ids, 0.6, 5.2, 12.1, 0.3, para("REAL HOME: PENDING VERIFIED RERUN", 13, True, ACCENT), inset=0.0))
-        pending = [["Field", "Pending verified rerun value"],
-                   ["Status", "Template only. Prior run inconclusive: every run reported 0 Mbps goodput."],
-                   ["N per arm", "{{REAL_N}}"],
-                   ["Added p95, none / LagLens", "{{REAL_NONE_ADDED_P95_MED_MS}} / {{REAL_LAGLENS_ADDED_P95_MED_MS}} ms"],
-                   ["Goodput, none / LagLens", "{{REAL_NONE_GOODPUT_MED_MBPS}} / {{REAL_LAGLENS_GOODPUT_MED_MBPS}} Mbps"],
-                   ["Source", "{{REAL_SUMMARY_PATH}} ; {{REAL_REPORT_PATH}}"]]
-        o.append(table(ids, 0.6, 5.55, [2.5, 9.6], 0.26, pending, size=8.5, aligns=["l", "l"]))
+        o.append(text(ids, 6.9, 3.52, 5.8, 1.15, "".join([
+            para("Probe RTT is sampled idle first, then under load.", 10.5, bullet=True, after=1),
+            para("Added latency = loaded p95 minus the same run's idle median.", 10.5, bullet=True, after=1),
+            para("VM timing noise applies to every latency number.", 10.5, bullet=True, after=0)])))
+        real_label = ("REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, "
+                      "Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)")
+        o.append(shape(ids, 0.6, 4.78, 12.1, 0.43, para(real_label, 10.5, True, ACCENT, "ctr", after=0),
+                       fill=LIGHT, line=ACCENT, anchor="ctr", name="Real Home Label", inset=0.05))
+        real = [["Metric", "None", "LagLens"],
+                ["Idle median", "20.8 ms", "20.8 ms"],
+                ["Load p50", "100-250 ms", "21-27 ms"],
+                ["Load p95", "220 ms", "27 ms"],
+                ["Load p99", "300 ms", "35 ms"],
+                ["Added p95", "199 ms", "6 ms"],
+                ["Loss", "0.0-0.5%", "0.0-0.2%"],
+                ["Goodput", "38.2 Mbps", "34.3 Mbps"]]
+        o.append(table(ids, 0.6, 5.28, [3.0, 4.55, 4.55], 0.235, real, size=10.5,
+                       bold_first_col=True, aligns=["l", "ctr", "ctr"]))
         return "".join(o)
     S.append(("Prototype and testbed", s7,
-              "Voice (S1 segment): \"A download fills the line's queue. LagLens moves the call to the priority lane and shapes the download.\" "
-              "Testbed: cli, rtr, isp, srv namespaces (lab/testbed.sh). EMULATED results remain unchanged. "
-              "Slide 7 shows PENDING VERIFIED RERUN placeholders, not results. Fill them only from the verified summary and report after both arms have nonzero WAN goodput and routing evidence proves the client path through the gateway. Full gate and token set: FINAL_RESULTS_PLACEHOLDERS.md. "
-              "The prior real-home quick test remains inconclusive: gateway and routing worked, but goodput was 0.0 Mbps on every run, so the laptop download load almost certainly did not run."))
+              "Voice (REAL HOME): \"Real home, two runs per arm. At the ninety-fifth percentile, added delay fell from 199 milliseconds with no control to 6 with LagLens. Goodput was 38.2 versus 34.3 megabits. No scale tests.\" "
+              "REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026). "
+              "Aggregate none / LagLens: idle median 20.8 / 20.8 ms; load p50 100-250 / 21-27 ms; load p95 220 / 27 ms; load p99 300 / 35 ms; added p95 199 / 6 ms; loss 0.0-0.5% / 0.0-0.2%; goodput 38.2 / 34.3 Mbps. "
+              "Approximate per-run added p95 and goodput: none run 1 about 180 ms and 38.0 Mbps; none run 2 about 220 ms and 38.4 Mbps; LagLens run 1 about 5 ms and 34.1 Mbps; LagLens run 2 about 7 ms and 34.5 Mbps. "
+              "The EMULATED topology and metrics above are separate from this REAL HOME result."))
 
     # ---- 8 Results
     def s8(ids):
@@ -373,7 +380,7 @@ def slides_content():
                        para("S3 (N=3): LagLens and static ranges overlap (0.5 to 1.6 vs 0.9 to 1.8 ms); none shows only 11.7 ms, so no win over static is claimed.", 10, bullet=True, after=1) +
                        para("F (N=1): the locator missed HOME_UPLOADER (recall 0.00). WIFI_STATION cannot be injected in netns, so it is not measured.", 10, bullet=True, after=1) +
                        para("S1v6 (N=1): goodput 89.9% of none (84.7 / 94.2), below the 90% target. N=1 says nothing about LagLens against static.", 10, bullet=True, after=1) +
-                       para("All numbers are emulated lab runs. No real-home measurement exists; real-home test next (docs/14).", 10, bullet=True, after=0),
+                       para("All results on this slide are emulated lab runs. The separate REAL HOME result is on slide 7. S4 and S5 are not measured.", 10, bullet=True, after=0),
                        fill=LIGHT, line=INK, lw=1.5, inset=0.1))
         return "".join(o)
     S.append(("Results: S1, S2, S3, F, S1v6, emulated", s8,
@@ -429,7 +436,7 @@ def slides_content():
             para("Complements experience-measurement tools: they measure, LagLens fixes on the gateway.", 12, bullet=True, after=0)])))
         o.append(text(ids, 6.9, 1.7, 5.8, 0.3, para("Limitations", 15, True, ACCENT), inset=0.0))
         o.append(text(ids, 6.9, 2.05, 5.8, 3.6, "".join([
-            para("Emulated results only. Real-home quick test inconclusive (load not generated); full test next (docs/14).", 13, bullet=True, after=4),
+            para("REAL HOME result is N=2 per arm. No scale or certification testing.", 13, bullet=True, after=4),
             para("Wi-Fi airtime control is PARTIAL: it needs supported hardware and driver, and is downlink only.", 13, bullet=True, after=4),
             para("S4, S5 not measured; F and S1v6 are N=1. Autorate arm not run. Simultaneous up and down upload estimator untested.", 13, bullet=True, after=4),
             para("Problems inside the ISP network can only be reported.", 13, bullet=True, after=4),
@@ -440,13 +447,13 @@ def slides_content():
                        fill=LIGHT, line=MID, anchor="ctr", inset=0.12))
         return "".join(o)
     S.append(("Production path, limitations, repository", s10, 
-              "Voice: \"In production an ISP would push it to gateways over TR-369. Limits: emulated results only, Wi-Fi control needs driver support, no scale tests.\" "
-              "Real-home quick test was inconclusive (load not generated), so there is no real-home result. Closing: \"Team Freaks, GITAM. Thank you.\""))
+              "Voice: \"In production an ISP would push it to gateways over TR-369. Limits: the real-home result has two runs per arm, Wi-Fi control needs driver support, and there are no scale tests.\" "
+              "Closing: \"Team Freaks, GITAM. Thank you.\""))
     return S
 
 
 NOTE_S1 = ("Voice (hook): \"One home, one connection. A download starts, and the call freezes.\" "
-           "Real-home quick test was inconclusive (load not generated), so there is no real-home result. Closing: \"Team Freaks, GITAM. Thank you.\" Claim: LagLens finds where lag comes from and fixes it at the source.")
+           "REAL HOME results are on slide 7 and remain separate from the EMULATED lab results. Closing: \"Team Freaks, GITAM. Thank you.\" Claim: LagLens finds where lag comes from and fixes it at the source.")
 
 
 # --------------------------------------------------------------------------- package

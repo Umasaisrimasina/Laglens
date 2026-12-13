@@ -120,17 +120,28 @@
 - Base RTT: 10 ms
 - Bandwidth: 100/20 Mbps
 
-**REAL HOME: PENDING VERIFIED RERUN (template, not a result):**
-- N per arm: `{{REAL_N}}`
-- Added latency p95 median, none / LagLens: `{{REAL_NONE_ADDED_P95_MED_MS}}` / `{{REAL_LAGLENS_ADDED_P95_MED_MS}}` ms
-- Goodput median, none / LagLens: `{{REAL_NONE_GOODPUT_MED_MBPS}}` / `{{REAL_LAGLENS_GOODPUT_MED_MBPS}}` Mbps
-- Sources: `{{REAL_SUMMARY_PATH}}`; `{{REAL_REPORT_PATH}}`
-- Keep unfilled unless both arms have nonzero WAN goodput and routing evidence. The prior run remains inconclusive because every run reported 0.0 Mbps goodput. Unresolved tokens block submission. Full template: `FINAL_RESULTS_PLACEHOLDERS.md`.
+**REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026):**
+
+| Metric | None | LagLens |
+|---|---:|---:|
+| Idle median | 20.8 ms | 20.8 ms |
+| Load p50 | 100-250 ms | 21-27 ms |
+| Load p95 | 220 ms | 27 ms |
+| Load p99 | 300 ms | 35 ms |
+| Added p95 | 199 ms | 6 ms |
+| Loss | 0.0-0.5% | 0.0-0.2% |
+| Goodput | 38.2 Mbps | 34.3 Mbps |
+
+**Approximate per-run added p95 and goodput:**
+- None run 1: about 180 ms and 38.0 Mbps
+- None run 2: about 220 ms and 38.4 Mbps
+- LagLens run 1: about 5 ms and 34.1 Mbps
+- LagLens run 2: about 7 ms and 34.5 Mbps
 
 ---
 
 ## Slide 8: Results (EMULATED; S1, S2, S3 N=3 per arm; F and S1v6 N=1)
-**Setup:** EMULATED (netns testbed, generator traffic), N=3 runs per arm, base RTT 10 ms, 100/20 Mbps. Arms: none, static CAKE, laglens. No real-home data.
+**Setup:** EMULATED (netns testbed, generator traffic), N=3 runs per arm, base RTT 10 ms, 100/20 Mbps. Arms: none, static CAKE, laglens. These emulated results are separate from the REAL HOME result on slide 7.
 
 **S1: ISO Download During Call (EMULATED, N=3)**
 
@@ -166,7 +177,7 @@
 - S3 (N=3): laglens 0.5 to 1.6 ms and static 0.9 to 1.8 ms overlap; the none arm shows only 11.7 ms, so little queue built. No win over static is claimed.
 - F (N=1): the locator missed HOME_UPLOADER (recall 0.00).
 - S1v6 (N=1): goodput 84.7 / 94.2 = 89.9% of none, below the 90% target.
-- All data is emulated. S4, S5 are not measured.
+- All results on this slide are emulated. The separate REAL HOME result is on slide 7. S4 and S5 are not measured.
 
 **S3: 3 TVs + game (EMULATED, N=3, `results_s3/20261212/REPORT.md`)**
 
@@ -209,12 +220,12 @@ Light-load multi-client fairness check, not a bufferbloat result.
 **Current Limitations (What We Can't Do Yet):**
 1. Downlink-only airtime visibility (no uplink Wi-Fi driver metrics)
 2. Driver-dependent (needs flow-level visibility)
-3. No certification or large-scale tests (emulation only)
+3. No certification or large-scale tests; the REAL HOME result is N=2 per arm
 4. Emulation fidelity (VM timing noise)
 5. IPv6 enforcement: S1v6 lab run, EMULATED, N=1
 
 **Roadmap:**
-- [ ] Real home testing (after test day)
+- [ ] Expand real-home testing beyond N=2 per arm
 - [ ] Uplink Wi-Fi monitoring via driver hooks
 - [ ] Uplink QoS enforcement
 - [ ] 10 Gbps line-rate support
