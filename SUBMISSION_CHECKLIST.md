@@ -22,7 +22,7 @@ Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPOR
 | 8 | S1 goodput 95.5 / 85.8 / 85.8 Mbps | results_n3 REPORT S1 table | EMULATED | 3 | yes |
 | 8 | S2 goodput after drop 49.6 / 45.8 / 30.7 Mbps | results_s2ts `summary.json` per run (none 49.6/49.7/49.4, median 49.6; static 45.8 x3; laglens 30.7 x3) | EMULATED | 3 | yes |
 | 8 | S2 settle and added p95 (repeat of slide 6 values) | results_s2ts REPORT | EMULATED | 3 | yes |
-| 8 | CPU S1 0.25 %, S2 0.17 % | see slide 5 | EMULATED | 3 | yes |
+| 8 | CPU S1 0.25 % (results_n3), S2 0.17 % (results_s2ts) | see slide 5; footnote names both folders | EMULATED | 3 | yes |
 | 8 | "89.8% of none (85.8 / 95.5) against the 90% target" | derived: 85.8 / 95.5 = 0.8984. The REPORT prints "90%" (rounded) | EMULATED | 3 | yes (derived, consistent with STATUS.md 89.8 to 89.9 %) |
 | 9 | "about 180 ms" and "about 22 ms" in the Lag Report sentence | none; example wording | labelled "not a measurement" on the slide | n/a | yes (labelled) |
 | 5, 10 | 3 rollbacks, 3 errors in 30 s, max 2 boosts | `docs/02`, code defaults | design settings, not results | n/a | yes (configuration, not measured) |

@@ -176,7 +176,7 @@ def plan(clips_dir):
     for shot, clip, cap in MONTAGE:
         t0 = 30 + 5 * (int(shot[1]) - 1)
         tm = "1:%02d-%s" % (t0, "1:%02d" % (t0 + 5) if t0 < 55 else "2:00")
-        P.append(dict(kind="clip", clip=clip, caption=cap, fallback="slide 9 screenshot of the Round 2 deck, or this caption card.", time=tm,
+        P.append(dict(kind="clip", clip=clip, caption=cap, fallback="the caption card only (no screenshot exists).", time=tm,
                       notes="Feature montage, shot %s (about 5 s, %s). Montage voice, whole segment: \"%s\" " % (shot, tm, V["montage"])))
     P.append(dict(kind="deck", title="Results: classifier and S1/S2, emulated", fn=results_slide,
                   notes="Results (20 s, 2:00-2:20). Voice: \"%s\" Sources: results/ml/report.md (EMULATED generator traffic, 6 folds, 30 sessions: rules 0.458, LightGBM 0.871, "

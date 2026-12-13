@@ -14,7 +14,7 @@ Rules: every number comes from a REPORT or summary file, labelled EMULATED (lab 
 | 4 | Architecture | 0:40-0:50 | 10 s | slide 4 | none needed |
 | 5 | S1 | 0:50-1:15 | 25 s | C5_s1_dashboard | REPLAY clip B1 or slide 7 + results table |
 | 6 | S2 | 1:15-1:30 | 15 s | C6_s2_drop_or_boost | replay of S2 or slide 8 S2 table |
-| 7 | Feature montage | 1:30-2:00 | 30 s | M1 to M6 (six shots of about 5 s) | slide 9 screenshot or placeholder with caption |
+| 7 | Feature montage | 1:30-2:00 | 30 s | M1 to M6 (six shots of about 5 s) | placeholder caption card |
 | 8 | Results | 2:00-2:20 | 20 s | slides 6 + 8 | none needed |
 | 9 | Production + limits | 2:20-2:35 | 15 s | slide 10 | none needed |
 | 10 | End | 2:35-2:40 | 5 s | closing slide | none needed |
@@ -61,7 +61,7 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 
 ### 7. Feature montage (1:30-2:00)
 
-- Source: M1 to M6, about 5 s each, one caption line per shot. Fallback for any missing shot: slide 9 screenshot or a placeholder card with the caption.
+- Source: M1 to M6, about 5 s each, one caption line per shot. Fallback for any missing shot: the placeholder caption card (no screenshot exists).
 - Voice: "Six things it does. It explains a verdict in plain words. It boosts a call for a set time. It learns a correction, with its confidence. It rolls back a fix that does not help. It leaves no trace when reset. And it reports what the hardware can do, with advice for Wi-Fi."
 - Numbers: none.
 

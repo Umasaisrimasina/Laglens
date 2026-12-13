@@ -265,7 +265,7 @@ def slides_content():
               ["Dashboard, boost, Lag Report", "built, demo-able"],
               ["Decision log, deploy scripts", "built; not run in a home"],
               ["Lab runner and matrix", "measured"],
-              ["CPU: S1 0.25 %, S2 0.17 % (EMULATED, N=3)", "measured"]]
+              ["CPU: S1 0.25 % (n3), S2 0.17 % (s2ts) (EMULATED, N=3)", "measured"]]
         o.append(table(ids, 7.5, 1.75, [3.15, 2.05], 0.31, wk, size=10, aligns=["l", "l"]))
         o.append(text(ids, 7.5, 6.85, 5.2, 0.4, para("Source: FEATURES.md. Built = unit-tested code, not a measured result.", 10, False, GREY), inset=0.0))
         return "".join(o)
@@ -349,11 +349,11 @@ def slides_content():
         o.append(text(ids, 0.6, 4.1, 12.1, 0.55,
                       para("S1 about 0 ms: raw value -1.0 ms for both arms (negative = measurement artifact, cause UNVERIFIED). "
                            "S2 settle time: LagLens 2.0 s, none and static never (3 of 3). S2 added p95 after drop: LagLens 0.1 ms, none 498.9, static 499.8 ms. "
-                           "CPU of the daemon: S1 0.25 %, S2 0.17 % mean of one core (EMULATED, N=3).", 10, False, GREY), inset=0.0))
+                           "CPU of the daemon: S1 0.25 % (results_n3), S2 0.17 % (results_s2ts, supersedes the S2 figure in results_n3), mean of one core (EMULATED, N=3).", 10, False, GREY), inset=0.0))
         o.append(shape(ids, 0.6, 4.85, 12.1, 2.1,
                        para("Results that do not favour us (EMULATED, N=3)", 14, True, INK, after=5) +
                        para("LagLens equals static CAKE in S1 (same added latency, same goodput).", 14, bullet=True, after=3) +
-                       para("S1 goodput is 89.8% of none (85.8 / 95.5) against the 90% target.", 14, bullet=True, after=3) +
+                       para("S1 goodput is 89.8% of none (computed: 85.8 / 95.5; the report rounds to 90%) against the 90% target.", 14, bullet=True, after=3) +
                        para("The S2 latency gain cost goodput: 30.7 Mbps against 45.8 Mbps for static CAKE.", 14, bullet=True, after=3) +
                        para("All numbers are emulated lab runs. No real-home measurement exists.", 14, bullet=True, after=0),
                        fill=LIGHT, line=INK, lw=1.5, inset=0.15))
