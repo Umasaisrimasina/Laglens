@@ -479,8 +479,8 @@ def slide1_xml(src):
     claim = text(ids, 1.4, 4.05, 10.5, 0.5, para("LagLens finds where lag comes from and fixes it at the source.", 20, True, INK, "ctr"))
     team = text(ids, 1.0, 4.65, 11.3, 1.6, "".join([
         para("Team Freaks, Case Study 3", 14, True, ACCENT, "ctr", after=4),
-        para("Uma Sai Sri Masina (Team Lead), 2023000511, B.Tech CSE (Cyber Security), 4th year", 14, False, INK, "ctr", after=3),
-        para("Movva Chenna Kesav, 2023000452, B.Tech CSE (AI & ML), 4th year", 14, False, INK, "ctr", after=3),
+        para("Uma Sai Sri Masina (Team Lead), B.Tech CSE (Cyber Security), 4th year", 14, False, INK, "ctr", after=3),
+        para("Movva Chenna Kesav, B.Tech CSE (AI & ML), 4th year", 14, False, INK, "ctr", after=3),
         para("GITAM, Visakhapatnam", 14, False, INK, "ctr", after=0)]))
     return s.replace("</p:spTree>", claim + team + "</p:spTree>")
 
