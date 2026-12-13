@@ -69,6 +69,7 @@
 | `tests/test_matrix_shell.py` | `run_matrix.sh` retries, naming and dry-run with stubs (Mac-safe) |
 | `tools/split_rtt.py` | Passive split RTT from a pcap (research tool) |
 | `deck/Teliport S4_Submission Template.pptx` | Slide template (Uma designs the slides in it) |
+| `deck/INVENTORY.md` | Round 2 inventory: clips, available numbers with source and N, deck status |
 | `.agents/tasks/task-apply-final-decisions/impact-report.md` | Impact report for the final decisions (changed files, contradictions, blockers) |
 
 ## 3. Code (planned → update as built)

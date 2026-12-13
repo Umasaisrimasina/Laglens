@@ -17,3 +17,6 @@ results/live/
 lab/results/
 # ESP32 Wi-Fi credentials
 clients/esp32_slow_station/secrets.h
+video/clips/
+*.mp4
+*.mov
