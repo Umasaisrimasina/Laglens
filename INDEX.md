@@ -70,6 +70,10 @@
 | `tools/split_rtt.py` | Passive split RTT from a pcap (research tool) |
 | `deck/Teliport S4_Submission Template.pptx` | Slide template (Uma designs the slides in it) |
 | `deck/INVENTORY.md` | Round 2 inventory: clips, available numbers with source and N, deck status |
+| `FEATURES.md` | Feature table: status (built + demo-able / measured / not available), evidence files, where shown |
+| `video/NARRATION.md` | 2:40 narration with segment map, sources, fallbacks, numbers with label and N, word count check |
+| `video/RECORDING_CHECKLIST.md` | Commands and shots for M1 to M6 and C1/C5/C6 (clips are git-ignored) |
+| `video/OPTIONAL_RUNS.md` | Optional VM runs: S3 N=3, locator bench F, S1v6 |
 | `.agents/tasks/task-apply-final-decisions/impact-report.md` | Impact report for the final decisions (changed files, contradictions, blockers) |
 
 ## 3. Code (planned → update as built)
