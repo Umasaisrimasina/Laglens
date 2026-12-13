@@ -42,7 +42,7 @@
 | `STATUS.md` | Progress checklist |
 | `DECISIONS.md` | Uma's final decisions D1–D17 (Decision column authoritative) |
 | `HANDOFF.md` | Session notes |
-| `FINAL_RESULTS_PLACEHOLDERS.md` | Canonical REAL HOME rerun tokens, validity gate, sources, replacement and export checklist |
+| `FINAL_RESULTS_PLACEHOLDERS.md` | Canonical corrected REAL HOME rerun results and note separating them from EMULATED results |
 | `.kiro/steering/` | `product.md` `tech.md` `structure.md` `testing.md` `security.md` `ui-style.md` `workflow.md` |
 | `.kiro/specs/01-foundation/` … `08-deliverables/` | requirements / design / tasks per component group |
 | `phases/` | Step-by-step runbooks P0 to P8 (requirements, steps, exit checklist per phase) |

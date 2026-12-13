@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-004",
+  "type": "chore",
+  "description": "Perform an independent final consistency and submission verification pass after documentation and deck changes.",
+  "status": "completed",
+  "steps": [
+    "Review the final diff and compare every REAL HOME number against the supplied aggregate and approximate per-run values.",
+    "Run the full test suite, deck build, unresolved-token scan, stale-current-assertion scan, PPTX zip/XML checks, ten-slide count, and slide 7 content/notes/bounds inspection.",
+    "Confirm EMULATED values were not changed unintentionally and REAL HOME values are not described as predictions.",
+    "Update SUBMISSION_CHECKLIST.md only if needed to record the actual final verification result, and ensure HANDOFF.md has a concise newest-first completion entry.",
+    "Record exact verification results and any manual PDF export limitation in this feature file."
+  ],
+  "acceptance_criteria": [
+    "Full unit tests pass or a pre-existing unrelated failure is precisely documented.",
+    "Deck rebuild and all PPTX structural/content checks pass.",
+    "No unresolved REAL token or contradictory active current-result statement remains.",
+    "The final diff contains no unsupported result values or claims.",
+    "The stale/manual status of deck/LagLens_Round2.pdf is accurately reported."
+  ],
+  "verification": [
+    "PATH=.venv/bin:$PATH scripts/test.sh",
+    "python3 deck/tools/build_deck.py",
+    "unzip -t deck/LagLens_Round2.pptx",
+    "git diff --check"
+  ],
+  "blocked_reason": null,
+  "findings": "Independent final verification completed. The supplied REAL HOME label and values are consistent across the canonical record, README, STATUS, HANDOFF, checklist, current test-plan/result docs, narration, direct ElevenLabs teleprompter, captions, deck content and inventory, both deck builders, and the rebuilt Round 2 PPTX. Approximate per-run values are present in the active detailed records and slide 7 notes. The earlier 0.0 Mbps attempt remains only as clearly superseded history. EMULATED numeric diff review found no unintended changes; the only changed EMULATED voice lines retained the same values while the teleprompter was simplified for ElevenLabs.\n\nCorrections made by FEAT-004: removed stale pre-FEAT-003 deck wording from SUBMISSION_CHECKLIST.md, added the verified REAL HOME slide 7 row and final verification record, corrected the PPTX byte count to 1,011,341, corrected the internally stale slide 10 scenario wording, and updated INDEX.md so the canonical results file is no longer described as a placeholder token/gate checklist. Added a concise newest-first HANDOFF.md completion entry. No product code or result value was changed.\n\nVerification: PATH=.venv/bin:$PATH scripts/test.sh passed with 489 tests and 17 skipped in 44.237 seconds. python3 deck/tools/build_deck.py rebuilt deck/LagLens_Round2.pptx with exactly 10 slides. unzip -t passed. Python stdlib validation parsed all 102 XML and relationship parts; slide 7 contained the exact hardware/date/N label and every supplied aggregate value; slide 7 notes contained all four approximate per-run values; and all 17 checked slide 7 shapes fit within the 12192000 by 6858000 EMU canvas. Active-file scans found no unresolved REAL token, stale current no-result/deck assertion, invented min/max range, or prediction wording. Diff review found no newly introduced unsupported VALID/PASS, routing-evidence, or source-path claim outside historical task artifacts. git diff --check passed.\n\ndeck/LagLens_Round2.pdf was not modified or regenerated. It remains the stale 1,665,221-byte manual export and must be re-exported from the final PPTX, then visually checked on slides 5, 7, 8 and 10. Unrelated untracked files were preserved."
+}

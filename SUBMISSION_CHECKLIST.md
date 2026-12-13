@@ -1,6 +1,6 @@
 # SUBMISSION CHECKLIST (Round 2)
 
-Checked on 12 Dec 2026 and updated 13 Dec 2026 for the corrected REAL HOME rerun. EMULATED lab results remain unchanged and separately labelled. The current deck is stale until FEAT-003 updates slide 7 and rebuilds the PPTX.
+Checked on 12 Dec 2026 and updated 13 Dec 2026 after independent final verification of the corrected REAL HOME rerun. EMULATED lab results remain unchanged and separately labelled. The rebuilt PPTX is current; the PDF remains a stale manual export.
 
 REAL HOME result label: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).** Canonical supplied values are in `FINAL_RESULTS_PLACEHOLDERS.md`.
 
@@ -20,6 +20,7 @@ Sources: S1 = `results_n3/20261212/REPORT.md`. S2 = `results_s2ts/20261212/REPOR
 | 6 | Estimator error 2.0 % (1.9 to 2.0) | results_s2ts REPORT | EMULATED | 3 | yes |
 | 6 | Added p95 after drop: LagLens 0.1, none 498.9, static 499.8 ms | results_s2ts REPORT | EMULATED | 3 | yes |
 | 7 | 100/20 Mbps, base RTT 10 ms, ping every 20 ms, N=3 per arm | results_n3 and results_s2ts REPORT headers, `matrix_manifest.txt` | EMULATED | 3 | yes (ping spacing is the design value; ping's real spacing is about 22 ms per the s2ts REPORT) |
+| 7 | REAL HOME idle 20.8/20.8 ms; load p50 100-250/21-27 ms; p95 220/27 ms; p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps | supplied corrected rerun values in `FINAL_RESULTS_PLACEHOLDERS.md` | REAL HOME | 2 per arm | yes; approximate runs are in slide 7 notes |
 | 8 | S1 added p95: none 493.0, static and LagLens "about 0" | results_n3 REPORT S1 table (-1.0, -1.0) | EMULATED | 3 | yes, bars rounded and raw -1.0 ms stated in the footnote |
 | 8 | S1 goodput 95.5 / 85.8 / 85.8 Mbps | results_n3 REPORT S1 table | EMULATED | 3 | yes |
 | 8 | S2 goodput after drop 49.6 / 45.8 / 30.7 Mbps | results_s2ts `summary.json` per run (none 49.6/49.7/49.4, median 49.6; static 45.8 x3; laglens 30.7 x3) | EMULATED | 3 | yes |
@@ -58,13 +59,13 @@ Findings:
 - Current REAL HOME values are supplied separately: idle median 20.8/20.8 ms; load p50 100-250/21-27 ms; load p95 220/27 ms; load p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps, none/LagLens.
 - Approximate per-run added p95 and goodput: none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, LagLens run 2 about 7 ms and 34.5 Mbps.
 - The earlier quick attempt's 0.0 Mbps load capture is a superseded failure, not the status of the corrected rerun.
-- Slide 7 and the generated PPTX remain stale until FEAT-003 updates and rebuilds the deck.
+- Slide 7 and the generated PPTX contain the corrected REAL HOME result and passed the FEAT-004 independent rebuild and structural check.
 - No target is shown as a result. The EMULATED 89.8% and 89.9% values remain stated as below the 90% target.
 - Roll numbers on slide 1: Uma Sai Sri Masina 2023000511, Movva Chenna Kesav 2023000452. Match.
 - Slide 10 link: `github.com/Umasaisrimasina/Laglens` under "Code, setup and results". Present. It is text, not a hyperlink; judges must be able to open the repo (D12).
 - Fixed: `video/EDIT_GUIDE.md` and `video/NARRATION.md` used old clip and asset names (C5, C6, C1_hook_freeze, caption_card_Mx, label_real_call). They now use the names in `RECORDING_CHECKLIST.md` and `video/assets/`.
 - Slide 9 says "the clips for it are planned, not recorded". Edit that line in `deck/tools/build_deck.py` and rebuild the deck before the final PDF export if the clips exist by then; otherwise the sentence stays true.
-- The PDF on disk (1,665,221 bytes) is stale: it predates the deck rebuild (`LagLens_Round2.pptx`, 1,011,381 bytes). Re-export before upload. Slides 5, 7, 8 and 10 must be checked for text overflow in the exported PDF.
+- The PDF on disk (1,665,221 bytes) is stale: it predates the final deck rebuild (`LagLens_Round2.pptx`, 1,011,341 bytes). Re-export before upload. Slides 5, 7, 8 and 10 must be checked for text overflow in the exported PDF.
 - Video length: `NARRATION.md` totals 160 s (2:40). The portal limit is 3:00; the target is 2:55 at most.
 
 ## 1c. Corrected REAL HOME rerun
@@ -83,7 +84,7 @@ Findings:
 
 Approximate per-run added p95 and goodput were none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, and LagLens run 2 about 7 ms and 34.5 Mbps.
 
-The earlier quick attempt recorded 0.0 Mbps because its client load failed. It is superseded and is not a performance result. REAL HOME and EMULATED values must remain visibly separate. FEAT-003 owns the slide 7 source and PPTX rebuild; manually re-export `deck/LagLens_Round2.pdf` after that rebuild.
+The earlier quick attempt recorded 0.0 Mbps because its client load failed. It is superseded and is not a performance result. REAL HOME and EMULATED values must remain visibly separate. Slide 7 and the PPTX have been rebuilt and verified; manually re-export `deck/LagLens_Round2.pdf` from that PPTX.
 
 ## 2. Content checks
 
@@ -91,11 +92,13 @@ The earlier quick attempt recorded 0.0 Mbps because its client load failed. It i
 |---|---|
 | Roll numbers: Uma 2023000511, Chenna Kesav 2023000452 | Present exactly on slide 1 |
 | Limitations slide | Present (slide 10, "Production path, limitations, repository"; also a "do not favour us" box on slide 8) |
-| Unlabelled numbers | None found: every result carries EMULATED and N on the slide or its caption |
+| Unlabelled numbers | None found: every result carries its REAL HOME or EMULATED label and N on the slide or its caption |
 | "Target" shown as a result | None. The only "target" is the 90 % goodput target on slide 8, shown as a missed criterion under "Results that do not favour us" |
-| Real-home numbers | Corrected rerun values are in section 1c and remain separate from the EMULATED slide table. The current PPTX is stale until FEAT-003 updates slide 7. |
-| Slide 10 wording (fixed 12 Dec) | Slide 10 now says "S3 to S5, F, S1v6 not measured", matching slide 7. S6 and S7 have no scenario file in `scenarios/`. Decks regenerated, 10 and 15 slides, zip and XML valid |
+| Real-home numbers | Corrected rerun values are in section 1c and remain separate from the EMULATED slide table. The current PPTX shows the aggregate values on slide 7 and the approximate per-run values in slide 7 notes. |
+| Slide 10 wording | Slide 10 says S4 and S5 are not measured. S3, F and S1v6 are measured EMULATED runs shown on slide 8. |
 | Optional VM runs (S3, F, S1v6) | Done 12 Dec: result files committed (24bd1a7), numbers on slide 8 and in the table above (rows 8 S3, F, S1v6). Slide 10 now says S4, S5 not measured |
+
+Final verification on 13 Dec 2026: `scripts/test.sh` passed 489 tests with 17 skipped. The final deck rebuild produced exactly 10 slides. `unzip -t` and all 102 XML parts passed; slide 7 contains the exact label and aggregate values, its notes contain all four approximate runs, and all 17 slide 7 shapes fit within the 12192000 by 6858000 EMU canvas. Scans found no unresolved REAL placeholder token, active stale no-result assertion, unsupported invented REAL HOME range, or prediction wording. `deck/LagLens_Round2.pdf` was not regenerated and remains stale.
 
 ## 3. Repo files
 | File | State |
@@ -144,7 +147,7 @@ Real values found: none. A real token, key or Wi-Fi password was not seen in any
 | 2 | Video, MP4 (`LagLens_demo.mp4`) | 50 MB maximum, 3:00 maximum | 45 MB or less, 2:55 or less | Not recorded or edited yet. Plan: 2:40, about 38 MB (`video/EDIT_GUIDE.md`). |
 | - | Repo | The portal has no repo field | Link on slide 10 | `github.com/Umasaisrimasina/Laglens` on slide 10 under "Code, setup and results". |
 
-The pptx (1,011,381 bytes) is not an upload item. Do not commit the video or clips.
+The pptx (1,011,341 bytes) is not an upload item. Do not commit the video or clips.
 
 ## 7. Portal steps (Uma, by hand)
 

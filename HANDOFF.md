@@ -11,6 +11,12 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-13 · task-real-home-final-results/FEAT-004 · Auto
+Done: independently verified the supplied REAL HOME values across active docs, the ElevenLabs script, deck sources and the rebuilt 10-slide PPTX. EMULATED values remain unchanged.
+Verification: 489 tests passed, 17 skipped; PPTX zip and all 102 XML parts passed; slide 7 text, notes and all 17 shape bounds passed; token, stale-claim and unsupported-value scans passed.
+Results: slide 7 carries the exact N=2 hardware/date label, every aggregate value, and all four approximate runs in notes.
+Next: `deck/LagLens_Round2.pdf` remains the stale 1,665,221-byte manual export. Re-export it from the final PPTX and inspect slides 5, 7, 8 and 10.
+
 ## 2026-12-13 · corrected REAL HOME rerun results · Auto
 Done: recorded **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)** across current non-deck submission docs. EMULATED values remain separate and unchanged.
 Results: idle median none/LagLens 20.8/20.8 ms; load p50 100-250/21-27 ms; p95 220/27 ms; p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps. Approximate runs: none 180 ms + 38.0 Mbps and 220 ms + 38.4 Mbps; LagLens 5 ms + 34.1 Mbps and 7 ms + 34.5 Mbps.
