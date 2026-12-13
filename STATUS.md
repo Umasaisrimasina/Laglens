@@ -13,7 +13,7 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [ ] **P5** Full lab matrix in the PC's Ubuntu VM → `REPORT.md` (finish before Sat 10:00)
 - [ ] **P6** Test day with Kesav (Sat 12 Dec 10:00–15:00, tentative): real home, Wi-Fi, video recordings; 2 GB per SIM limit · **code freeze Sat 12 Dec 18:00**
 - [ ] **P7** Spec 08 Deliverables: SETUP.md and LICENSES.md written (12 Dec, versions/licences UNVERIFIED), deck built (`deck/LagLens_Round2.pptx`, 10 slides); still open: architecture.png, PDF export (by hand)
-- [ ] **P8** (Round 2 prep: video deck, narration, recording checklist and `SUBMISSION_CHECKLIST.md` done; clips, CapCut edit, PDF, submit pending) Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
+- [ ] **P8** (Round 2 prep done: deck, narration, teleprompter, captions, recording checklist, edit guide, video assets, `SUBMISSION_CHECKLIST.md` re-checked 13 Dec with zero number mismatches; pending by hand: PDF re-export (at most 10 MB), clips, CapCut edit (at most 45 MB, 2:55), submit) Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
 
 ## Specs
 | Spec | Tasks done |

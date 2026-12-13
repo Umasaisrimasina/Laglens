@@ -78,9 +78,15 @@
 | `FEATURES.md` | Feature table: status (built + demo-able / measured / not available), evidence files, where shown |
 | `SETUP.md` | Short setup guide (prerequisites, install, verify, run, emulation limits); UNVERIFIED items marked |
 | `LICENSES.md` | Third-party tools and licences (all UNVERIFIED offline) |
-| `SUBMISSION_CHECKLIST.md` | Slide to number to file table, scans (anonymisation, secrets), upload list, Uma's by-hand list |
+| `SUBMISSION_CHECKLIST.md` | Slide and video text to number to file table (re-checked 13 Dec), scans (anonymisation, secrets), portal upload limits and steps, Uma's by-hand list |
 | `video/NARRATION.md` | 2:40 narration with segment map, sources, fallbacks, numbers with label and N, word count check |
-| `video/RECORDING_CHECKLIST.md` | Commands and shots for M1 to M6 and C1/C5/C6 (clips are git-ignored) |
+| `video/RECORDING_CHECKLIST.md` | Commands and shots for C_S1_none, C_S1_laglens, C_S2_drop, M1 to M6, optional C1 and C7 (clips are git-ignored) |
+| `video/TELEPROMPTER.md` | Voice text per segment, large type, total 2:40 |
+| `video/captions.srt` | Caption file for CapCut import, timed to the 2:40 narration |
+| `video/EDIT_GUIDE.md` | CapCut timeline, labels, captions, export settings, size and length checks (at most 45 MB, 2:55) |
+| `video/assets/` | Slide PNGs 01-04, 06, 08, 10 (from the PDF), `card1-6.png`, `label_emulated_lab.png`, `label_real_home.png`; `video/assets/README.md` has the regenerate command |
+| `deck/tools/render_slides.swift` | Renders chosen PDF pages to 1920x1080 PNGs (macOS, swift) |
+| `deck/tools/render_cards.swift` | Renders the caption cards and corner labels (macOS, swift) |
 | `video/OPTIONAL_RUNS.md` | Optional VM runs: S3 N=3, locator bench F, S1v6 |
 | `.agents/tasks/task-apply-final-decisions/impact-report.md` | Impact report for the final decisions (changed files, contradictions, blockers) |
 

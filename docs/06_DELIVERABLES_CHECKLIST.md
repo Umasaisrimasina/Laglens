@@ -35,8 +35,10 @@ Tick `[x]` when done and fill in the path. Spec 08, task 6 makes sure no row is 
 
 | ✓ | Item |
 |---|---|
-| [ ] | 10-slide PPT (+ PDF): `deck/LagLens_Round2.pptx` exists (10 slides); PDF NOT exported, Uma exports by hand |
-| [ ] | 3-minute video |
-| [ ] | Repo link / prototype evidence |
+| [ ] | 10-slide PPT (+ PDF): `deck/LagLens_Round2.pptx` exists (10 slides); the PDF on disk is stale, Uma re-exports it by hand. Portal limit: PDF at most 10 MB (target 9.5 MB) |
+| [ ] | 3-minute video: text, captions, teleprompter, edit guide and assets exist; clips and edit pending. Portal limit: at most 50 MB and 3:00 (target 45 MB, 2:55; plan 2:40) |
+| [x] | Repo link / prototype evidence: `github.com/Umasaisrimasina/Laglens` on slide 10 (the portal has no repo field); public or private is D12 |
+| [x] | Number check: every number on slides, narration, teleprompter, captions and README matches its source (`SUBMISSION_CHECKLIST.md` section 1b, 13 Dec) |
+| [ ] | Portal: select "Case Study 3_MCV_Adaptive QoS Engine for Mixed Home Broadband Traffic", upload PDF, upload video, Submit (`SUBMISSION_CHECKLIST.md` section 7) |
 | [ ] | Submitted on the portal before the official deadline (**UNVERIFIED**: recorded as 13 Dec 23:59 IST, confirm on the portal; internal target Sun 13 Dec 18:00) + confirmation screenshot |
 | [ ] | Before the repo link is shared: security, secrets and privacy scans done; public only if hackathon rules permit (D12), otherwise share privately |

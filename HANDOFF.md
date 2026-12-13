@@ -11,6 +11,11 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-13 · consistency check and portal checklist (docs only) · Auto
+Done: re-checked every number in the pptx slides and notes, NARRATION, TELEPROMPTER, captions and README against the result files: zero mismatches, no real-home number, roll numbers and slide 10 link present. `SUBMISSION_CHECKLIST.md` now has section 1b, the portal limits (PDF at most 10 MB, video at most 50 MB and 3:00) and the portal steps. `video/EDIT_GUIDE.md` and `NARRATION.md` use the real clip and asset names. INDEX, STATUS, docs/06 updated.
+Not done (Uma, by hand): re-export the PDF (the one on disk is stale) and check slides 5, 8, 10 for overflow; re-render `video/assets` slides after that; record clips; CapCut edit; D12; push; submit and keep the screenshot.
+Note: slide 9 still says the clips are "planned, not recorded"; update it in `deck/tools/build_deck.py` before export if the clips exist.
+
 ## 2026-12-12 · optional runs S3, F, S1v6 added to slide 8 and docs · Auto
 Done (docs and deck text only, code freeze): slide 8 (and slides 7, 10, 6 wording) in `deck/tools/build_deck.py`, both decks rebuilt (10 and 15 slides), FEATURES, STATUS, SUBMISSION_CHECKLIST, CONTENT, INVENTORY, NARRATION updated.
 Results (EMULATED): S3 N=3 `results_s3/20261212/REPORT.md` (game p95 none 11.7, static 1.0, laglens 0.6 ms; overlap, light load); F N=1 `results_f/20261212/REPORT.md` (LINE_DOWN and ISP_PATH 1.00, HOME_UPLOADER missed); S1v6 N=1 `results_s1v6/20261212/REPORT.md` (goodput 89.9% of none).
