@@ -8,12 +8,12 @@ Rules: every number comes from a REPORT or summary file, labelled EMULATED (lab 
 
 | # | Segment | Time | Length | Source | Fallback if the clip is missing |
 |---|---|---|---|---|---|
-| 1 | Hook | 0:00-0:10 | 10 s | C1_hook_freeze | first seconds of C5 |
+| 1 | Hook | 0:00-0:10 | 10 s | C1_real_call_stutter (optional) | slide 1 for 4 s, then first seconds of C_S1_none |
 | 2 | Problem | 0:10-0:25 | 15 s | slide 2 | none needed |
 | 3 | Solution | 0:25-0:40 | 15 s | slide 3 | none needed |
 | 4 | Architecture | 0:40-0:50 | 10 s | slide 4 | none needed |
-| 5 | S1 | 0:50-1:15 | 25 s | C5_s1_dashboard | REPLAY clip B1 or slide 7 + results table |
-| 6 | S2 | 1:15-1:30 | 15 s | C6_s2_drop_or_boost | replay of S2 or slide 8 S2 table |
+| 5 | S1 | 0:50-1:15 | 25 s | C_S1_none, C_S1_laglens | REPLAY clip B1 or slide 7 + results table |
+| 6 | S2 | 1:15-1:30 | 15 s | C_S2_drop | replay of S2 or slide 8 S2 table |
 | 7 | Feature montage | 1:30-2:00 | 30 s | M1 to M6 (six shots of about 5 s) | placeholder caption card |
 | 8 | Results | 2:00-2:20 | 20 s | slides 6 + 8 | none needed |
 | 9 | Production + limits | 2:20-2:35 | 15 s | slide 10 | none needed |
@@ -25,7 +25,7 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 
 ### 1. Hook (0:00-0:10)
 
-- Source: C1_hook_freeze. Fallback: first seconds of C5.
+- Source: C1_real_call_stutter (optional, caption "Real home line: the problem, no LagLens"). Fallback: slide 1, then the first seconds of C_S1_none.
 - Voice: "One home, one connection. A download starts, and the call freezes."
 - Numbers: none.
 
@@ -49,13 +49,13 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 
 ### 5. S1 (0:50-1:15)
 
-- Source: C5_s1_dashboard. Fallback: REPLAY clip B1, or slide 7 plus the results table.
+- Source: C_S1_none and C_S1_laglens. Fallback: REPLAY clip B1, or slide 7 plus the results table.
 - Voice: "A download fills the line's queue. LagLens moves the call to the priority lane and shapes the download. Emulated lab, three runs: the call's added delay is 493 milliseconds with no control, and near zero with LagLens. A static shaper matches it. The cost is goodput: 85.8 against 95.5 megabits."
 - Numbers (source `results_n3/20261212/REPORT.md`, EMULATED, N=3): added latency p95 none 493.0 ms, laglens -1.0 ms (idle-median subtraction, so read as "near zero"), static -1.0 ms; goodput none 95.5, static 85.8, laglens 85.8 Mbps. LagLens and static overlap: do not claim an S1 latency win over static.
 
 ### 6. S2 (1:15-1:30)
 
-- Source: C6_s2_drop_or_boost. Fallback: replay of S2, or slide 8 S2 table.
+- Source: C_S2_drop. Fallback: replay of S2, or slide 8 S2 table.
 - Voice: "The line drops from 100 to 20 megabits. LagLens re-adjusts in 2.0 seconds. The others never settle. Emulated, three runs. Goodput cost: 30.7 against 45.8 for static."
 - Numbers (EMULATED, N=3): settle time laglens 2.0 s [2.0 to 2.0], none and static never settled (3 of 3 each), from `results_s2ts/20261212/REPORT.md`. Goodput laglens 30.7, static 45.8 Mbps from `results_s2ts/20261212/emulated/S2/<arm>/run{1,2,3}/summary.json` (`download_goodput_mbps`, 30.7 x3 and 45.8 x3). The S2 section of `results_n3` is superseded and never quoted.
 
