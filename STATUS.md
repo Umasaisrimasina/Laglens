@@ -76,6 +76,7 @@ Source: `results_n3/20261212/REPORT.md` (S1), `results_s2ts/20261212/REPORT.md` 
 
 ## Round 2 submission (12 Dec 2026)
 - [x] Pre-push baseline reverified on `chore/pre-push-real-home-wording`: 489 tests passed, 17 skipped; both PPTX packages passed zip and XML parsing with 10 Round 2 slides and 15 video slides.
+- [x] Pre-push publication wording verified: supplied REAL HOME measurements are stated as actual tested values, student roll numbers are absent from presentation outputs and active requirements, and focused secrets, privacy and artifact scans passed. The stale untracked PDF still needs manual export; publication is left to the caller.
 - [x] Deck `deck/LagLens_Round2.pptx` (10 slides) and `deck/LagLens_Video.pptx` (15 slides) built; every number checked against its source in `SUBMISSION_CHECKLIST.md` (no mismatches).
 - [x] `SETUP.md`, `LICENSES.md`, `FEATURES.md`, `video/NARRATION.md`, anonymisation and secrets scans; EMULATED and REAL HOME values are separately labelled.
 - [ ] PDF export by hand (Keynote automation failed, no LibreOffice).

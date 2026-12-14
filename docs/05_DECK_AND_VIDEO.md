@@ -11,8 +11,8 @@
 
 **Cover:**
 - Team Freaks · Case Study 3;
-- Uma Sai Sri Masina (Team Lead) · 2023000511 · B.Tech CSE (Cyber Security), 4th year;
-- Movva Chenna Kesav · 2023000452 · B.Tech CSE (AI & ML), 4th year;
+- Uma Sai Sri Masina (Team Lead) · B.Tech CSE (Cyber Security), 4th year;
+- Movva Chenna Kesav · B.Tech CSE (AI & ML), 4th year;
 - GITAM (Gandhi Institute of Technology and Management), Visakhapatnam.
 
 ## 1. Ten-slide outline

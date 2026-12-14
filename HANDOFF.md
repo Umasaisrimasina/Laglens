@@ -11,6 +11,12 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-13 · task-pre-push-real-home-wording/FEAT-002 · Auto
+Done: removed stale roll numbers from active presentation sources and checklist requirements; current presentation outputs intentionally omit them.
+Verification: supplied REAL HOME values remain labelled as actual N=2 results; full tests, focused scans, PPTX integrity checks, slide counts, hyperlink and PNG checks passed.
+Not done: the stale untracked PDF cannot be regenerated here, and no push or pull request was attempted.
+Next: the caller handles publication after manually re-exporting the PDF.
+
 ## 2026-12-13 · task-pre-push-real-home-wording/FEAT-001 · Auto
 Done: created `chore/pre-push-real-home-wording`, preserved unrelated untracked work, and synchronized the generated video deck with its committed builder source.
 Verification: 489 tests passed, 17 skipped; both PPTX zip packages and all XML/relationship parts passed; slide counts are 10 and 15.

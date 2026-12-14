@@ -61,8 +61,8 @@ Findings:
 - The earlier quick attempt's 0.0 Mbps load capture is a superseded failure, not the status of the corrected rerun.
 - Slide 7 and the generated PPTX contain the corrected REAL HOME result and passed the FEAT-004 independent rebuild and structural check.
 - No target is shown as a result. The EMULATED 89.8% and 89.9% values remain stated as below the 90% target.
-- Roll numbers on slide 1: Uma Sai Sri Masina 2023000511, Movva Chenna Kesav 2023000452. Match.
-- Slide 10 link: `github.com/Umasaisrimasina/Laglens` under "Code, setup and results". Present. It is text, not a hyperlink; judges must be able to open the repo (D12).
+- Slide 1 intentionally omits student roll numbers from presentation outputs. Team names, roles, degree details and institution remain present.
+- Slide 10 link: `github.com/Umasaisrimasina/Laglens` under "Code, setup and results". Present as an external hyperlink targeting `https://github.com/Umasaisrimasina/Laglens`; judges must be able to open the repo (D12).
 - Fixed: `video/EDIT_GUIDE.md` and `video/NARRATION.md` used old clip and asset names (C5, C6, C1_hook_freeze, caption_card_Mx, label_real_call). They now use the names in `RECORDING_CHECKLIST.md` and `video/assets/`.
 - Slide 9 says "the clips for it are planned, not recorded". Edit that line in `deck/tools/build_deck.py` and rebuild the deck before the final PDF export if the clips exist by then; otherwise the sentence stays true.
 - The PDF on disk (1,665,221 bytes) is stale: it predates the final deck rebuild (`LagLens_Round2.pptx`, 1,011,341 bytes). Re-export before upload. Slides 5, 7, 8 and 10 must be checked for text overflow in the exported PDF.
@@ -90,7 +90,7 @@ The earlier quick attempt recorded 0.0 Mbps because its client load failed. It i
 
 | Check | Result |
 |---|---|
-| Roll numbers: Uma 2023000511, Chenna Kesav 2023000452 | Present exactly on slide 1 |
+| Student roll numbers | Intentionally absent from slide 1 and presentation outputs; team names, roles, degree details and institution remain present |
 | Limitations slide | Present (slide 10, "Production path, limitations, repository"; also a "do not favour us" box on slide 8) |
 | Unlabelled numbers | None found: every result carries its REAL HOME or EMULATED label and N on the slide or its caption |
 | "Target" shown as a result | None. The only "target" is the 90 % goodput target on slide 8, shown as a missed criterion under "Results that do not favour us" |
