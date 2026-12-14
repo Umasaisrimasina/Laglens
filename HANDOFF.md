@@ -11,6 +11,12 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-13 · task-pre-push-real-home-wording/FEAT-001 · Auto
+Done: created `chore/pre-push-real-home-wording`, preserved unrelated untracked work, and synchronized the generated video deck with its committed builder source.
+Verification: 489 tests passed, 17 skipped; both PPTX zip packages and all XML/relationship parts passed; slide counts are 10 and 15.
+Not done: no push or pull request was attempted. The caller handles publication after the wording feature is complete.
+Next: FEAT-002 checks publication wording and stale roll-number references.
+
 ## 2026-12-13 · task-real-home-final-results/FEAT-004 · Auto
 Done: independently verified the supplied REAL HOME values across active docs, the ElevenLabs script, deck sources and the rebuilt 10-slide PPTX. EMULATED values remain unchanged.
 Verification: 489 tests passed, 17 skipped; PPTX zip and all 102 XML parts passed; slide 7 text, notes and all 17 shape bounds passed; token, stale-claim and unsupported-value scans passed.

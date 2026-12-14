@@ -75,6 +75,7 @@ Source: `results_n3/20261212/REPORT.md` (S1), `results_s2ts/20261212/REPORT.md` 
 - **S1v6 (S1 over IPv6), `results_s1v6/20261212/REPORT.md`, EMULATED, N=1 per arm:** added p95 none 493.5, static -1.9, laglens -1.0 ms (about 0; negative cause UNVERIFIED); goodput 94.2 / 84.6 / 84.7 Mbps (laglens 89.9% of none, below the 90% target). Shows IPv6 enforcement works in the lab; says nothing about laglens vs static.
 
 ## Round 2 submission (12 Dec 2026)
+- [x] Pre-push baseline reverified on `chore/pre-push-real-home-wording`: 489 tests passed, 17 skipped; both PPTX packages passed zip and XML parsing with 10 Round 2 slides and 15 video slides.
 - [x] Deck `deck/LagLens_Round2.pptx` (10 slides) and `deck/LagLens_Video.pptx` (15 slides) built; every number checked against its source in `SUBMISSION_CHECKLIST.md` (no mismatches).
 - [x] `SETUP.md`, `LICENSES.md`, `FEATURES.md`, `video/NARRATION.md`, anonymisation and secrets scans; EMULATED and REAL HOME values are separately labelled.
 - [ ] PDF export by hand (Keynote automation failed, no LibreOffice).
