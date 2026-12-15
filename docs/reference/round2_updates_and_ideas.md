@@ -1,6 +1,6 @@
-# 10 · Round 2: what changed, new ideas, and a 9-day build plan
+# 10 · Round 2 research updates and product ideas
 
-> **History note (10 Dec 2026):** this is an early research note. Weekday labels are corrected to the December 2026 calendar (Thu 10, Fri 11, Sat 12, Sun 13). The day-by-day plan in §4 is superseded by `docs/03_BUILD_PLAN.md`. The "submit by 18:00 / portal closes 23:59" figures come from an unclear source and are **UNVERIFIED**; Uma must confirm the official deadline.
+> **Research note (4 Dec 2026):** this document records source material, product context, and candidate presentation ideas. Deadline figures quoted here were not independently verified.
 *Written 4 Dec 2026. Round 2 runs **20 Nov 2026, 22:00 to 13 Dec 2026, 23:59 IST** (portal screenshot). The deliverables are a **10-slide PPT**, a **3-minute video**, and a prototype or other supporting multimedia "if any". Shortlisted teams who submit become eligible for PPOs/PPIs.*
 
 Source tags: **[S]** = from search results or summaries (page not opened directly; some sites are blocked from this container); **[K]** = background knowledge, check before relying on it; **[V]** = verified here. Dates are as reported by the sources.

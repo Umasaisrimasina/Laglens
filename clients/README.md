@@ -40,7 +40,7 @@ the test-day sheet (kept in `configs/home_pc.local.json`, never committed).
 - **Mac:** `brew install iperf3`. Optional `irtt` (`go install github.com/heistp/irtt/cmd/irtt@latest`).
 - **Linux:** `sudo apt install iperf3 iputils-ping`.
 
-## Mobile data (D17)
+## Mobile data
 
 On a SIM WAN always cap the load: `RATE=20M` / `-Rate 20M`, short `SECONDS` (about 120).
 The runner enforces the 2 GB per SIM per day budget; the scripts do not.

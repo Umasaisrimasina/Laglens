@@ -49,7 +49,7 @@ Finally it **checks whether the experience improved, keeps the change only if it
 | **Decide** | Choose an action from the location + user intent ("boost my call for 60 min") | Policy engine with guardrails: time limits, max 2 boosts, minimum share for every lane (no starvation) | Rules + intent |
 | **Adapt** | Act at the right layer | **Line:** CAKE priority lanes (diffserv4) on both directions (IFB for download), nftables marks. **Wi-Fi:** per-device airtime weight + AQL (mt76), 802.11v steering hint. **Path:** move a bulk flow to the second WAN | Enforcer |
 | **Verify** *(new)* | Did the call/game actually get better? | Health check on the same probes (added delay, jitter, RPM, app stats) → keep or **roll back**. A watchdog returns to safe static CAKE on any failure | Rule-based safety |
-| **Explain** *(new)* | Lag Report: *"21:04 · Your call lagged (+180 ms). Cause: the laptop's download filled the Jio line. Action: call moved to the Voice lane. Result: +22 ms, kept."* | Fixed templates filled from the decision log (no LLM in Round 2, D8; an LLM rewording is future work and would never change settings) | Templates |
+| **Explain** *(new)* | Lag Report: *"21:04 · Your call lagged (+180 ms). Cause: the laptop's download filled the Jio line. Action: call moved to the Voice lane. Result: +22 ms, kept."* | Fixed templates filled from the decision log; an optional future rewording component would never change settings | Templates |
 
 **The spine:** every step writes to one **decision log** (JSON lines). The dashboard, the Lag Report and the results tables all read from it.
 
@@ -78,9 +78,9 @@ The same software probes what the gateway allows at start-up and turns on only t
 | Home Wi-Fi, Full level | Not available (no AP, no ESP32). Wi-Fi airtime control (S4) is **NOT TESTED**; clients are wired | - |
 | Management / extra ports | Dell P322QE 4K USB-C hub monitor (RJ45 + USB-A), USB hub | Uma |
 | Clients | MacBook M5 (video call), Galaxy Book5 360 (game), Vivobook 16X (download), both Windows, wired (Ethernet ports UNVERIFIED). The Mac is the gateway host, so it is not a client | Kesav |
-| ML training | Mac (Kiro) or the PC; LightGBM is CPU-light | Uma |
+| ML training | Mac or PC; LightGBM is CPU-light | Uma |
 | Lab (EMULATED) | Network namespaces in the UTM Ubuntu VM on the Mac (never at the same time as the real gateway): `lab/testbed.sh` | Uma |
-| Builder | MacBook M5 with **Kiro**; Kesav runs the client devices on test day only | Uma |
+| Builder | MacBook M5; Kesav runs the client devices during hardware tests | Uma |
 
 ```
  Airtel router ──USB-LAN #1 (WAN)──┐
@@ -88,19 +88,19 @@ The same software probes what the gateway allows at start-up and turns on only t
  Galaxy M35 (SIM, optional) ──USB──┘    collector · classifier · locator · estimator · policy · enforcer · verify · dashboard · Lag Report
 ```
 
-### 5.2 Software modules (`laglens/`, Python + Linux tools; all built by Uma with Kiro; layout in `docs/02` §1)
+### 5.2 Software modules (`laglens/`, Python + Linux tools; layout in `docs/02` §1)
 
-| Module | Job | Spec |
-|---|---|---|
-| `probe` | Capability check: CAKE? IFB? airtime weight? AQL? second WAN? → sets the level | 04 |
-| `collector` | Split RTT per device, tc/iw stats, conntrack flows → Sample | 02 |
-| `classifier` | Flow features → LightGBM + calibrated abstain; rules baseline | 03 + 07 |
-| `estimator` | Line speed tracking (delay-based + change-point); cake-autorate baseline (pinned commit) | 03 |
-| `locator` | Bottleneck verdict + confidence; threshold-rules baseline | 03 |
-| `policy` | Intent + guardrails → actions | 04 |
-| `enforcer` | CAKE/IFB/nft (line), `iw` airtime/AQL (Wi-Fi), `ip rule` (path) | 04 |
-| `verify` | Health check, rollback, watchdog → static CAKE | 04 |
-| `api` + dashboard | Live per-device delay, lanes, decision timeline, Lag Report, "Boost my call" button | 05 |
+| Module | Job |
+|---|---|
+| `probe` | Capability check: CAKE? IFB? airtime weight? AQL? second WAN? → sets the level |
+| `collector` | Split RTT per device, tc/iw stats, conntrack flows → Sample |
+| `classifier` | Flow features → LightGBM + calibrated abstain; rules baseline |
+| `estimator` | Line speed tracking (delay-based + change-point); cake-autorate baseline |
+| `locator` | Bottleneck verdict + confidence; threshold-rules baseline |
+| `policy` | Intent + guardrails → actions |
+| `enforcer` | CAKE/IFB/nft (line), `iw` airtime/AQL (Wi-Fi), `ip rule` (path) |
+| `verify` | Health check, rollback, watchdog → static CAKE |
+| `api` + dashboard | Live per-device delay, lanes, decision timeline, Lag Report, "Boost my call" button |
 
 ### 5.3 Test scenarios
 

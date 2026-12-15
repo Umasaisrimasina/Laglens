@@ -2,7 +2,7 @@
 
 The brief asks for "independently testable modules" with "inputs, outputs, state transitions, failure handling and success conditions for each module". This file is that specification. The code must match it. If the code needs to differ, change this file in the same commit.
 
-## 1. Code layout (built in phases P1–P4 by Kiro; reusable groups per `.kiro/steering/structure.md`)
+## 1. Code layout
 
 ```
 laglens-build/
@@ -27,11 +27,11 @@ laglens-build/
 ├── tests/      test_<module>.py (unittest, no root; Linux-only tests skipped elsewhere)
 ├── configs/    lab.json · home_pc.json (placeholders) · home_pc.local.json (git-ignored)
 ├── results/    run outputs (commit summaries, not pcaps)
-└── SETUP.md · LICENSES.md (spec 08)
+└── SETUP.md · LICENSES.md
 ```
 In §5 below, a module named like `collector.py` lives in the subpackage shown here (e.g. `laglens/sense/collector.py`).
 
-## 2. Data contracts: `laglens/core/contracts.py` (copy exactly in spec 01, task 2)
+## 2. Data contracts: `laglens/core/contracts.py`
 
 ```python
 """Shared data types for LagLens. FIXED interface: change only together with docs/02."""
@@ -211,7 +211,7 @@ class VerifyResult:
 **Rules**
 - `config.load(path)` validates required keys and types, and fills defaults.
 - An unknown key → warning, not crash. Keys starting with `_` (e.g. `_comment`) are ignored silently.
-- `dashboard.host` defaults to `127.0.0.1`. For authenticated LAN access (D13) set it to the gateway's **LAN IP** (never `0.0.0.0`, never the WAN address); a token is then mandatory. The daemon refuses to start a non-loopback dashboard without a token.
+- `dashboard.host` defaults to `127.0.0.1`. For authenticated LAN access set it to the gateway's **LAN IP** (never `0.0.0.0`, never the WAN address); a token is then mandatory. The daemon refuses to start a non-loopback dashboard without a token.
 - `wifi.ssh` (e.g. `root@192.168.29.3`) means Wi-Fi commands run on a remote AP over SSH, with a key; never store passwords.
 
 ## 4. Decision log: JSON lines (`decisionlog.py`)
@@ -293,7 +293,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
   - **Change-point:** CUSUM on `delta`. A sustained jump (e.g. the line dropped 100→20) → snap `rate = max(min, achieved × 0.9)` in one step. This is our addition beyond cake-autorate.
   - **Direction attribution:** the RTT probe is shared by both directions of a WAN. Delay (cut, CUSUM snap, probe loss) is only blamed on a direction with `load >= attr_load` (default 0.25, `estimator.attr_load`). An idle direction (e.g. upload carrying only ACKs during a download-only drop) holds and resets its CUSUM.
   - **Known limitation (shared RTT probe, loaded up+down):** attribution gates on load, not on which direction actually caused the delay, so it cannot separate congestion when both directions carry real demand at once. With `LOAD_DIR=both` a running download keeps the single shared RTT high, and because the upload is also loaded (`load >= attr_load`) every upward probe on the upload reads that high RTT as its own congestion. The VM run showed this on the UP line (EMULATED, SMOKE ONLY): config `up_kbit` 20000, `shape_frac` 0.9 gives base/cap `20000 × 0.9 = 18000`; one `dec` step (0.9) gives `18000 × 0.9 = 16200`; the CUSUM change-point branch then snaps `rate = max(min, achieved × 0.9)` during TCP slow-start, and the observed 5489 implies an achieved of about `5489 / 0.9 ≈ 6099 kbps` at that instant, so the rate falls 18000 to 16200 to 5489 within about 1 s. That snap runs through `_congested`, which sets `ceiling = 5489`. Growth under load is then capped at `ceiling × (1 + probe_margin) = 5489 × 1.2 = 6587`, which matches the observed oscillation between 5489 and about 6360 roughly every 35 s: the upload climbs toward the probe ceiling, the still-high shared RTT reads as congestion, and it snaps back. The upload therefore never nears the 20 Mbit line. This is expected behaviour of the shared-probe design under simultaneous up+down load, not a bug: a single delay signal cannot be attributed to one direction when both are busy.
-  - **Deferred fix (not implemented):** cleanly separating the two directions needs a per-direction delay signal, or separate upward and downward probes, so a loaded upload is judged on its own delay rather than the download's. This is tied to the already-deferred ISP-side upload shaping (see `DECISIONS.md` "Follow-up: ISP-side upload shaping (deferred)"); both are deferred together and remain EMULATED, SMOKE ONLY.
+  - **Deferred fix (not implemented):** cleanly separating the two directions needs a per-direction delay signal, or separate upward and downward probes, so a loaded upload is judged on its own delay rather than the download's. ISP-side upload shaping and this attribution improvement remain deferred; the current evidence remains EMULATED, SMOKE ONLY.
 - **States:** `HOLD | DECREASE | INCREASE`, baseline RTT, CUSUM sums.
 - **Failure:** `rtt_ms is None` (probe lost) → treat as high delay for one step, then hold.
 - **Success:**
@@ -337,7 +337,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
 ### 5.8 `report.py`: EXPLAIN
 - **Inputs:** a verdict, its action and its `VerifyResult`.
 - **Output:** one plain-English sentence, e.g. *"21:04 · Your call lagged (+180 ms). Cause: the laptop's download filled the Jio download. Action: call traffic moved to the Voice lane and the download shaped. Result: +22 ms (was +180 ms), kept."*
-- **Rules (D8):** templates only for Round 2. A local LLM rephraser is **future work** and is not built; if ever added it only rephrases text and never sees controls.
+- **Rules:** templates only for the current prototype. A future local rephraser would only rephrase text and would never see controls.
 - **Success:** every verdict × outcome combination produces a sentence with numbers and no placeholders left.
 
 ### 5.9 `probe.py`: capability check
@@ -433,7 +433,7 @@ Each row = **Inputs → Outputs · States · Failure handling · Success conditi
 
 ## 6. Enforcement recipes (with undo)
 
-**Verify the syntax in the Linux VM (spec 04, task 6)** and update here if anything differs.
+**Verify the syntax in the Linux VM** and update this document if anything differs.
 
 **Setup per WAN** (upload on WAN egress, download on the IFB, with DSCP restore):
 ```bash
@@ -502,7 +502,7 @@ table inet laglens {
 
 ## 7. HTTP API (`ui/server.py`)
 
-**Access (D13):** localhost (`127.0.0.1`) is the primary access method. Authenticated LAN access is also supported for phone and laptop demonstrations. No unauthenticated or public exposure.
+**Access:** localhost (`127.0.0.1`) is the primary access method. Authenticated LAN access is also supported for phone and laptop demonstrations. No unauthenticated or public exposure.
 - **Loopback bind:** `GET /` and `GET /api/*` work without a token; POSTs still go through validation and the rate limit.
 - **LAN bind** (`dashboard.host` = the LAN IP): **every** request except `GET /` (static page, no data) needs `Authorization: Bearer <token>`; no token → 401. The token is 32 random bytes, printed once at start, never logged, never in the URL query, and kept in a local file with mode 0600.
 - **Origin/CORS:** CORS stays off. State-changing requests must carry the bearer header (a browser page on another origin cannot add it), and the server rejects a `Host` header that is not the bound address (blocks DNS rebinding).

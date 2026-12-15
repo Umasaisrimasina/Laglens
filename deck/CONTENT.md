@@ -1,4 +1,4 @@
-# Deck Content (10 slides) — Fill this, then design in PowerPoint
+# Deck content and evidence
 
 ## Slide 1: Title + Claim
 **Main title:** LagLens  
@@ -235,10 +235,7 @@ Light-load multi-client fairness check, not a bufferbloat result.
 
 ---
 
-## Notes for Presenter
-- Use **measured numbers only** from results/ folder
-- Every number must have its label (EMULATED / REAL) and N (number of runs)
-- Color: navy `0B3A66` / brand blue `008ED0` / orange `E87A12` for "new"
-- Font: Calibri throughout
-- Slides 4, 6, 8, 9 need visuals (diagrams, charts, screenshots)
-- Video will show the working prototype; slides provide structure
+## Presenter evidence notes
+- Use measured numbers only from the retained reports.
+- Keep every result labelled EMULATED or REAL HOME and include N.
+- Preserve team names, the repository link, the tested REAL HOME values, and the limitations.

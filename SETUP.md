@@ -1,64 +1,77 @@
 # SETUP: run LagLens
 
-Short guide. Full detail and the hardware plan are in `docs/01_SETUP_PC_AND_HARDWARE.md`. Anything not run by us is marked UNVERIFIED.
+This guide covers the EMULATED lab and the tested REAL HOME gateway setup. Detailed hardware and network checks are in [`docs/01_SETUP_PC_AND_HARDWARE.md`](docs/01_SETUP_PC_AND_HARDWARE.md). Items that were not verified on the relevant hardware are marked **UNVERIFIED**.
 
-## What this setup covers
-- The EMULATED lab: Linux network namespaces on one machine (a UTM Ubuntu VM on a MacBook). All published results come from here (100/20 Mbps line, base RTT 10 ms).
-- No real-home run exists. Real-home test next: `docs/14_REAL_HOME_TEST_PLAN.md` (not executed).
+## Evidence scope
 
-## Prerequisites
-Versions are the ones recorded in `HANDOFF.md` and the run manifests (`results_s2ts/20261212/.../manifest.txt`, `results_n3/...`). Not recorded means UNVERIFIED.
+- **EMULATED:** Linux network namespaces in an Ubuntu VM, with a 100/20 Mbps shaped line and 10 ms base RTT. The committed reports under `results_n3/`, `results_s2ts/`, `results_s3/`, `results_f/`, `results_s1v6/`, and `results/ml/` contain the measurements and sample sizes.
+- **REAL HOME:** **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).** The actual measurements are recorded in [`REAL_HOME_RESULTS.md`](REAL_HOME_RESULTS.md). The earlier attempt with 0.0 Mbps goodput had a failed load capture and is superseded.
 
-| Item | Version we used | Source |
+## Recorded prerequisites
+
+| Item | Recorded version or environment | Source |
 |---|---|---|
-| Host | MacBook Air M5, UTM virtual machine | HANDOFF.md |
-| Ubuntu VM | Ubuntu 26.04, kernel 7.0.0-48-generic | HANDOFF.md, manifests |
-| Python (system, VM) | 3.14.4 (daemon, lab, analysis: stdlib only) | manifests |
-| Python for ML | 3.12.16 in `.venv-ml` (made with uv, apt has no python3.12 on Ubuntu 26.04) | HANDOFF.md |
-| LightGBM, scikit-learn | 4.7.0, 1.10.0 (as recorded in HANDOFF.md) | HANDOFF.md |
-| numpy, pandas, matplotlib | versions not recorded (`requirements-ml.txt` is unpinned) | UNVERIFIED |
-| iproute2 (`tc`) | `tc utility, iproute2-6.19.0, libbpf 1.6.3` | `results_s2ts` manifest |
-| nftables | 1.1.6 | HANDOFF.md |
-| iperf3 | 3.20 (cJSON 1.7.15) | manifests |
-| irtt | 0.9.1 (apt) | `results_s2ts` manifest |
-| conntrack, iw, iputils-ping | installed via apt, versions not recorded | UNVERIFIED |
-| Tests | Mac: 483 OK, 17 skipped. VM: 481 or more OK | last test runs, 12 Dec |
+| Host | MacBook Air M5, UTM virtual machine | `docs/14_REAL_HOME_TEST_PLAN.md` |
+| Ubuntu VM | Ubuntu 26.04, kernel 7.0.0-48-generic | committed run manifests |
+| Python, daemon and lab | 3.14.4; core code uses the standard library | committed run manifests |
+| Python for ML | 3.12.16 in `.venv-ml` | `results/ml/report.md` and run records |
+| LightGBM, scikit-learn | 4.7.0, 1.10.0 | `results/ml/report.md` |
+| numpy, pandas, matplotlib | versions not recorded | **UNVERIFIED** |
+| iproute2 | 6.19.0, libbpf 1.6.3 | `results_s2ts` manifests |
+| nftables | 1.1.6 | committed run records |
+| iperf3 | 3.20, cJSON 1.7.15 | committed run manifests |
+| irtt | 0.9.1 | `results_s2ts` manifests |
+| conntrack, iw, iputils-ping | installed from Ubuntu packages; versions not recorded | **UNVERIFIED** |
 
-Note: `results_n3` manifests show `version_tc` and `version_irtt` as "not installed" because they were written before the manifest fix. The versions above come from the later `results_s2ts` manifests.
+`results_n3` manifests report `tc` and `irtt` as not installed because those manifests predate the version-probe fix. Later `results_s2ts` manifests contain the recorded versions above.
 
-## Install (VM)
+## Install on Ubuntu
+
 ```bash
 sudo apt install -y git python3 python3-venv python3-pip iproute2 iperf3 iputils-ping \
   nftables conntrack tcpdump iw dnsmasq ethtool jq curl irtt
 git clone https://github.com/Umasaisrimasina/Laglens && cd Laglens
-python3.12 -m venv .venv-ml                # ML run used Python 3.12 (see table)
-.venv-ml/bin/pip install -r requirements-ml.txt   # ML/analysis only
+python3.12 -m venv .venv-ml
+.venv-ml/bin/pip install -r requirements-ml.txt
 ```
 
-## Verify the kernel features (must print both)
+The `.venv-ml` environment is only needed for ML and optional analysis. The daemon, lab summaries, tests, and deck builders use the Python standard library.
+
+## Verify kernel support
+
 ```bash
 sudo modprobe sch_cake sch_netem ifb act_ctinfo act_mirred nf_conntrack && echo MODULES_OK
 sudo ip link add d0 type dummy && sudo ip link set d0 up
 sudo tc qdisc add dev d0 root cake bandwidth 10mbit diffserv4 && echo CAKE_OK
 sudo ip link del d0
 ```
-Record versions: `uname -r; tc -V; nft --version; iw --version; iperf3 --version | head -1; python3 --version`.
 
-## Run
+Record versions with:
+
 ```bash
-scripts/test.sh                                   # unit tests (no root)
-sudo ./lab/demo.sh                                # scripted demo: reset, condition, evidence, report
+uname -r; tc -V; nft --version; iw --version; iperf3 --version | head -1; python3 --version
+```
+
+## Run tests, demo, experiments, and dashboard
+
+```bash
+scripts/test.sh
+sudo ./lab/demo.sh
 sudo ./lab/run_matrix.sh --scenarios S1,S2 --arms none,static,laglens --runs 3
 python3 analysis/summarize_matrix.py results/<date>
-python3 -m ml.evaluate                            # classifier report (results/ml/report.md)
+python3 -m ml.evaluate
+python3 -m laglens --replay fixtures/sample_decisions.jsonl
 ```
-Dashboard: `http://127.0.0.1:8080` (localhost by default; a token is required off localhost). Reset everything LagLens created: `deploy/reset.sh` or `python3 -m laglens --reset`.
 
-## Emulation model and limits
-- One host, namespaces `cli`, `rtr`, `isp`, `srv`. The ISP line is shaped with netem/tbf with an oversized buffer.
-- The lab runs inside a VM, so VM timing noise applies to every latency number.
-- Added latency = probe RTT under load minus the median idle RTT of the same run. This can be slightly negative (about -1.0 ms in S1); the cause is UNVERIFIED.
-- Classifier results use generator traffic, not real-device traffic.
-- Wi-Fi airtime control needs supported hardware and is PARTIAL here.
-- S3 (N=3), F (N=1) and S1v6 (N=1) have EMULATED results; S4 and S5 are defined but have no results.
-- Real-home test next: `docs/14_REAL_HOME_TEST_PLAN.md`.
+The dashboard is available at `http://127.0.0.1:8080`. It binds to localhost by default. A non-loopback bind requires the authenticated LAN configuration described in [`docs/09_SECURITY.md`](docs/09_SECURITY.md).
+
+Reset only LagLens-created state with `deploy/reset.sh` or `python3 -m laglens --reset`.
+
+## Emulation model and limitations
+
+- The lab uses namespaces `cli`, `rtr`, `isp`, and `srv`. Netem and TBF model the ISP line and its oversized queue.
+- VM scheduling noise affects all latency values. Added latency can be slightly negative because each run subtracts its idle median; the cause of the approximately -1 ms S1 value is **UNVERIFIED**.
+- Classifier measurements use generated traffic, not real-device traffic.
+- Wi-Fi airtime control requires supported hardware and is PARTIAL on the tested setup.
+- S1, S2, and S3 have EMULATED N=3 results. F and S1v6 have EMULATED N=1 results. S4 and S5 have no measured results.
+- The REAL HOME N=2 results are a separate dataset and must not be combined with EMULATED measurements.
