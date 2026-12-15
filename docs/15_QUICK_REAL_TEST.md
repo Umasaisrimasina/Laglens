@@ -74,11 +74,11 @@ sudo tc -s qdisc show dev ifb-wan0 | tee -a $R/checks.txt
 
 ## 6. Run
 
-Dry run first, then the real run. The orchestrator accepts the environment variables shown below; use `--dry-run` to confirm the interface before collecting evidence:
+Dry run first, then the real run. Both commands pass the required interfaces and local config explicitly. The orchestrator verifies that both interfaces exist before printing or collecting operations:
 
 ```
-sudo lab/real_quick_orchestrator.sh --dry-run
-sudo WAN_IF=$WAN_IF LAN_IF=$LAN_IF CONFIG=configs/home_pc.local.json ARMS="none laglens" N=2 lab/real_quick_orchestrator.sh
+sudo WAN_IF="$WAN_IF" LAN_IF="$LAN_IF" CONFIG=configs/home_pc.local.json lab/real_quick_orchestrator.sh --dry-run
+sudo WAN_IF="$WAN_IF" LAN_IF="$LAN_IF" CONFIG=configs/home_pc.local.json ARMS="none laglens" N=2 lab/real_quick_orchestrator.sh
 ```
 
 On the laptop, press Enter in step with the VM operator:
@@ -87,10 +87,18 @@ On the laptop, press Enter in step with the VM operator:
 powershell -ExecutionPolicy Bypass -File clients\quick_run.ps1
 ```
 
-Dashboard on the Mac (run on the Mac, then open `http://127.0.0.1:8080`):
+Dashboard on the Mac. First run this in the VM and note the local management address it prints:
 
 ```
-ssh -L 8080:127.0.0.1:8080 uma@$VM_MGMT_IP
+ip -4 -o addr show dev enp0s1 scope global | awk '{split($4, a, "/"); print a[1]; exit}'
+```
+
+Then assign that address only in the Mac shell and open `http://127.0.0.1:8080`:
+
+```
+printf 'VM management IP: '; read -r VM_MGMT_IP; export VM_MGMT_IP
+: "${VM_MGMT_IP:?VM management IP is required}"
+ssh -L 8080:127.0.0.1:8080 uma@"$VM_MGMT_IP"
 ```
 
 Summarise (**UNVERIFIED** for this setup):

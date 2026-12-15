@@ -31,8 +31,14 @@ ARMS=${ARMS:-"none laglens"}
 N=${N:-2}
 IDLE=${IDLE:-10}
 LOAD=${LOAD:-30}
-WAN_IF=${WAN_IF:-wan0}
-LAN_IF=${LAN_IF:-lan0}
+if [[ -z ${WAN_IF:-} ]]; then
+  echo "WAN_IF is required; set it to the real WAN interface" >&2
+  exit 2
+fi
+if [[ -z ${LAN_IF:-} ]]; then
+  echo "LAN_IF is required; set it to the real LAN interface" >&2
+  exit 2
+fi
 CONFIG=${CONFIG:-configs/home_pc.local.json}
 DATE=${DATE:-20261213}
 OUT_ROOT=${OUT_ROOT:-results}
@@ -42,6 +48,10 @@ valid_if() { [[ $1 =~ ^[A-Za-z0-9_.:-]{1,15}$ ]]; }
 for v in "$WAN_IF" "$LAN_IF"; do
   valid_if "$v" || { echo "invalid interface name: $v" >&2; exit 2; }
   [[ $v == enp0s1 ]] && { echo "refusing to use management interface enp0s1" >&2; exit 2; }
+  ip link show dev "$v" >/dev/null 2>&1 || {
+    echo "interface not found: $v" >&2
+    exit 2
+  }
 done
 for v in "$N" "$IDLE" "$LOAD"; do
   [[ $v =~ ^[0-9]+$ && $v -ge 1 ]] || { echo "N, IDLE, LOAD must be positive integers" >&2; exit 2; }

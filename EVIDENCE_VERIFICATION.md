@@ -36,6 +36,10 @@ The earlier attempt with 0.0 Mbps goodput had a failed load capture. It is super
 
 The S2 section in `results_n3` is superseded by the timestamp-based `results_s2ts` report. Derived values shown in the deck are 85.8 / 95.5 = 89.8% and 84.7 / 94.2 = 89.9%, both below the 90% target.
 
+## ML environment record
+
+The environment used for the retained classifier evaluation was recorded as Python 3.12.16 in `.venv-ml`, LightGBM 4.7.0, and scikit-learn 1.10.0. The NumPy, pandas, and matplotlib versions were not recorded and remain **UNVERIFIED**. This environment record accompanies the model results and dataset metadata in `results/ml/report.md`; that report does not itself embed dependency versions.
+
 ## Presentation and media checks
 
 - `deck/LagLens_Round2.pptx` contains 10 slides.

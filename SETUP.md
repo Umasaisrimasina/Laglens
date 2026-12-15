@@ -14,8 +14,8 @@ This guide covers the EMULATED lab and the tested REAL HOME gateway setup. Detai
 | Host | MacBook Air M5, UTM virtual machine | `docs/14_REAL_HOME_TEST_PLAN.md` |
 | Ubuntu VM | Ubuntu 26.04, kernel 7.0.0-48-generic | committed run manifests |
 | Python, daemon and lab | 3.14.4; core code uses the standard library | committed run manifests |
-| Python for ML | 3.12.16 in `.venv-ml` | `results/ml/report.md` and run records |
-| LightGBM, scikit-learn | 4.7.0, 1.10.0 | `results/ml/report.md` |
+| Python for ML | 3.12.16 in `.venv-ml` | [`EVIDENCE_VERIFICATION.md`](EVIDENCE_VERIFICATION.md#ml-environment-record) |
+| LightGBM, scikit-learn | 4.7.0, 1.10.0 | [`EVIDENCE_VERIFICATION.md`](EVIDENCE_VERIFICATION.md#ml-environment-record) |
 | numpy, pandas, matplotlib | versions not recorded | **UNVERIFIED** |
 | iproute2 | 6.19.0, libbpf 1.6.3 | `results_s2ts` manifests |
 | nftables | 1.1.6 | committed run records |
