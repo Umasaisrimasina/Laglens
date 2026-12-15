@@ -25,11 +25,11 @@ Total 160 s. (The briefing's 2:50 figure does not match its own segment lengths,
 | 2 | Problem | 0:10-0:25 | 15 s | `slide02.png` | none |
 | 3 | Solution | 0:25-0:40 | 15 s | `slide03.png` | none |
 | 4 | Architecture | 0:40-0:50 | 10 s | `slide04.png` | none |
-| 5a | S1, without LagLens | 0:50-1:00 | 10 s | `R_quick_take.mov`, about 10 s from one none run: laptop countdown plus terminal | `label_real_home.png`, text "REAL HOME quick test (manual, no automated gate)" |
-| 5b | S1, with LagLens | 1:00-1:15 | 15 s | `R_quick_take.mov`, 10 to 15 s from one laglens run: dashboard verdict and latency | `label_real_home.png`, same text |
+| 5a | S1, without LagLens | 0:50-1:00 | 10 s | `C_S1_none.mp4`, first 10 s (or the S1 replay) | `label_emulated_lab.png`, text "S1, no QoS (EMULATED, N=3)" |
+| 5b | S1, with LagLens | 1:00-1:15 | 15 s | `C_S1_laglens.mp4`, 15 s: terminal, then the dashboard verdict | `label_emulated_lab.png`, text "S1, vs no QoS (EMULATED)" |
 | 6 | S2 drop | 1:15-1:30 | 15 s | `C_S2_drop.mp4` | `label_emulated_lab.png`, text "S2: link drops 100 to 20 Mbps" |
 | 7a | Montage M1 | 1:30-1:35 | 5 s | `M1_verdict_report.mp4` | `card1.png` |
-| 7b | M2 | 1:35-1:40 | 5 s | `M2_boost_countdown_expiry.mp4` (speed up the middle) | `card2.png`, `label_emulated_lab.png` |
+| 7b | M2 | 1:35-1:40 | 5 s | `M2_boost_countdown_expiry.mp4` = replay of `fixtures/sample_decisions.jsonl` (its `intent` event). No live countdown was recorded. If this clip is not made, cut M2 and stretch M1 and M3 to 7.5 s each; the montage stays 30 s | `card2.png`, text "Replayed decision log (synthetic example)" |
 | 7c | M3 | 1:40-1:45 | 5 s | `M3_class_correction.mp4` | `card3.png` |
 | 7d | M4 | 1:45-1:50 | 5 s | `M4_rollback_or_safe_mode.mp4` | `card4.png` (say which one was shown) |
 | 7e | M5 | 1:50-1:55 | 5 s | `M5_reset_no_trace.mp4` | `card5.png`. Add "NO_TRACE_OK" as an edit text only after the empty `tc` and `nft` output is on screen; the daemon never prints it |
@@ -41,18 +41,18 @@ Total 160 s. (The briefing's 2:50 figure does not match its own segment lengths,
 
 Rules for labels:
 
-- Segments 5a and 5b come from the real quick test: corner label `label_real_home.png` (text "REAL HOME quick test (manual, no automated gate)"). Claim no more than that test shows; do not call it validated.
+- Segments 5a and 5b remain EMULATED lab clips with `label_emulated_lab.png`.
+- The current result is **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**. The production segment and captions state the corrected rerun's added p95 and goodput values.
 - Every lab clip (6, and M-clips that came from the VM) gets `label_emulated_lab.png` as the corner label for its whole length.
 - Replay clips (M1, M3, M6 from `fixtures/sample_decisions.jsonl`) show a SYNTHETIC EXAMPLE Lag Report. Keep that text visible, or add the label "Synthetic example".
-- Use `label_real_home.png` only on the `R_` clips. If C1 is used, its text box says "Real home line: the problem, no LagLens".
+- `label_real_home.png` may label only the corrected successful rerun result. `R_quick_take.mov` came from the earlier failed load capture, so it may appear only as setup B-roll captioned "Earlier setup attempt, load capture failed; superseded", with no result numbers over that footage. If C1 is used, its text box says "Real home line: the problem, no LagLens".
 
-## Segment 5 from the quick test (step by step)
+## Segment 5 from lab clips (step by step)
 
-1. Import `R_quick_take.mov` (and `R_setup_iphone.mov` as optional B-roll).
-2. Find a none run: the "RUN k · none" cue, then the laptop countdown and terminal during load. Cut about 10 s. Dashboard on the left is down in none runs; that is expected.
-3. Find a laglens run: cut 10 to 15 s where the dashboard shows the verdict and latency (the boost demo in run2 is optional here).
-4. Put both on the track as 5a and 5b, add `label_real_home.png` top corner with the text above.
-5. Lab clips still to record afterwards, with `label_emulated_lab.png`: M4 (rollback or safe mode), M6 (probe level), `C_S2_drop.mp4`. M1, M2, M3, M5 may use the quick-test take or earlier lab clips; label by source.
+1. Import `C_S1_none.mp4` and `C_S1_laglens.mp4` (or the S1 replay recorded from `results_n3`).
+2. Put 10 s of the none clip as 5a and 15 s of the laglens clip as 5b. Add `label_emulated_lab.png` top corner with the texts in the table.
+3. Optional B-roll: `R_setup_iphone.mov` or setup and routing parts of `R_quick_take.mov`, no numbers, caption as in the label rules. Not part of the 2:40 timing.
+4. Lab clips still to record, with `label_emulated_lab.png` (nothing confirmed recorded yet): M4 (safe mode, not a rollback), M6 (probe level ADDON, airtime not available), `C_S2_drop.mp4`, optional M5 (reset). M1, M3 use the fixture replay; M2 is the fixture replay or cut (see table).
 
 ## Steps in CapCut
 
@@ -134,6 +134,7 @@ For 720p add `-vf scale=1280:720` before `-c:v`.
 - [ ] Size at most 45 MB (never above 50 MB).
 - [ ] 1080p 30 fps (or 720p if you had to re-export).
 - [ ] "EMULATED lab" on every lab clip; C1 captioned as problem only.
-- [ ] REAL HOME label only on segment 5 (the quick test), with "manual, no automated gate".
+- [ ] The production segment shows the corrected REAL HOME added p95 199/6 ms and goodput 38.2/34.3 Mbps, with N=2 per arm. Any `R_quick_take.mov` footage is explicitly the earlier failed attempt and is captioned superseded.
+- [ ] REAL HOME and EMULATED values are visually separate.
 - [ ] No personal data on screen.
 - [ ] `git status` shows no video file.

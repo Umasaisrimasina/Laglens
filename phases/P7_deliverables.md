@@ -12,7 +12,7 @@
 - R7.1 `SETUP.md`: prerequisites, **exact versions** (from the manifests/HANDOFF), commands, configuration, verification, and the "Emulation model and limits" section.
 - R7.2 `LICENSES.md`: every tool, library and dataset.
 - R7.3 Architecture diagram: the six layers (device, edge, network, data, analytics, UI), black/grey, PNG + SVG.
-- R7.4 `deck/LagLens_Round2.pptx`: 10 slides per `docs/05` §1 from the template; every number carries a label and N; roll numbers Uma **2023000511**, Chenna Kesav **2023000452**.
+- R7.4 `deck/LagLens_Round2.pptx`: 10 slides per `docs/05` §1 from the template; every number carries a label and N; student roll numbers are intentionally absent from presentation outputs.
 - R7.5 `docs/06_DELIVERABLES_CHECKLIST.md`: no blank rows.
 
 ## Steps

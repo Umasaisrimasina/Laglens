@@ -1,6 +1,6 @@
 # Round 2 inventory
 
-Taken at HEAD a7e783a. All numbers are EMULATED (lab netns, 100/20 Mbps, base RTT 10 ms, runs inside a VM). Re-read the source file before quoting.
+Taken at HEAD a7e783a. EMULATED lab values and the later REAL HOME result are listed separately below. Re-read this inventory before quoting.
 
 ## a) Video clips
 
@@ -52,10 +52,30 @@ Caveats to carry into any slide or narration:
 - The single fixed split (0.897 vs 0.590) is optimistic. Prefer the 6-fold figures.
 - results/20261212/ is a separate matrix folder and is not used for any number here.
 
-REAL HOME rows: none. No REAL HOME result and no `vm_gate.txt` containing `gate: PASS` exists in the repo, so no real-home number may appear anywhere.
+**REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026):**
+
+| Metric | None | LagLens |
+|---|---:|---:|
+| Idle median | 20.8 ms | 20.8 ms |
+| Load p50 | 100-250 ms | 21-27 ms |
+| Load p95 | 220 ms | 27 ms |
+| Load p99 | 300 ms | 35 ms |
+| Added p95 | 199 ms | 6 ms |
+| Loss | 0.0-0.5% | 0.0-0.2% |
+| Goodput | 38.2 Mbps | 34.3 Mbps |
+
+Approximate per-run added p95 and goodput:
+
+| Arm and run | Added p95 | Goodput |
+|---|---:|---:|
+| None run 1 | about 180 ms | 38.0 Mbps |
+| None run 2 | about 220 ms | 38.4 Mbps |
+| LagLens run 1 | about 5 ms | 34.1 Mbps |
+| LagLens run 2 | about 7 ms | 34.5 Mbps |
 
 ## c) Deck status
 
-- `deck/LagLens_Round2.pptx`: does not exist.
-- `deck/` holds `CONTENT.md`, `Teliport S4_Submission Template.pptx` and this file.
-- python-pptx is not installed on the Mac and there is no network, so the pptx has to be built from the template's OOXML with zipfile and xml.
+- `deck/LagLens_Round2.pptx`: generated from `deck/tools/build_deck.py`, 10 slides. Slide 7 contains the REAL HOME aggregate result, with approximate per-run values in its speaker notes.
+- `deck/` also holds `CONTENT.md`, `Teliport S4_Submission Template.pptx`, the builder, and this file.
+- The builder uses stdlib OOXML/zipfile tooling. Rebuild the PPTX after deck source changes and inspect slide 7 text, notes, XML, and shape bounds.
+- `deck/LagLens_Round2.pdf` is a stale manual export. Uma must re-export it from the final PPTX before treating the PDF as current.

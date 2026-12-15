@@ -167,29 +167,25 @@ On S1, LagLens only matches a static shaper, and keeps 89.
 8 percent of goodput, under our 90 percent target.
 
 43
-00:02:20,000 --> 00:02:23,500
-Limits: emulated lab results and no scale tests.
+00:02:20,000 --> 00:02:23,000
+Real home, two runs per arm.
 
 44
-00:02:23,500 --> 00:02:27,200
-Tonight we also ran a quick real-home check
+00:02:23,000 --> 00:02:27,500
+At the ninety-fifth percentile, added delay fell from 199 milliseconds
 
 45
-00:02:27,200 --> 00:02:29,900
-on a 40 Mbps Airtel line,
+00:02:27,500 --> 00:02:30,500
+with no control to 6 with LagLens.
 
 46
-00:02:29,900 --> 00:02:32,300
-one wired laptop, no automated gate;
+00:02:30,500 --> 00:02:34,700
+Goodput was 38.2 versus 34.3 megabits. No scale tests.
 
 47
-00:02:32,300 --> 00:02:34,700
-the full gated test is next.
-
-48
 00:02:35,000 --> 00:02:37,880
 Team Freaks, GITAM.
 
-49
+48
 00:02:37,880 --> 00:02:39,800
 Thank you.

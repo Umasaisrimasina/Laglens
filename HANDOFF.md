@@ -11,6 +11,39 @@ Results (path, EMULATED/REAL HOME, N): …
 Next: …
 ```
 
+## 2026-12-13 · task-pre-push-real-home-wording/FEAT-002 · Auto
+Done: removed stale roll numbers from active presentation sources and checklist requirements; current presentation outputs intentionally omit them.
+Verification: supplied REAL HOME values remain labelled as actual N=2 results; full tests, focused scans, PPTX integrity checks, slide counts, hyperlink and PNG checks passed.
+Not done: the stale untracked PDF cannot be regenerated here, and no push or pull request was attempted.
+Next: the caller handles publication after manually re-exporting the PDF.
+
+## 2026-12-13 · task-pre-push-real-home-wording/FEAT-001 · Auto
+Done: created `chore/pre-push-real-home-wording`, preserved unrelated untracked work, and synchronized the generated video deck with its committed builder source.
+Verification: 489 tests passed, 17 skipped; both PPTX zip packages and all XML/relationship parts passed; slide counts are 10 and 15.
+Not done: no push or pull request was attempted. The caller handles publication after the wording feature is complete.
+Next: FEAT-002 checks publication wording and stale roll-number references.
+
+## 2026-12-13 · task-real-home-final-results/FEAT-004 · Auto
+Done: independently verified the supplied REAL HOME values across active docs, the ElevenLabs script, deck sources and the rebuilt 10-slide PPTX. EMULATED values remain unchanged.
+Verification: 489 tests passed, 17 skipped; PPTX zip and all 102 XML parts passed; slide 7 text, notes and all 17 shape bounds passed; token, stale-claim and unsupported-value scans passed.
+Results: slide 7 carries the exact N=2 hardware/date label, every aggregate value, and all four approximate runs in notes.
+Next: `deck/LagLens_Round2.pdf` remains the stale 1,665,221-byte manual export. Re-export it from the final PPTX and inspect slides 5, 7, 8 and 10.
+
+## 2026-12-13 · corrected REAL HOME rerun results · Auto
+Done: recorded **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)** across current non-deck submission docs. EMULATED values remain separate and unchanged.
+Results: idle median none/LagLens 20.8/20.8 ms; load p50 100-250/21-27 ms; p95 220/27 ms; p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps. Approximate runs: none 180 ms + 38.0 Mbps and 220 ms + 38.4 Mbps; LagLens 5 ms + 34.1 Mbps and 7 ms + 34.5 Mbps.
+History: the earlier 0.0 Mbps quick attempt was a failed load capture and is superseded, not a performance result.
+Next: FEAT-003 updates the deck builder and generated PPTX; the PDF still needs manual export.
+
+## 2026-12-13 · superseded REAL HOME rerun placeholder setup (historical) · Auto
+Historical note: this placeholder state was replaced by the corrected successful rerun results in the entry above. Existing EMULATED values were unchanged.
+The template previously held a label, date, N, added p95, goodput and source fields. Those placeholder fields are no longer active.
+The earlier 0.0 Mbps attempt remained a failed load capture. It was later superseded by the corrected successful rerun.
+
+## 2026-12-13 · superseded failed real-home quick attempt (historical) · Auto
+Historical record of the earlier attempt: it ran end to end but its load capture failed. The gateway came up on the VM (LAN 192.168.77.1/24 on the Honeywell adapter, WAN via the Belkin to Airtel). dnsmasq DHCP failed (port 53 conflict), so the Galaxy Book used static 192.168.77.100/24, gateway .1, DNS 1.1.1.1. tracert hop 1 was 192.168.77.1, ping 1.1.1.1 got 4/4, and `ip route get` confirmed the WAN adapter. The orchestrator ran `none` and `laglens`, N=2, and tore down the daemon cleanly. Goodput was 0.0 Mbps in every run, so this was not a performance result. The corrected successful rerun in the entry above supersedes it.
+At that time, a rerun was still needed. The corrected rerun is now complete.
+
 ## 2026-12-13 · consistency check and portal checklist (docs only) · Auto
 Done: re-checked every number in the pptx slides and notes, NARRATION, TELEPROMPTER, captions and README against the result files: zero mismatches, no real-home number, roll numbers and slide 10 link present. `SUBMISSION_CHECKLIST.md` now has section 1b, the portal limits (PDF at most 10 MB, video at most 50 MB and 3:00) and the portal steps. `video/EDIT_GUIDE.md` and `NARRATION.md` use the real clip and asset names. INDEX, STATUS, docs/06 updated.
 Not done (Uma, by hand): re-export the PDF (the one on disk is stale) and check slides 5, 8, 10 for overflow; re-render `video/assets` slides after that; record clips; CapCut edit; D12; push; submit and keep the screenshot.

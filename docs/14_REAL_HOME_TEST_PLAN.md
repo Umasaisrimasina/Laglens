@@ -1,6 +1,8 @@
 # 14 · REAL HOME test plan (Mac/UTM gateway, Airtel line)
 
-Status: DRAFT for reviewer approval. Written Sun 13 Dec 2026, about 02:40 IST. Nothing in sections 7 to 10 has been run yet.
+Status: corrected rerun completed 13 Dec 2026. Sections 1 to 12 retain the original pre-run plan for historical context; statements about work still needed describe that earlier planning state.
+
+Current result: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).** Idle median none/LagLens 20.8/20.8 ms; load p50 100-250/21-27 ms; load p95 220/27 ms; load p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps. Approximate per-run values are in `FINAL_RESULTS_PLACEHOLDERS.md`. The earlier 0.0 Mbps quick attempt was a failed load capture and is superseded.
 
 This file is self-contained. A reviewer without repo access should be able to approve it, change it, or reject it from this text alone. Every fact that has not been checked on the real hardware is marked **UNVERIFIED**. Numbers from the emulated lab are never real-home numbers and are always labelled **EMULATED**.
 
@@ -62,7 +64,7 @@ Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credential
 - ML (6-fold leave-one-session-out on generator traffic): LightGBM macro-F1 0.871 versus rules 0.458. Without the `remote_port` feature LightGBM drops to 0.595, so the lead rests mostly on the port.
 - Added latency is slightly negative for static and LagLens in S1 (idle median 11.2 ms versus about 13 ms for `none`). Cause UNVERIFIED.
 - In S1, LagLens equals static CAKE: no S1 advantage. In S2 the latency gain costs about 33 percent goodput against static.
-- **Not run:** S3 to S7 emulated N=3, the autorate arm, a simultaneous up+down upload estimator test. There is **no real data at all** (`fixtures/real_*` is empty).
+- **At the time this plan was written:** S3 to S7 emulated N=3, the autorate arm and a simultaneous up+down upload estimator test had not run. The later corrected REAL HOME rerun is recorded at the top of this file and remains separate from these EMULATED results.
 
 ---
 
@@ -161,9 +163,9 @@ Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credential
 
 ---
 
-## 6. Build work needed before test day
+## 6. Original pre-run build plan
 
-Nothing here is done. All items come from reading the repo as of HEAD f733301. File paths are relative to `laglens-build/`.
+This section is retained as the pre-run plan. Its present-tense readiness statements describe the state before the corrected rerun, not the current result. All items came from reading the repo as of HEAD f733301. File paths are relative to `laglens-build/`.
 
 **B1. Internet-side iperf3 and ping server (blocking decision).**
 `scenarios/runner.py` (`HomeExecutor`) and `clients/role_*.sh|.ps1` use one `--server` address for both the iperf3 target and the ping probe. If the server is the gateway's own LAN IP, traffic never crosses the Airtel line and nothing shows bufferbloat. A server on the Airtel LAN (for example the Mac) crosses the Belkin link at 1000 Mbps, so the 40 Mbps line is not the bottleneck either. A real test needs a server **beyond** the Airtel line. Options: (a) a public iperf3 server (availability and load **UNVERIFIED**, other users, rate limits), (b) a small cloud VM with a fixed IP (cost and account **UNVERIFIED**), (c) a friend's server. The probe and the load can share one host. Without B1 there is no REAL HOME test.
@@ -284,7 +286,7 @@ The runner does not support S3 on `--env home` (B7), so the operator starts the 
 
 **Step 10. Storage and labelling.**
 - Run folders: `results/<date>/real_home/<scenario>/<arm>/run<k>/` (created by the runner: `manifest.txt`, `events.jsonl`, plus hand-copied files). Gate file `results/<date>/vm_gate.txt`. SIM usage `results/<date>/data_usage.csv` (columns `time, sim, run_id, run_mb, cumulative_mb`).
-- Label text for every table and slide: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, IPv4 only)**, with N and the date. VM scheduling and the USB path add timing noise: say so.
+- Exact result label for the corrected rerun: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**.
 - REAL HOME and EMULATED results go in separate tables and charts, never in one row.
 - Commit anonymised results only (D16): no real MACs, no Airtel public IP or IPv6 prefix, synthetic device names. Real identifiers stay in `configs/home_pc.local.json`.
 - Update `HANDOFF.md` with the gate outcome, the measured line rates and the data totals.

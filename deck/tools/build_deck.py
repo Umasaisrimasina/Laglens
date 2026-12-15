@@ -43,16 +43,19 @@ class Ids:
         return self.n
 
 
-def run(text, size, bold=False, color=INK, italic=False):
+def run(text, size, bold=False, color=INK, italic=False, hyperlink=None):
+    hyperlink_x = '<a:hlinkClick r:id="%s"/>' % hyperlink if hyperlink else ""
     return ('<a:r><a:rPr lang="en-US" sz="%d" b="%d" i="%d" dirty="0"><a:solidFill><a:srgbClr val="%s"/></a:solidFill>'
-            '<a:latin typeface="%s"/><a:cs typeface="%s"/></a:rPr><a:t>%s</a:t></a:r>'
-            % (int(size * 100), 1 if bold else 0, 1 if italic else 0, color, FONT, FONT, escape(text)))
+            '<a:latin typeface="%s"/><a:cs typeface="%s"/>%s</a:rPr><a:t>%s</a:t></a:r>'
+            % (int(size * 100), 1 if bold else 0, 1 if italic else 0, color, FONT, FONT,
+               hyperlink_x, escape(text)))
 
 
-def para(text, size=14, bold=False, color=INK, align="l", bullet=False, italic=False, after=4):
+def para(text, size=14, bold=False, color=INK, align="l", bullet=False, italic=False, after=4,
+         hyperlink=None):
     """text may be a string or a list of (text, bold, color) runs."""
     runs = text if isinstance(text, list) else [(text, bold, color)]
-    body = "".join(run(t, size, b, c, italic) for t, b, c in runs)
+    body = "".join(run(t, size, b, c, italic, hyperlink) for t, b, c in runs)
     if bullet:
         ppr = ('<a:pPr marL="228600" indent="-228600" algn="%s"><a:spcAft><a:spcPts val="%d"/></a:spcAft>'
                '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/></a:pPr>' % (align, after * 100))
@@ -150,12 +153,8 @@ def chart_bars(ids, x, y, w, h, title, unit, series, maxv, note=None):
 # --------------------------------------------------------------------------- slide content
 REPO = "https://github.com/Umasaisrimasina/Laglens"
 
-# Real-home quick test numbers. Leave None until results/20261213/real_home_quick/summary.json
-# exists. Then fill ONLY from that file, for example:
-#   REAL_QUICK = "none p95 X ms, laglens p95 Y ms"
-# One line is added to the "Done tonight" cell, labelled as below. Never type numbers from memory.
-REAL_QUICK = None
-REAL_QUICK_LABEL = "REAL HOME quick test (manual procedure, no automated gate), N=2"
+# REAL HOME and EMULATED results are shown separately. Slide 7 uses only the
+# supplied REAL HOME aggregate values and keeps approximate per-run values in notes.
 
 LABEL = "EMULATED (lab network namespaces in a VM, 100/20 Mbps, base RTT 10 ms)"
 
@@ -329,28 +328,36 @@ def slides_content():
             if k < 3:
                 o.append(arrow(ids, xx + bw, 2.6, xx + bw + gap, 2.6))
         o.append(text(ids, 0.6, 3.25, 6.0, 0.3, para("Scenarios and arms", 13, True, ACCENT), inset=0.0))
-        o.append(text(ids, 0.6, 3.52, 6.0, 1.7, "".join([
-            para("Measured: S1 (download during a call) and S2 (line drops 100 to 20 Mbps), N=3. Also S3, F and S1v6 (slide 8).", 11, bullet=True, after=2),
-            para("Arms: none, static CAKE, LagLens. N=3 per arm (S3 N=3; F N=1, LagLens arm; S1v6 N=1).", 11, bullet=True, after=2),
-            para("Defined, not measured: S4, S5. Autorate arm not run.", 11, bullet=True, after=0)])))
+        o.append(text(ids, 0.6, 3.52, 6.0, 1.15, "".join([
+            para("Measured: S1 and S2, N=3. Also S3, F and S1v6 on slide 8.", 10.5, bullet=True, after=1),
+            para("Arms: none, static CAKE, LagLens. S1 to S3 N=3; F N=1; S1v6 N=1.", 10.5, bullet=True, after=1),
+            para("Defined, not measured: S4, S5. Autorate arm not run.", 10.5, bullet=True, after=0)])))
         o.append(text(ids, 6.9, 3.25, 5.8, 0.3, para("How a run is scored", 13, True, ACCENT), inset=0.0))
-        o.append(text(ids, 6.9, 3.52, 5.8, 1.7, "".join([
-            para("Call-like probe: a ping every 20 ms, idle first, then under load.", 11, bullet=True, after=2),
-            para("Added latency = probe RTT under load minus the median idle RTT of the same run.", 11, bullet=True, after=2),
-            para("VM timing noise applies to every latency number. Scripted runs: lab/run_matrix.sh, summarised by analysis/summarize_matrix.py.", 11, bullet=True, after=0)])))
-        o.append(text(ids, 0.6, 5.2, 12.1, 0.3, para("Real-home testing: planned vs done vs next (docs/14)", 13, True, ACCENT), inset=0.0))
-        done = ("Quick S1, one wired laptop, none vs laglens, N=2, manual procedure, no automated gate. Results: see REPORT.md.")
-        done_cell = done if not REAL_QUICK else [(done + " ", False, INK), (REAL_QUICK_LABEL + ": " + REAL_QUICK, True, INK)]
-        pl = [["Planned: full real-home test", "Done tonight", "Next"],
-              ["Gates G1-G7. S1 + S3-lite, N=3. Two laptops + phone via the TP-Link switch, IPv6 off.",
-               done_cell,
-               "Full gated test. Wi-Fi airtime with an mt76 AP."]]
-        o.append(table(ids, 0.6, 5.55, [4.4, 4.5, 3.2], 0.5, pl, size=10))
+        o.append(text(ids, 6.9, 3.52, 5.8, 1.15, "".join([
+            para("Probe RTT is sampled idle first, then under load.", 10.5, bullet=True, after=1),
+            para("Added latency = loaded p95 minus the same run's idle median.", 10.5, bullet=True, after=1),
+            para("VM timing noise applies to every latency number.", 10.5, bullet=True, after=0)])))
+        real_label = ("REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, "
+                      "Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)")
+        o.append(shape(ids, 0.6, 4.78, 12.1, 0.43, para(real_label, 10.5, True, ACCENT, "ctr", after=0),
+                       fill=LIGHT, line=ACCENT, anchor="ctr", name="Real Home Label", inset=0.05))
+        real = [["Metric", "None", "LagLens"],
+                ["Idle median", "20.8 ms", "20.8 ms"],
+                ["Load p50", "100-250 ms", "21-27 ms"],
+                ["Load p95", "220 ms", "27 ms"],
+                ["Load p99", "300 ms", "35 ms"],
+                ["Added p95", "199 ms", "6 ms"],
+                ["Loss", "0.0-0.5%", "0.0-0.2%"],
+                ["Goodput", "38.2 Mbps", "34.3 Mbps"]]
+        o.append(table(ids, 0.6, 5.28, [3.0, 4.55, 4.55], 0.235, real, size=10.5,
+                       bold_first_col=True, aligns=["l", "ctr", "ctr"]))
         return "".join(o)
     S.append(("Prototype and testbed", s7,
-              "Voice (S1 segment): \"A download fills the line's queue. LagLens moves the call to the priority lane and shapes the download.\" "
-              "Testbed: cli, rtr, isp, srv namespaces (lab/testbed.sh). EMULATED only. "
-              "Table: planned full real-home test (docs/14), what was done tonight (quick S1, manual procedure, no automated gate), and what is next. No real-home numbers unless REAL_QUICK is filled from summary.json."))
+              "Voice (REAL HOME): \"Real home, two runs per arm. At the ninety-fifth percentile, added delay fell from 199 milliseconds with no control to 6 with LagLens. Goodput was 38.2 versus 34.3 megabits. No scale tests.\" "
+              "REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026). "
+              "Aggregate none / LagLens: idle median 20.8 / 20.8 ms; load p50 100-250 / 21-27 ms; load p95 220 / 27 ms; load p99 300 / 35 ms; added p95 199 / 6 ms; loss 0.0-0.5% / 0.0-0.2%; goodput 38.2 / 34.3 Mbps. "
+              "Approximate per-run added p95 and goodput: none run 1 about 180 ms and 38.0 Mbps; none run 2 about 220 ms and 38.4 Mbps; LagLens run 1 about 5 ms and 34.1 Mbps; LagLens run 2 about 7 ms and 34.5 Mbps. "
+              "The EMULATED topology and metrics above are separate from this REAL HOME result."))
 
     # ---- 8 Results
     def s8(ids):
@@ -376,7 +383,7 @@ def slides_content():
                        para("S3 (N=3): LagLens and static ranges overlap (0.5 to 1.6 vs 0.9 to 1.8 ms); none shows only 11.7 ms, so no win over static is claimed.", 10, bullet=True, after=1) +
                        para("F (N=1): the locator missed HOME_UPLOADER (recall 0.00). WIFI_STATION cannot be injected in netns, so it is not measured.", 10, bullet=True, after=1) +
                        para("S1v6 (N=1): goodput 89.9% of none (84.7 / 94.2), below the 90% target. N=1 says nothing about LagLens against static.", 10, bullet=True, after=1) +
-                       para("All numbers are emulated lab runs. No real-home measurement exists; real-home test next (docs/14).", 10, bullet=True, after=0),
+                       para("All results on this slide are emulated lab runs. The separate REAL HOME result is on slide 7. S4 and S5 are not measured.", 10, bullet=True, after=0),
                        fill=LIGHT, line=INK, lw=1.5, inset=0.1))
         return "".join(o)
     S.append(("Results: S1, S2, S3, F, S1v6, emulated", s8,
@@ -414,7 +421,7 @@ def slides_content():
     S.append(("Dashboard, intent and Lag Report", s9,
               "Voice (montage): \"Six things it does. It explains a verdict in plain words. It boosts a call for a set time. It learns a correction, with its confidence. "
               "It rolls back a fix that does not help. It leaves no trace when reset. And it reports what the hardware can do, with advice for Wi-Fi.\" "
-              "The Lag Report text on this slide is example wording, not a measured result."))
+              "The Lag Report text on this slide is example wording, not a measured result. There is no recorded footage of the Boost button on the real-home setup; boost appears only in the replayed decision log (fixtures/sample_decisions.jsonl, intent event labelled SYNTHETIC EXAMPLE)."))
 
     # ---- 10 Production path
     def s10(ids):
@@ -432,24 +439,24 @@ def slides_content():
             para("Complements experience-measurement tools: they measure, LagLens fixes on the gateway.", 12, bullet=True, after=0)])))
         o.append(text(ids, 6.9, 1.7, 5.8, 0.3, para("Limitations", 15, True, ACCENT), inset=0.0))
         o.append(text(ids, 6.9, 2.05, 5.8, 3.6, "".join([
-            para("Emulated results only. No real-home data; real-home test next (docs/14).", 13, bullet=True, after=4),
+            para("REAL HOME result is N=2 per arm. No scale or certification testing.", 13, bullet=True, after=4),
             para("Wi-Fi airtime control is PARTIAL: it needs supported hardware and driver, and is downlink only.", 13, bullet=True, after=4),
             para("S4, S5 not measured; F and S1v6 are N=1. Autorate arm not run. Simultaneous up and down upload estimator untested.", 13, bullet=True, after=4),
             para("Problems inside the ISP network can only be reported.", 13, bullet=True, after=4),
             para("No scale or certification testing.", 13, bullet=True, after=4)])))
         o.append(shape(ids, 6.9, 5.75, 5.8, 1.2,
                        para("Code, setup and results", 12, True, INK, after=3) +
-                       para("github.com/Umasaisrimasina/Laglens", 13, True, ACCENT, after=0),
+                       para(REPO, 13, True, ACCENT, after=0, hyperlink="rId10"),
                        fill=LIGHT, line=MID, anchor="ctr", inset=0.12))
         return "".join(o)
     S.append(("Production path, limitations, repository", s10, 
-              "Voice: \"In production an ISP would push it to gateways over TR-369. Limits: emulated results only, Wi-Fi control needs driver support, no scale tests.\" "
+              "Voice: \"In production an ISP would push it to gateways over TR-369. Limits: the real-home result has two runs per arm, Wi-Fi control needs driver support, and there are no scale tests.\" "
               "Closing: \"Team Freaks, GITAM. Thank you.\""))
     return S
 
 
 NOTE_S1 = ("Voice (hook): \"One home, one connection. A download starts, and the call freezes.\" "
-           "Closing: \"Team Freaks, GITAM. Thank you.\" Claim: LagLens finds where lag comes from and fixes it at the source.")
+           "REAL HOME results are on slide 7 and remain separate from the EMULATED lab results. Closing: \"Team Freaks, GITAM. Thank you.\" Claim: LagLens finds where lag comes from and fixes it at the source.")
 
 
 # --------------------------------------------------------------------------- package
@@ -472,8 +479,8 @@ def slide1_xml(src):
     claim = text(ids, 1.4, 4.05, 10.5, 0.5, para("LagLens finds where lag comes from and fixes it at the source.", 20, True, INK, "ctr"))
     team = text(ids, 1.0, 4.65, 11.3, 1.6, "".join([
         para("Team Freaks, Case Study 3", 14, True, ACCENT, "ctr", after=4),
-        para("Uma Sai Sri Masina (Team Lead), 2023000511, B.Tech CSE (Cyber Security), 4th year", 14, False, INK, "ctr", after=3),
-        para("Movva Chenna Kesav, 2023000452, B.Tech CSE (AI & ML), 4th year", 14, False, INK, "ctr", after=3),
+        para("Uma Sai Sri Masina (Team Lead), B.Tech CSE (Cyber Security), 4th year", 14, False, INK, "ctr", after=3),
+        para("Movva Chenna Kesav, B.Tech CSE (AI & ML), 4th year", 14, False, INK, "ctr", after=3),
         para("GITAM, Visakhapatnam", 14, False, INK, "ctr", after=0)]))
     return s.replace("</p:spTree>", claim + team + "</p:spTree>")
 
@@ -509,6 +516,11 @@ def rel(i, typ, target):
     return '<Relationship Id="%s" Type="%s%s" Target="%s"/>' % (i, RT, typ, target)
 
 
+def external_rel(i, typ, target):
+    return ('<Relationship Id="%s" Type="%s%s" Target="%s" TargetMode="External"/>'
+            % (i, RT, typ, escape(target)))
+
+
 def build():
     zin = zipfile.ZipFile(TEMPLATE)
     parts = {n: zin.read(n) for n in zin.namelist()}
@@ -539,6 +551,8 @@ def build():
         out["ppt/slides/slide%d.xml" % k] = xml.encode("utf8")
         base = s1_rels if k == 1 else s2_rels
         base = base.replace("</Relationships>", rel("rId9", "notesSlide", "../notesSlides/notesSlide%d.xml" % k) + "</Relationships>")
+        if k == 10:
+            base = base.replace("</Relationships>", external_rel("rId10", "hyperlink", REPO) + "</Relationships>")
         out["ppt/slides/_rels/slide%d.xml.rels" % k] = base.encode("utf8")
         out["ppt/notesSlides/notesSlide%d.xml" % k] = notes_xml(notes).encode("utf8")
         out["ppt/notesSlides/_rels/notesSlide%d.xml.rels" % k] = (

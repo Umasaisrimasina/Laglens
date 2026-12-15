@@ -15,6 +15,9 @@ Tick `[x]` when done. Kiro updates this at the end of every task. Details per ta
 - [ ] **P7** Spec 08 Deliverables: SETUP.md and LICENSES.md written (12 Dec, versions/licences UNVERIFIED), deck built (`deck/LagLens_Round2.pptx`, 10 slides); still open: architecture.png, PDF export (by hand)
 - [ ] **P8** (Round 2 prep done: deck, narration, teleprompter, captions, recording checklist, edit guide, video assets, `SUBMISSION_CHECKLIST.md` re-checked 13 Dec with zero number mismatches; pending by hand: PDF re-export (at most 10 MB), clips, CapCut edit (at most 45 MB, 2:55), submit) Video edit (CapCut, both narrate) + final checks + **submit by Sun 13 Dec 18:00 (internal target; official deadline UNVERIFIED)**
 
+- [x] **Earlier real-home quick attempt (13 Dec): failed load capture, superseded.** The gateway and routing worked, but the client load did not run and every arm recorded 0.0 Mbps goodput. This attempt is not a performance result. See `docs/15_QUICK_REAL_TEST.md`.
+- [x] **Corrected REAL HOME rerun completed.** **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).** Idle median none/LagLens 20.8/20.8 ms; load p50 100-250/21-27 ms; load p95 220/27 ms; load p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps. Approximate per-run added p95 and goodput: none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, LagLens run 2 about 7 ms and 34.5 Mbps. Canonical record: `FINAL_RESULTS_PLACEHOLDERS.md`.
+
 ## Specs
 | Spec | Tasks done |
 |---|---|
@@ -72,8 +75,10 @@ Source: `results_n3/20261212/REPORT.md` (S1), `results_s2ts/20261212/REPORT.md` 
 - **S1v6 (S1 over IPv6), `results_s1v6/20261212/REPORT.md`, EMULATED, N=1 per arm:** added p95 none 493.5, static -1.9, laglens -1.0 ms (about 0; negative cause UNVERIFIED); goodput 94.2 / 84.6 / 84.7 Mbps (laglens 89.9% of none, below the 90% target). Shows IPv6 enforcement works in the lab; says nothing about laglens vs static.
 
 ## Round 2 submission (12 Dec 2026)
+- [x] Pre-push baseline reverified on `chore/pre-push-real-home-wording`: 489 tests passed, 17 skipped; both PPTX packages passed zip and XML parsing with 10 Round 2 slides and 15 video slides.
+- [x] Pre-push publication wording verified: supplied REAL HOME measurements are stated as actual tested values, student roll numbers are absent from presentation outputs and active requirements, and focused secrets, privacy and artifact scans passed. The stale untracked PDF still needs manual export; publication is left to the caller.
 - [x] Deck `deck/LagLens_Round2.pptx` (10 slides) and `deck/LagLens_Video.pptx` (15 slides) built; every number checked against its source in `SUBMISSION_CHECKLIST.md` (no mismatches).
-- [x] `SETUP.md`, `LICENSES.md`, `FEATURES.md`, `video/NARRATION.md`, anonymisation and secrets scans (no real values found; one prefix to review in `docs/14`).
+- [x] `SETUP.md`, `LICENSES.md`, `FEATURES.md`, `video/NARRATION.md`, anonymisation and secrets scans; EMULATED and REAL HOME values are separately labelled.
 - [ ] PDF export by hand (Keynote automation failed, no LibreOffice).
 - [x] Optional VM runs S3 (N=3), F (N=1), S1v6 (N=1) done 12 Dec, on slide 8 (commit of the deck change).
 - [ ] Record clips, build the video, D12 decision, push, submit.
@@ -86,11 +91,11 @@ Source: `results_n3/20261212/REPORT.md` (S1), `results_s2ts/20261212/REPORT.md` 
 - [ ] S1 goodput is below the 90% target (89.8-89.9% of none). S1v6 (N=1) is also below it: 84.7 / 94.2 = 89.9%.
 - [ ] Locator bench F (N=1) missed HOME_UPLOADER (recall 0.00); the report's own "results that do not favour us" wrongly says none found.
 - [ ] S1, S2 and S3 are in the N=3 matrix; S4, S5 have no results, and the fault scenario F and S1v6 have N=1 only.
-- [ ] No real (non-emulated) data: `fixtures/real_*` are empty.
+- [x] Corrected REAL HOME rerun completed on 13 Dec 2026; the earlier failed load capture is superseded.
 - [x] Deck slide 8 updated with the timestamped S2 numbers.
 
 ## Known limitations
-- All numbers are EMULATED (one Linux host, netns, generator traffic). N=3 per arm for S1 and S2; ML effective N = 6 folds.
+- EMULATED and REAL HOME numbers are separate. The EMULATED results use one Linux host, netns and generator traffic; N=3 per arm for S1 and S2, and ML effective N = 6 folds. The corrected REAL HOME rerun has N=2 per arm and is recorded separately above.
 - Added latency is negative for static and laglens (idle median 11.2 ms vs 13.0-13.1 ms for none, slightly above the loaded p95). Cause UNVERIFIED.
 - The S2 settle time in `results_n3/20261212/REPORT.md` is superseded by `results_s2ts/20261212/REPORT.md`.
 - LagLens has no S1 advantage over static CAKE.

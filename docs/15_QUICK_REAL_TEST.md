@@ -109,3 +109,32 @@ sudo nmcli dev reapply $WAN_IF
 ```
 
 If `$C` is empty in a new shell, run `C="$(nmcli -g GENERAL.CONNECTION dev show $WAN_IF)"` first. If LagLens state remains, `sudo python3 -m laglens --reset` (see `deploy/reset.sh`).
+
+## Outcome 13 Dec
+
+### Corrected successful rerun
+
+**REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).**
+
+| Metric | none | LagLens |
+|---|---:|---:|
+| Idle RTT median | 20.8 ms | 20.8 ms |
+| Load RTT p50 | 100-250 ms | 21-27 ms |
+| Load RTT p95 | 220 ms | 27 ms |
+| Load RTT p99 | 300 ms | 35 ms |
+| Added latency p95 | 199 ms | 6 ms |
+| Loss | 0.0-0.5% | 0.0-0.2% |
+| Goodput | 38.2 Mbps | 34.3 Mbps |
+
+Approximate per-run added p95 and goodput:
+
+- none run 1: about 180 ms and 38.0 Mbps
+- none run 2: about 220 ms and 38.4 Mbps
+- LagLens run 1: about 5 ms and 34.1 Mbps
+- LagLens run 2: about 7 ms and 34.5 Mbps
+
+The canonical supplied results are in `FINAL_RESULTS_PLACEHOLDERS.md`.
+
+### Earlier failed quick attempt, superseded
+
+Before the corrected rerun, a quick attempt brought up the gateway and routing but failed to generate or capture the client load. It recorded 0.0 Mbps goodput in every run in both arms. That attempt is not a performance result and is superseded by the corrected successful rerun above. Its setup details remain useful history: dnsmasq DHCP hit a port 53 conflict, the Galaxy Book used static 192.168.77.100/24, and the dashboard Boost press showed no confirmation.

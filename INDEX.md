@@ -42,6 +42,7 @@
 | `STATUS.md` | Progress checklist |
 | `DECISIONS.md` | Uma's final decisions D1–D17 (Decision column authoritative) |
 | `HANDOFF.md` | Session notes |
+| `FINAL_RESULTS_PLACEHOLDERS.md` | Canonical corrected REAL HOME rerun results and note separating them from EMULATED results |
 | `.kiro/steering/` | `product.md` `tech.md` `structure.md` `testing.md` `security.md` `ui-style.md` `workflow.md` |
 | `.kiro/specs/01-foundation/` … `08-deliverables/` | requirements / design / tasks per component group |
 | `phases/` | Step-by-step runbooks P0 to P8 (requirements, steps, exit checklist per phase) |
@@ -71,6 +72,7 @@
 | `deck/Teliport S4_Submission Template.pptx` | Slide template (Uma designs the slides in it) |
 | `deck/INVENTORY.md` | Round 2 inventory: clips, available numbers with source and N, deck status |
 | `deck/LagLens_Round2.pptx` | Round 2 submission deck, 10 slides with speaker notes, built from the template (EMULATED numbers only) |
+| `deck/LagLens_Round2_slides/` | Complete ordered 1920x1080 PNG export of the 10 Round 2 deck slides (`slide01.png` through `slide10.png`) |
 | `deck/tools/build_deck.py` | Stdlib script that builds the deck (deck tooling, not product code) |
 | `deck/LagLens_Video.pptx` | Video deck, 15 slides in narration order (montage as six slides), notes = narration. Clip slides are placeholders naming the file to insert. With embedded clips it becomes large: keep that build uncommitted |
 | `deck/tools/build_video_deck.py` | Builds the video deck; copy clips to `video/clips/` and rerun to embed them full-screen (stdlib, deck tooling) |

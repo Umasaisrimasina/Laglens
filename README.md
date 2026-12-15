@@ -4,7 +4,21 @@ Team Freaks · TELIPORT Season 4 · Case Study 3 (MCV) · Round 2 (deadline Sun 
 
 LagLens is a home-gateway daemon that finds out why a call or game lags and fixes it on the gateway. It watches flow counters, queue state and probe round-trip times. It never reads packet payloads. When delay under load rises, it names the likely cause (line down, a home device hogging the uplink, a Wi-Fi station, the ISP path). It then applies a bounded fix with Linux `tc` CAKE, checks that delay improved, and undoes the change if it did not.
 
-**Every number in this repo is EMULATED** (Linux network namespaces inside an Ubuntu VM, 100/20 Mbps line, base RTT 10 ms). No REAL HOME run exists yet: **real-home test next, `docs/14_REAL_HOME_TEST_PLAN.md`**.
+The repository contains separate EMULATED lab results and REAL HOME results. The corrected successful rerun is **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).** The earlier quick attempt with 0.0 Mbps goodput was a failed load capture and is superseded.
+
+### REAL HOME corrected rerun
+
+| Metric | none | LagLens |
+|---|---:|---:|
+| Idle RTT median | 20.8 ms | 20.8 ms |
+| Load RTT p50 | 100-250 ms | 21-27 ms |
+| Load RTT p95 | 220 ms | 27 ms |
+| Load RTT p99 | 300 ms | 35 ms |
+| Added latency p95 | 199 ms | 6 ms |
+| Loss | 0.0-0.5% | 0.0-0.2% |
+| Goodput | 38.2 Mbps | 34.3 Mbps |
+
+Approximate per-run added p95 and goodput were: none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, and LagLens run 2 about 7 ms and 34.5 Mbps. The canonical record is [`FINAL_RESULTS_PLACEHOLDERS.md`](FINAL_RESULTS_PLACEHOLDERS.md). Existing EMULATED values below are unchanged.
 
 ## What it does
 - **Monitor:** conntrack flows, `tc` queue stats, `iw` station data, ping/irtt probes.
@@ -40,7 +54,7 @@ Arms: `none` = no queue management, `static` = fixed CAKE at 90% of the line, `l
 | Classifier, rules vs LightGBM (generator traffic) | 6 folds | Macro-F1: rules 0.458, LightGBM 0.871, LightGBM without `remote_port` 0.595 | `results/ml/report.md` |
 
 ## Limitations (stated, not hidden)
-- **EMULATED only.** No REAL HOME result exists. Real-home test next: `docs/14`.
+- **Separate evidence sets.** The EMULATED tables above remain lab-only. The corrected REAL HOME rerun is reported separately. The earlier 13 Dec quick attempt had a failed load capture with 0.0 Mbps goodput in every run and is superseded by the corrected successful rerun.
 - **LagLens equals static CAKE in S1, S1v6 and S3.** The gain over a fixed CAKE shows only when the line rate changes (S2), and it costs goodput (30.7 vs 45.8 Mbps).
 - **Goodput:** laglens is at 89.8% (S1) and 89.9% (S1v6, N=1) of the `none` arm, below the 90% target.
 - **Locator:** HOME_UPLOADER was missed in the N=1 bench. WIFI_STATION cannot be injected in a namespace lab and is not measured.
