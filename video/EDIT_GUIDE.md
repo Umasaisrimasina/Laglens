@@ -8,10 +8,10 @@ Never commit a video. `video/clips/` and `*.mp4` are git-ignored.
 
 | Input | Source | Status |
 |---|---|---|
-| `video/NARRATION.md`, `TELEPROMPTER.md`, `captions.srt` | Agent 1 | exist |
-| Clips in `video/clips/` | `RECORDING_CHECKLIST.md` | not recorded when this guide was written |
-| Slides `video/assets/slide01/02/03/04/06/08/10.png` | Agent 4 | exist (rendered from the stale PDF; re-render after the PDF is re-exported, see `video/assets/README.md`) |
-| Caption cards and corner labels | Agent 4 | exist: `card1.png` to `card6.png` (cards for M1 to M6), `label_emulated_lab.png`, `label_real_home.png`. There is no `label_real_call.png`; for C1 use a CapCut text box (below). |
+| `video/NARRATION.md`, `TELEPROMPTER.md`, `captions.srt` | retained script files | exist |
+| Clips in `video/clips/` | `RECORDING_CHECKLIST.md` | optional local inputs |
+| Slides `video/assets/slide01/02/03/04/06/08/10.png` | retained slide exports | exist |
+| Caption cards and corner labels | `video/assets/` | `card1.png` to `card6.png`, `label_emulated_lab.png`, `label_real_home.png` |
 
 Clip names (exactly as in `RECORDING_CHECKLIST.md`): `C_S1_none.mp4`, `C_S1_laglens.mp4`, `C_S2_drop.mp4`, `M1_verdict_report.mp4`, `M2_boost_countdown_expiry.mp4`, `M3_class_correction.mp4`, `M4_rollback_or_safe_mode.mp4`, `M5_reset_no_trace.mp4`, `M6_probe_level.mp4`. Real quick test: `R_quick_take.mov` (one continuous take), `R_setup_iphone.mov` (setup B-roll). Optional: `C1_real_call_stutter.mp4` (hook) and `C7_setup_wide.mp4` (B-roll, not in the 2:40 timing).
 

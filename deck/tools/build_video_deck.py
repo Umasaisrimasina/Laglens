@@ -92,10 +92,9 @@ def clip_slide(clip, caption, fallback, clips_dir):
         return bare_slide(body), (path, path.suffix[1:])
     body = (shape(ids, 0, 0, SW, SH, fill="262626", name="Backdrop") +
             text(ids, 1.0, 2.2, SW - 2.0, 2.6,
-                 para("INSERT video/clips/%s.mp4" % clip, 32, True, WHITE, "ctr", after=14) +
-                 para("Placeholder: the clip is not recorded yet. Copy it to that path and rerun "
-                      "python3 deck/tools/build_video_deck.py.", 16, False, LIGHT, "ctr", after=10) +
-                 para("Fallback if it cannot be recorded: " + fallback, 16, False, LIGHT, "ctr", after=0),
+                 para("Demonstration clip unavailable in this build", 32, True, WHITE, "ctr", after=14) +
+                 para("The presenter narration and evidence label remain available in the speaker notes.", 16, False, LIGHT, "ctr", after=10) +
+                 para("Alternative visual: " + fallback, 16, False, LIGHT, "ctr", after=0),
                  anchor="ctr") +
             overlay(ids, caption))
     return bare_slide(body), None
@@ -146,10 +145,12 @@ def production_slide(ids):
 
 
 def end_slide(ids):
-    return (text(ids, 1.0, 2.4, SW - 2.0, 1.0, para("Team Freaks, GITAM", 40, True, INK, "ctr", after=0), anchor="ctr") +
-            text(ids, 1.0, 3.5, SW - 2.0, 0.6, para("Thank you", 24, False, GREY, "ctr", after=0), anchor="ctr") +
-            text(ids, 1.0, 4.4, SW - 2.0, 0.5, para("LagLens finds where lag comes from and fixes it at the source.", 16, False, INK, "ctr", after=0)) +
-            text(ids, 1.0, 5.0, SW - 2.0, 0.5, para("EMULATED lab and REAL HOME results are labelled separately.", 12, False, GREY, "ctr", after=0)))
+    return (text(ids, 1.0, 1.9, SW - 2.0, 0.8, para("Team Freaks, GITAM", 38, True, INK, "ctr", after=0), anchor="ctr") +
+            text(ids, 1.0, 2.85, SW - 2.0, 0.55, para("Uma Sai Sri Masina · Movva Chenna Kesav", 20, False, GREY, "ctr", after=0), anchor="ctr") +
+            text(ids, 1.0, 3.55, SW - 2.0, 0.55, para("Thank you", 24, False, GREY, "ctr", after=0), anchor="ctr") +
+            text(ids, 1.0, 4.3, SW - 2.0, 0.45, para("LagLens finds where lag comes from and fixes it at the source.", 16, False, INK, "ctr", after=0)) +
+            text(ids, 1.0, 4.85, SW - 2.0, 0.42, para("EMULATED lab and REAL HOME results are labelled separately.", 12, False, GREY, "ctr", after=0)) +
+            text(ids, 1.0, 5.55, SW - 2.0, 0.45, para(bd.REPO, 13, True, ACCENT, "ctr", after=0, hyperlink="rId10"), anchor="ctr"))
 
 
 V = {  # narration voice text, copied from video/NARRATION.md
@@ -173,7 +174,7 @@ MONTAGE = [  # (shot, clip, caption)
     ("M5", "M5_reset_no_trace", "--reset: nothing of ours left (NO_TRACE_OK)."),
     ("M6", "M6_probe_level", "Capability level shown. Wi-Fi: locate and advise (PARTIAL)."),
 ]
-SLIDE_NOTE_CLIP = "Clip file: video/clips/%s.mp4. Label on screen: EMULATED lab. Time %s. "
+SLIDE_NOTE_CLIP = "Evidence label: EMULATED lab. "
 
 
 def plan(clips_dir):
@@ -182,32 +183,29 @@ def plan(clips_dir):
     P = []
     P.append(dict(kind="clip", clip="C1_hook_freeze", caption="One home, one connection. A download starts, and the call freezes.",
                   fallback="use the first seconds of C5_s1_dashboard.", time="0:00-0:10",
-                  notes="Hook (10 s). Voice: \"%s\" " % V["hook"]))
+                  notes="Voice: \"%s\"" % V["hook"]))
     for k, key, tm in ((0, "problem", "0:10-0:25"), (1, "solution", "0:25-0:40"), (2, "arch", "0:40-0:50")):
         title, fn, _ = content[k]
-        P.append(dict(kind="deck", title=title, fn=fn, notes="Voice (%s): \"%s\"" % (tm, V[key])))
+        P.append(dict(kind="deck", title=title, fn=fn, notes="Voice: \"%s\"" % V[key]))
     P.append(dict(kind="clip", clip="C5_s1_dashboard", caption="S1: a download during a call. EMULATED, N=3.",
                   fallback="replay clip B1, or the Round 2 results slide (S1 table).", time="0:50-1:15",
-                  notes="S1 (25 s). Voice: \"%s\" Sources: results_n3/20261212/REPORT.md, EMULATED, N=3: added latency p95 none 493.0 ms, laglens -1.0 ms, static -1.0 ms "
-                        "(idle-median subtraction, read as near zero); goodput none 95.5, static 85.8, laglens 85.8 Mbps. LagLens and static overlap: no S1 latency win over static is claimed. " % V["s1"]))
+                  notes="Voice: \"%s\" Evidence: EMULATED, N=3. Added latency p95 is 493.0 ms with no control, -1.0 ms with LagLens, and -1.0 ms with static CAKE; the negative values are read as near zero. Goodput is 95.5, 85.8, and 85.8 Mbps. LagLens and static overlap, so no S1 latency win over static is claimed." % V["s1"]))
     P.append(dict(kind="clip", clip="C6_s2_drop_or_boost", caption="S2: the line drops from 100 to 20 Mbps. EMULATED, N=3.",
                   fallback="a replay of S2, or the Round 2 S2 table.", time="1:15-1:30",
-                  notes="S2 (15 s). Voice: \"%s\" Sources: results_s2ts/20261212/REPORT.md (settle time laglens 2.0 s, none and static never settled, 3 of 3) and "
-                        "results_s2ts/20261212/emulated/S2/<arm>/run*/summary.json (goodput laglens 30.7, static 45.8 Mbps). The S2 section of results_n3 is superseded and not used. " % V["s2"]))
+                  notes="Voice: \"%s\" Evidence: EMULATED, N=3. LagLens settles in 2.0 seconds; none and static never settle in three of three runs. Goodput is 30.7 Mbps with LagLens and 45.8 Mbps with static CAKE." % V["s2"]))
     for shot, clip, cap in MONTAGE:
         t0 = 30 + 5 * (int(shot[1]) - 1)
         tm = "1:%02d-%s" % (t0, "1:%02d" % (t0 + 5) if t0 < 55 else "2:00")
         P.append(dict(kind="clip", clip=clip, caption=cap, fallback="the caption card only (no screenshot exists).", time=tm,
-                      notes="Feature montage, shot %s (about 5 s, %s). Montage voice, whole segment: \"%s\" " % (shot, tm, V["montage"])))
+                      notes="Voice: \"%s\"" % V["montage"]))
     P.append(dict(kind="deck", title="Results: classifier and S1/S2, emulated", fn=results_slide,
-                  notes="Results (20 s, 2:00-2:20). Voice: \"%s\" Sources: results/ml/report.md (EMULATED generator traffic, 6 folds, 30 sessions: rules 0.458, LightGBM 0.871, "
-                        "remote_port dropped 0.595); results_n3/20261212/REPORT.md (S1, N=3); results_s2ts/20261212/REPORT.md (S2, N=3)." % V["results"]))
+                  notes="Voice: \"%s\" Evidence: EMULATED generator traffic, 6 folds and 30 sessions; rules 0.458, LightGBM 0.871, and LightGBM without remote_port 0.595. S1 and S2 use N=3 per arm." % V["results"]))
     P.append(dict(kind="deck", title="Corrected REAL HOME rerun", fn=production_slide,
-                  notes="Production and limits (15 s, 2:20-2:35). Voice: \"%s\" "
+                  notes="Voice: \"%s\" "
                         "Exact label: REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, "
-                        "Airtel 40 Mbps fixed line, N=2, 13 Dec 2026). The earlier 0.0 Mbps attempt was a failed "
+                        "Airtel 40 Mbps fixed line, N=2, 13 Dec 2026). The earlier 0.0 Mbps attempt had a failed "
                         "load capture and is superseded." % V["prod"]))
-    P.append(dict(kind="end", notes="End card (5 s, 2:35-2:40). Voice: \"%s\"" % V["end"]))
+    P.append(dict(kind="end", notes="Voice: \"%s\"" % V["end"]))
     return P
 
 
@@ -236,7 +234,7 @@ def build(clips_dir, out_path):
         base = s2_rels
         if item["kind"] == "clip":
             xml, media = clip_slide(item["clip"], item["caption"], item["fallback"], clips_dir)
-            notes = SLIDE_NOTE_CLIP % (item["clip"], item["time"]) + item["notes"]
+            notes = SLIDE_NOTE_CLIP + item["notes"]
             if media:
                 path, ext = media
                 out["ppt/media/video%d.%s" % (k, ext)] = path.read_bytes()
@@ -257,6 +255,8 @@ def build(clips_dir, out_path):
             notes = item["notes"]
         notes = notes.strip()
         base = base.replace("</Relationships>", rel("rId9", "notesSlide", "../notesSlides/notesSlide%d.xml" % k) + "</Relationships>")
+        if item["kind"] == "end":
+            base = base.replace("</Relationships>", bd.external_rel("rId10", "hyperlink", bd.REPO) + "</Relationships>")
         out["ppt/slides/slide%d.xml" % k] = xml.encode("utf8")
         out["ppt/slides/_rels/slide%d.xml.rels" % k] = base.encode("utf8")
         out["ppt/notesSlides/notesSlide%d.xml" % k] = notes_xml(notes).encode("utf8")

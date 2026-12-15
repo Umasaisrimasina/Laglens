@@ -8,18 +8,18 @@ One WAN (Airtel), one laptop, arms `none` and `laglens`, N=2. Run the commands o
 
 | Item | Value |
 |---|---|
-| WAN_IF | `enxa0cec8fddf40` (Belkin, Airtel) |
-| LAN_IF | `enx00e04c661dc2` (Honeywell, Dell DA310u, Galaxy Book) |
+| WAN_IF | Set from `configs/home_pc.local.json` (Belkin, Airtel); the real name is not committed |
+| LAN_IF | Set from `configs/home_pc.local.json` (Honeywell, Galaxy Book); the real name is not committed |
 | LAN | `192.168.77.0/24`, gateway `192.168.77.1` |
-| VM management | `enp0s1`, `192.168.64.6` |
+| VM management | `enp0s1`, address recorded only in the local config |
 | Config | `configs/home_pc.local.json` (git-ignored; one WAN `airtel`, ifb `ifb-wan0`, 40000/10000 kbit, probe `1.1.1.1`, `lan_cidr6` empty) |
 | Dashboard | `127.0.0.1:8080`, loopback only, no token needed. For a non-loopback bind set `LAGLENS_TOKEN` in the environment; never write it in a file |
 
 ## 1. Shell variables and output folder
 
 ```
-WAN_IF=enxa0cec8fddf40
-LAN_IF=enx00e04c661dc2
+WAN_IF="${WAN_IF:?set WAN_IF from configs/home_pc.local.json}"
+LAN_IF="${LAN_IF:?set LAN_IF from configs/home_pc.local.json}"
 R=results/20261213/real_home_quick; mkdir -p $R
 ```
 
@@ -41,7 +41,7 @@ sudo nmcli dev reapply $WAN_IF
 ip route | grep default
 ```
 
-The last line must list the default route via `enxa0cec8fddf40` with `metric 50` first. If not, stop.
+The last line must list the default route via `$WAN_IF` with `metric 50` first. If not, stop.
 
 ## 4. Gateway up
 
@@ -74,11 +74,11 @@ sudo tc -s qdisc show dev ifb-wan0 | tee -a $R/checks.txt
 
 ## 6. Run
 
-Dry run first, then the real run. The orchestrator takes env vars (**UNVERIFIED: matches the interface of `lab/real_quick_orchestrator.sh` written by Agent 1; check its header and adjust if it uses flags**):
+Dry run first, then the real run. Both commands pass the required interfaces and local config explicitly. The orchestrator verifies that both interfaces exist before printing or collecting operations:
 
 ```
-sudo lab/real_quick_orchestrator.sh --dry-run
-sudo WAN_IF=$WAN_IF LAN_IF=$LAN_IF CONFIG=configs/home_pc.local.json ARMS="none laglens" N=2 lab/real_quick_orchestrator.sh
+sudo WAN_IF="$WAN_IF" LAN_IF="$LAN_IF" CONFIG=configs/home_pc.local.json lab/real_quick_orchestrator.sh --dry-run
+sudo WAN_IF="$WAN_IF" LAN_IF="$LAN_IF" CONFIG=configs/home_pc.local.json ARMS="none laglens" N=2 lab/real_quick_orchestrator.sh
 ```
 
 On the laptop, press Enter in step with the VM operator:
@@ -87,13 +87,21 @@ On the laptop, press Enter in step with the VM operator:
 powershell -ExecutionPolicy Bypass -File clients\quick_run.ps1
 ```
 
-Dashboard on the Mac (run on the Mac, then open `http://127.0.0.1:8080`):
+Dashboard on the Mac. First run this in the VM and note the local management address it prints:
 
 ```
-ssh -L 8080:127.0.0.1:8080 uma@192.168.64.6
+ip -4 -o addr show dev enp0s1 scope global | awk '{split($4, a, "/"); print a[1]; exit}'
 ```
 
-Summarise (UNVERIFIED: `analysis/summarize_real_quick.py` is written by another agent):
+Then assign that address only in the Mac shell and open `http://127.0.0.1:8080`:
+
+```
+printf 'VM management IP: '; read -r VM_MGMT_IP; export VM_MGMT_IP
+: "${VM_MGMT_IP:?VM management IP is required}"
+ssh -L 8080:127.0.0.1:8080 uma@"$VM_MGMT_IP"
+```
+
+Summarise (**UNVERIFIED** for this setup):
 
 ```
 python3 analysis/summarize_real_quick.py $R
@@ -133,7 +141,7 @@ Approximate per-run added p95 and goodput:
 - LagLens run 1: about 5 ms and 34.1 Mbps
 - LagLens run 2: about 7 ms and 34.5 Mbps
 
-The canonical supplied results are in `FINAL_RESULTS_PLACEHOLDERS.md`.
+The canonical supplied results are in `REAL_HOME_RESULTS.md`.
 
 ### Earlier failed quick attempt, superseded
 

@@ -19,7 +19,7 @@ The sketch needs a plain TCP source, not iperf3:
 head -c 2G /dev/zero | nc -l 5001          # BSD nc;  GNU/openbsd nc: nc -l -p 5001
 ```
 
-Run it for the S4 window only and stop it afterwards. The download is unbounded, so run S4 on the fibre WAN, never on a SIM (D17).
+Run it for the S4 window only and stop it afterwards. The download is unbounded, so run S4 on the fibre WAN, never on a SIM.
 
 ## Notes
 

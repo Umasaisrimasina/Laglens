@@ -277,8 +277,7 @@ def slides_content():
         o.append(text(ids, 7.1, 6.85, 5.6, 0.4, para("Source: FEATURES.md. Built = unit-tested code, not a measured result.", 10, False, GREY), inset=0.0))
         return "".join(o)
     S.append(("Modules, safety, capability levels, and what works", s5,
-              "Modules and safety summary. Capability levels let LagLens run on any gateway and say plainly what it can do there. "
-              "Table is from FEATURES.md: built means unit-tested code, measured means a committed REPORT file has the number (EMULATED)."))
+              "Capability levels let LagLens run on different gateways and state what each environment supports. Built capabilities are unit-tested; measured capabilities carry an EMULATED or REAL HOME label and sample size."))
 
     # ---- 6 AI vs deterministic
     def s6(ids):
@@ -308,8 +307,7 @@ def slides_content():
             para("The autorate arm (cake-autorate) was not run, so no comparison is made.", 13, bullet=True, after=6)])))
         return "".join(o)
     S.append(("AI vs a deterministic baseline", s6,
-              "Voice: \"Classifier, emulated generator traffic, six folds: LightGBM macro-F1 0.871, rules 0.458. Without the remote port it falls to 0.595, so it leans on that feature.\" "
-              "Sources: results/ml/report.md (6 folds, 30 sessions) and results_s2ts/20261212/REPORT.md (N=3)."))
+              "Voice: \"Classifier, emulated generator traffic, six folds: LightGBM macro-F1 0.871, rules 0.458. Without the remote port it falls to 0.595, so it leans on that feature.\""))
 
     # ---- 7 Prototype + testbed
     def s7(ids):
@@ -391,8 +389,7 @@ def slides_content():
               "Voice (S2): \"The line drops from 100 to 20 megabits. LagLens re-adjusts in 2.0 seconds. The others never settle. Goodput cost: 30.7 against 45.8 for static.\" "
               "Voice (results): \"On S1, LagLens only matches a static shaper.\" "
               "Raw S1 added latency p95 is -1.0 ms for laglens and static (idle-median subtraction; cause of the negative sign UNVERIFIED). "
-              "Voice (new runs): \"Three more emulated runs. S3 with three TVs and a game: fair, but the load barely queues, so no win over static. The locator bench found a line drop and an ISP path fault but missed the home uploader, with one run. IPv6 enforcement works in the lab, one run.\" "
-              "Sources: results_n3/20261212/REPORT.md (S1, N=3), results_s2ts/20261212/REPORT.md and results_s2ts/20261212/emulated/S2/<arm>/run*/summary.json (S2, N=3), results_s3/20261212/REPORT.md (S3, N=3), results_f/20261212/REPORT.md (F, N=1), results_s1v6/20261212/REPORT.md (S1v6, N=1). The S2 section of results_n3 is superseded and not used."))
+              "Voice (new runs): \"Three more emulated runs. S3 with three TVs and a game: fair, but the load barely queues, so no win over static. The locator bench found a line drop and an ISP path fault but missed the home uploader, with one run. IPv6 enforcement works in the lab, one run.\""))
 
     # ---- 9 Dashboard, intent, Lag Report
     def s9(ids):
@@ -421,7 +418,7 @@ def slides_content():
     S.append(("Dashboard, intent and Lag Report", s9,
               "Voice (montage): \"Six things it does. It explains a verdict in plain words. It boosts a call for a set time. It learns a correction, with its confidence. "
               "It rolls back a fix that does not help. It leaves no trace when reset. And it reports what the hardware can do, with advice for Wi-Fi.\" "
-              "The Lag Report text on this slide is example wording, not a measured result. There is no recorded footage of the Boost button on the real-home setup; boost appears only in the replayed decision log (fixtures/sample_decisions.jsonl, intent event labelled SYNTHETIC EXAMPLE)."))
+              "The Lag Report text on this slide is example wording, not a measured result."))
 
     # ---- 10 Production path
     def s10(ids):

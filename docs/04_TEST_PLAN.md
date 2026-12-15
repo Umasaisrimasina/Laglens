@@ -25,7 +25,7 @@ Every run writes a `manifest.txt` with the kernel, tool versions, the exact impa
 |---|---|
 | `none` | Plain forwarding (bloated ISP FIFO): the "today" baseline |
 | `static` | CAKE diffserv4 at 90% of the line (testbed `cake` mode): best static open QoS |
-| `autorate` ☆ | `static` + **cake-autorate** (lynxthecat/cake-autorate; record the commit hash in the manifest), the deterministic adaptive baseline. **D6:** attempt in the VM for at most 30 minutes; if it does not run, skip the arm and document the reason in REPORT and `HANDOFF.md` |
+| `autorate` ☆ | `static` + **cake-autorate** (lynxthecat/cake-autorate; record the commit hash in the manifest), the deterministic adaptive baseline. Attempt it in the VM for at most 30 minutes; if it does not run, skip the arm and document the reason in the report |
 | `laglens` | LagLens daemon (`configs/lab.json`), level ADDON (lab) or FULL/PARTIAL (home) |
 | `none-AA` | `none` run twice back to back: measures the noise floor |
 
@@ -35,9 +35,9 @@ Every run writes a `manifest.txt` with the kernel, tool versions, the exact impa
 |---|---|---|---|
 | **S1** | ISO download during a call | Line 100/20 Mbps, base RTT 20 ms. Call probe = `irtt` (UDP, 20 ms interval, 160 B) or `ping -i 0.02` fallback. Load = `iperf3 -R -P 4 -t 30` | Probe added latency p50/p95/p99, jitter, loss; download goodput |
 | **S2** | Line drops 100 → 20 Mbps | Probe + load running; at t = 10 s `testbed.sh step 20mbit`; at t = 40 s back to 100 | **Settle time**, overshoot, added latency after the drop; estimator error vs the true rate |
-| **S3** | 3 TVs + a game | Extend the testbed with client namespaces `tv1–tv3`, `game` on a LAN bridge (spec 06, task 2). TVs: DASH-like chunks (`iperf3 -R -n 4M` every 4 s, ~8 Mbps each). Game: UDP 60 pps, 100 B, both ways | Game added latency p95, TV goodput each, **Jain** over TVs, starvation check |
+| **S3** | 3 TVs + a game | Client namespaces `tv1–tv3` and `game` on a LAN bridge. TVs: DASH-like chunks (`iperf3 -R -n 4M` every 4 s, ~8 Mbps each). Game: UDP 60 pps, 100 B, both ways | Game added latency p95, TV goodput each, **Jain** over TVs, starvation check |
 | **S4** | **NOT TESTED (no ESP32, no Wi-Fi AP on the LagLens side).** Wi-Fi airtime hog (REAL HOME) | Fast client (5 GHz) runs the call probe + a download; ESP32 forced to 802.11b runs a continuous download | Fast client's home-leg RTT and throughput, before/after the `AIRTIME` action (FULL) or locate + advice (PARTIAL) |
-| **S5** ☆ | Second connection (conditional, D5) | Real only if Topology B is verified by Fri 11 Dec 22:00 (else future work; the lab `isp2` version may still run as EMULATED). WAN-1 = Airtel router. Topology B (real) or a 2nd ISP namespace (lab). WAN-1 delay rises with bulk on it; WAN-2 idle | Bulk moved to WAN-2 (new connections), call latency on WAN-1 |
+| **S5** ☆ | Second connection | Real only if two WANs are verified; otherwise it remains future work. WAN-1 = Airtel router. The EMULATED version uses a second ISP namespace. WAN-1 delay rises with bulk on it while WAN-2 stays idle | Bulk moved to WAN-2 for new connections; call latency on WAN-1 |
 | **F** | Locator fault bench | One script injects in sequence, with ground-truth timestamps: download bulk → LINE_DOWN; host upload → HOME_UPLOADER; rate drop → LINE_DOWN; `netem` +80 ms with no load → ISP_PATH; (real) Wi-Fi hog → WIFI_STATION | **Locator precision/recall/F1** (match within 3 s), time to the right verdict |
 
 ## 4. Run protocol (`lab/run_matrix.sh`)
@@ -116,7 +116,7 @@ Results that don't favour us: …
 
 - **Hard limit: 2 GB per SIM per test day**, cumulative, enforced separately for each SIM (each SIM has its own 2 GB; now mainly the Airtel SIM in the Galaxy M35). A new run never gets a fresh allowance.
 - **Where heavy runs go:** data-intensive experiments (full S1 repeats, big downloads, ML sessions) run on the **Airtel fixed line** or in the EMULATED lab (which uses no mobile data). SIMs are for essential mobile-WAN tests only.
-- **Usage monitor:** `results/<date>/data_usage.csv` with columns `time, sim, run_id, run_mb, cumulative_mb`. The run script (spec 06) reads the byte counters of the WAN interface (`/sys/class/net/<wan>/statistics/{rx,tx}_bytes`) before and after each SIM run and appends a row; the phone's own data counter is the cross-check at the start of the day.
+- **Usage monitor:** `results/<date>/data_usage.csv` with columns `time, sim, run_id, run_mb, cumulative_mb`. The run script reads the byte counters of the WAN interface (`/sys/class/net/<wan>/statistics/{rx,tx}_bytes`) before and after each SIM run and appends a row; the phone's own data counter is the cross-check at the start of the day.
 - **Stop-before-limit rule:** before each SIM run, `cumulative_mb + planned_mb` must stay at or below **1600 MB** (about 20% margin for uplink, probes and retries); otherwise the run does not start. During a run, the script aborts the load when the interface counter shows the run budget is used up.
 - **Short controlled runs:** cap every real run with `iperf3 -t`/`-n` and `--bitrate`, about 2 min each.
 - **Planning example:** at 40 Mbit/s a 2-minute download is about 600 MB, so one SIM fits roughly three such runs per day. Plan the real matrix accordingly (for example 1 SIM-based S1 run per arm at reduced rate), and move the rest to fibre.

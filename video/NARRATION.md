@@ -1,8 +1,8 @@
 # Video narration (2:40)
 
-**These timings replace the original 2:50 plan.** The addendum timings (hook 10, problem 15, solution 15, architecture 10, S1 25, S2 15, montage 30, results 20, production + limits 15, end 5) supersede the first STEP 3 timings. Total 160 s = 2:40, under the 3:00 limit.
+The narration is 160 seconds, under the 3:00 limit. Segment timings are listed below.
 
-Rules: keep EMULATED lab results and REAL HOME results visibly separate, with N. The corrected rerun is **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**. The earlier quick attempt's 0.0 Mbps load capture is superseded and is not a result. Anonymise on screen (D16): synthetic names, token masked. No video file is committed (`video/clips/` is git-ignored).
+Rules: keep EMULATED lab results and REAL HOME results visibly separate, with N. The corrected rerun is **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**. The earlier quick attempt's 0.0 Mbps load capture is superseded and is not a result. Use synthetic names and mask tokens on screen. No video file is committed (`video/clips/` is git-ignored).
 
 ## Segment map
 
@@ -82,7 +82,7 @@ C7_setup_wide is not used in these timings. It is optional B-roll (for example u
 
 ### 9. Production and limits (2:20-2:35)
 
-- Source: slide 10 and `FINAL_RESULTS_PLACEHOLDERS.md`.
+- Source: slide 10 and `REAL_HOME_RESULTS.md`.
 - Voice (35 words maximum): "Real home, two runs per arm. At the ninety-fifth percentile, added delay fell from 199 milliseconds with no control to 6 with LagLens. Goodput was 38.2 versus 34.3 megabits. No scale tests."
 - Exact label: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).**
 - Other supplied REAL HOME values: idle median 20.8/20.8 ms; load p50 100-250/21-27 ms; load p95 220/27 ms; load p99 300/35 ms; loss 0.0-0.5%/0.0-0.2%. Approximate per-run added p95 and goodput: none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, LagLens run 2 about 7 ms and 34.5 Mbps.

@@ -2,11 +2,11 @@
 
 Status: corrected rerun completed 13 Dec 2026. Sections 1 to 12 retain the original pre-run plan for historical context; statements about work still needed describe that earlier planning state.
 
-Current result: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).** Idle median none/LagLens 20.8/20.8 ms; load p50 100-250/21-27 ms; load p95 220/27 ms; load p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps. Approximate per-run values are in `FINAL_RESULTS_PLACEHOLDERS.md`. The earlier 0.0 Mbps quick attempt was a failed load capture and is superseded.
+Current result: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026).** Idle median none/LagLens 20.8/20.8 ms; load p50 100-250/21-27 ms; load p95 220/27 ms; load p99 300/35 ms; added p95 199/6 ms; loss 0.0-0.5%/0.0-0.2%; goodput 38.2/34.3 Mbps. Approximate per-run values are in `REAL_HOME_RESULTS.md`. The earlier 0.0 Mbps quick attempt was a failed load capture and is superseded.
 
 This file is self-contained. A reviewer without repo access should be able to approve it, change it, or reject it from this text alone. Every fact that has not been checked on the real hardware is marked **UNVERIFIED**. Numbers from the emulated lab are never real-home numbers and are always labelled **EMULATED**.
 
-Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credentials are masked here on purpose (project rule D16, `docs/09` T16). Full values live only in `configs/home_pc.local.json` (git-ignored). Commands below use `$WAN_IF` and `$LAN_IF` for the two USB interface names.
+Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credentials are masked here on purpose, as required by the privacy controls in `docs/09` T16. Full values live only in `configs/home_pc.local.json` (git-ignored). Commands below use `$WAN_IF` and `$LAN_IF` for the two USB interface names.
 
 ---
 
@@ -79,9 +79,9 @@ Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credential
 | Belkin INC001 USB-C Ethernet + Charge | **WAN adapter** of the gateway, direct on a Mac USB-C port, passed to the VM | r8152, 1000 full |
 | Honeywell HC000026 9-in-1 USB-C dock | **LAN adapter** of the gateway, behind the monitor hub, passed to the VM | r8152, 1000 full, VM USB2 bus |
 | Dell DA310u 7-in-1 | Spare. Removed from the gateway setup. Can give a Windows laptop an Ethernet port if it has none | Not passed to the VM |
-| Airtel Fiber ZTE ZXHN F670L | **WAN-1.** 40 Mbps plan, 4 LAN ports, LAN 192.168.1.0/24, router 192.168.1.1, DHCP and IPv6 SLAAC (prefix 2401:4900:xxxx:xxxx::/64) | Upload rate **UNMEASURED**. Admin access UNVERIFIED |
+| Airtel Fiber ZTE ZXHN F670L | **WAN-1.** 40 Mbps plan, 4 LAN ports, private LAN, DHCP and IPv6 SLAAC (home prefix masked) | Upload rate **UNMEASURED**. Admin access UNVERIFIED |
 | TP-Link TD-W8968 v3 (ADSL2+ modem router) | **LAN-side switch and 2.4 GHz access point**, DHCP off, ADSL/WAN port unused | 4 x 100 Mbps LAN ports, 802.11n 300 Mbps. Admin password and reset state **UNVERIFIED** |
-| Samsung Galaxy M35 (Airtel SIM) | Wi-Fi client of the TP-Link AP. Optional **WAN-2** by USB tethering | 2 GB per SIM per test day (D17) |
+| Samsung Galaxy M35 (Airtel SIM) | Wi-Fi client of the TP-Link AP. Optional **WAN-2** by USB tethering | 2 GB per SIM per test day |
 | iPhone 11 | Wi-Fi client (video role) | |
 | Samsung M36 | Wi-Fi client, or second phone | |
 | Realme 7 | Wi-Fi client, or far 2.4 GHz slow station for PARTIAL S4 | |
@@ -96,7 +96,7 @@ Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credential
 
 ---
 
-## 4. Hardware check results (VERIFIED 13 Dec 2026, 01:48 to 02:38 IST, by the VM agent)
+## 4. Hardware check results (VERIFIED 13 Dec 2026, 01:48 to 02:38 IST)
 
 | Check | Result |
 |---|---|
@@ -106,10 +106,10 @@ Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credential
 | Belkin replug | Same interface name, MAC and USB port | PASS |
 | VM never paused: uptime matched wall clock over 2957 s; GNOME idle-delay 0, screen lock off, no suspend; Mac runs `caffeinate -dimsu` | PASS |
 | No testbed conflict: only the system iperf3 service (PID 8696) runs; `ip netns list` is empty | PASS |
-| VM management interface `enp0s1` (UTM shared network 192.168.64.x, default route metric 100), reachable from the Mac at 192.168.64.6 | PASS |
+| VM management interface `enp0s1` (UTM shared network 192.168.64.x, default route metric 100), reachable from the Mac at its locally assigned address | PASS |
 
 **Known issues found.**
-1. NetworkManager auto-configures both USB NICs: DHCP leases 192.168.1.16 and 192.168.1.10, SLAAC addresses, and extra default routes with metric 106 and 107 plus IPv6 RA defaults. Both NICs must be made unmanaged or configured explicitly for the gateway role.
+1. NetworkManager auto-configures both USB NICs with private Airtel-LAN DHCP leases, SLAAC addresses, and extra default routes with metrics 106 and 107 plus IPv6 RA defaults. Both NICs must be made unmanaged or configured explicitly for the gateway role.
 2. A Microchip 0424:284c Hub Feature Controller (part of the monitor hub, not a NIC) stays attached to the VM. A VM restart may be needed to detach it.
 3. UTM quirks: several adapters show the same name "USB 10/100/1000 LAN"; the bus:address changes on replug; two devices with the same (0:1) address could not both be attached; the Dell DA310 was removed from the setup; the monitor's own LAN (0:4) must never be attached to the VM.
 4. The VM's default route today is `enp0s1` (metric 100). Forwarded client traffic would leave through it, not through the Belkin, unless it is removed or demoted (section 6, item B2). **This is a derived risk, not yet observed.**
@@ -147,7 +147,7 @@ Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credential
 - The Honeywell must **never** be cabled to the Airtel router during gateway tests, and no client may connect to the Airtel router (cable or Wi-Fi). Otherwise clients bypass LagLens.
 - The TP-Link has DHCP off. Its WAN/ADSL port stays empty. It is cabled by one of its LAN ports to the Honeywell. Before the test day cutover its LAN IP is changed from the factory default (commonly 192.168.1.1, which would clash with Airtel) to 192.168.77.2 (**UNVERIFIED**: admin access).
 - The lab netns testbed and the real gateway never run at the same time in the VM.
-- The Mac's own internet (git, updates, Claude) goes through the monitor LAN to Airtel LAN4 or through Wi-Fi. This shares the Airtel line with the test, so pause Mac cloud sync and updates during runs.
+- The Mac's own internet for git, updates, and cloud services goes through the monitor LAN to Airtel LAN4 or through Wi-Fi. This shares the Airtel line with the test, so pause Mac cloud sync and updates during runs.
 
 **Address plan.**
 
@@ -159,7 +159,7 @@ Identifier note: real MAC addresses, the Airtel IPv6 prefix and Wi-Fi credential
 | TP-Link management | 192.168.77.2 | Static |
 | Clients | 192.168.77.100 to .200 | dnsmasq DHCP on `$LAN_IF` only, 12 h lease, router and DNS = 192.168.77.1. Reserve fixed addresses per device in `configs/home_pc.local.json` |
 | IPv6 | **None on the LAN side** (decision in section 6, item B3) | No router advertisements from the gateway, so clients are IPv4-only |
-| Dashboard | `127.0.0.1:8080` on the VM, reached from the Mac by an SSH tunnel to 192.168.64.6 | LAN access (D13) needs a token and a LAN-IP bind. Not planned |
+| Dashboard | `127.0.0.1:8080` on the VM, reached from the Mac by an SSH tunnel to 192.168.64.6 | LAN access needs a token and a LAN-IP bind. Not planned |
 
 ---
 
@@ -217,7 +217,7 @@ dnsmasq hands out the gateway as DNS. The upstream resolver source on Ubuntu 24.
 
 ## 7. Gates (G1 to G7, restated for this topology)
 
-Real-home results count as **REAL HOME** only if all gates pass (`docs/04` section 1 label rules). If any gate fails: no real claims, anything measured is EMULATED or "observation only", the failure is written in `HANDOFF.md`, and section 9 applies.
+Real-home results count as **REAL HOME** only if all gates pass (`docs/04` section 1 label rules). If any gate fails, no real claims are made; anything measured is EMULATED or "observation only," and section 9 applies.
 
 Variables: `WAN_IF=<Belkin interface>`, `LAN_IF=<Honeywell interface>`, client example 192.168.77.100.
 
@@ -288,8 +288,8 @@ The runner does not support S3 on `--env home` (B7), so the operator starts the 
 - Run folders: `results/<date>/real_home/<scenario>/<arm>/run<k>/` (created by the runner: `manifest.txt`, `events.jsonl`, plus hand-copied files). Gate file `results/<date>/vm_gate.txt`. SIM usage `results/<date>/data_usage.csv` (columns `time, sim, run_id, run_mb, cumulative_mb`).
 - Exact result label for the corrected rerun: **REAL HOME (gateway in a UTM VM on a MacBook Air M5, USB Ethernet adapters, Airtel 40 Mbps fixed line, N=2, 13 Dec 2026)**.
 - REAL HOME and EMULATED results go in separate tables and charts, never in one row.
-- Commit anonymised results only (D16): no real MACs, no Airtel public IP or IPv6 prefix, synthetic device names. Real identifiers stay in `configs/home_pc.local.json`.
-- Update `HANDOFF.md` with the gate outcome, the measured line rates and the data totals.
+- Commit anonymised results only: no real MACs, Airtel public IP, or IPv6 prefix; use synthetic device names. Real identifiers stay in `configs/home_pc.local.json`.
+- Update the retained run evidence with the gate outcome, measured line rates, and data totals.
 
 **Step 11. Teardown.** `sudo deploy/reset.sh --all`, restore NetworkManager and default route, recable the Honeywell away from the gateway role, restore the TP-Link, and confirm normal internet on the Mac and VM.
 
@@ -326,7 +326,7 @@ Now is about 02:40 IST Sunday 13 Dec 2026. Internal submission target 18:00 IST 
 | Then | 30 min | Line-rate measurement (Step 2), smoke (Step 3) | Uma, Kesav |
 | Then | 60 to 90 min | S1 N=3 (9 runs, about 5 to 8 min each with manual file handling) | Uma runs; Kesav starts and stops client roles |
 | Optional | 45 min | S3-lite, recordings (Steps 5, 9) | both |
-| Then | 30 min | Teardown, copy and anonymise results, `HANDOFF.md` | Uma |
+| Then | 30 min | Teardown, copy and anonymise results | Uma |
 | **Hard stop for real-home work** | **about 14:00 IST** | Leaves about 4 h for deck, video and checks before an 18:00 internal target | decision by Uma |
 | Cut-off for the gates | about 09:00 IST | If gates are not passing by then, take the fallback (section 9, rule 1) | Uma |
 
@@ -351,7 +351,7 @@ Who is available at what time (Kesav on Sunday, who owns the Airtel router) is *
 | 11 | IPv6 bypass (clients with another IPv6 path, or Airtel RA reaching clients) | LAN has no RAs; clients forget the Airtel Wi-Fi; G5b public-IP check; IPv4-only statement |
 | 12 | Internet-side server unreliable or rate limited (public iperf3) | Use a server we control if possible (B1); repeat runs; record server and time |
 | 13 | Probe resolution and noise: Windows ping has 1 ms resolution; internet jitter masks small differences | N=3 or more, same idle probe per run, interleaved arms, medians with min and max |
-| 14 | Mobile data: SIM 2 GB per day (D17), runner stops a planned run above 1600 MB | No SIM use except an optional short S5; Airtel fixed line carries the heavy runs |
+| 14 | Mobile data: SIM 2 GB per day; runner stops a planned run above 1600 MB | No SIM use except an optional short S5; Airtel fixed line carries the heavy runs |
 | 15 | Operator errors in the manual steps (wrong file copied, wrong label) | One run folder per run, never overwritten; checklist; the B7 label problem fixed before reporting |
 | 16 | Time: the real test displaces deck and video work | Hard stop 14:00 IST and the fallback in section 9 |
 | 17 | Cabling mistake puts the Honeywell on the Airtel router, so clients bypass LagLens | Label the cables; G5 and G5b catch it |
@@ -360,7 +360,7 @@ Who is available at what time (Kesav on Sunday, who owns the Airtel router) is *
 
 ## 12. Open questions and decisions
 
-**For the reviewer (Claude):**
+**Review questions:**
 1. Topology approval (section 5), including double NAT and the use of the TP-Link as a switch and AP.
 2. Which option for the internet-side server (B1)?
 3. Are the proposed numeric thresholds acceptable: X1 (5 ms median, 20 ms p99 idle penalty), line stability (min at least 70 percent of median), baseline problem (`none` added p95 at least 50 ms)?

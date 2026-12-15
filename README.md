@@ -18,7 +18,7 @@ The repository contains separate EMULATED lab results and REAL HOME results. The
 | Loss | 0.0-0.5% | 0.0-0.2% |
 | Goodput | 38.2 Mbps | 34.3 Mbps |
 
-Approximate per-run added p95 and goodput were: none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, and LagLens run 2 about 7 ms and 34.5 Mbps. The canonical record is [`FINAL_RESULTS_PLACEHOLDERS.md`](FINAL_RESULTS_PLACEHOLDERS.md). Existing EMULATED values below are unchanged.
+Approximate per-run added p95 and goodput were: none run 1 about 180 ms and 38.0 Mbps, none run 2 about 220 ms and 38.4 Mbps, LagLens run 1 about 5 ms and 34.1 Mbps, and LagLens run 2 about 7 ms and 34.5 Mbps. The canonical record is [`REAL_HOME_RESULTS.md`](REAL_HOME_RESULTS.md). Existing EMULATED values below are unchanged.
 
 ## What it does
 - **Monitor:** conntrack flows, `tc` queue stats, `iw` station data, ping/irtt probes.
@@ -76,8 +76,7 @@ Arms: `none` = no queue management, `static` = fixed CAKE at 90% of the line, `l
 | `configs/` | `lab.json`, `home_pc.json` (template; real values go in git-ignored `*.local.json`) |
 | `clients/` | Role scripts for test devices and the ESP32 sketch |
 | `deck/`, `video/` | Round 2 deck and video scripts (video clips are git-ignored) |
-| `docs/` | Design, test plan, security, real-home plan (`docs/14`), references |
-| `.kiro/` | Kiro steering rules and specs. `INDEX.md` lists every file |
+| `docs/` | Product design, interfaces, test plan, security, real-home procedures, and references |
 
 ## Safety and privacy
 No payload decryption or storage. Commands are argv lists with validated inputs. LagLens touches only its own `inet laglens` nft table, its IFBs, its ip rule and its qdiscs. The dashboard binds to localhost by default and needs a token off localhost. Real IPs and MACs stay in git-ignored local configs. Details: `docs/09_SECURITY.md`.
@@ -85,5 +84,12 @@ No payload decryption or storage. Commands are argv lists with validated inputs.
 ## Licences
 Third-party tools and their licences: [`LICENSES.md`](LICENSES.md) (UNVERIFIED offline). LagLens's own licence is not decided yet.
 
-## Building with Kiro
-Rules load from `.kiro/steering/`. Start with `INDEX.md`, then `DECISIONS.md` (final decisions D1 to D17), `STATUS.md` and `HANDOFF.md`. Runbooks are in `phases/`.
+## Documentation and evidence
+- Product capabilities and evidence: [`FEATURES.md`](FEATURES.md)
+- Setup and verification: [`SETUP.md`](SETUP.md)
+- REAL HOME measurements: [`REAL_HOME_RESULTS.md`](REAL_HOME_RESULTS.md)
+- Results and artifact checks: [`EVIDENCE_VERIFICATION.md`](EVIDENCE_VERIFICATION.md)
+- Test protocol: [`docs/04_TEST_PLAN.md`](docs/04_TEST_PLAN.md)
+- Security and privacy: [`docs/09_SECURITY.md`](docs/09_SECURITY.md)
+- Presentation and video assets: [`deck/`](deck/) and [`video/`](video/)
+- Third-party licensing: [`LICENSES.md`](LICENSES.md)

@@ -1,7 +1,7 @@
 # Scenarios and the runner
 
 One runner (`runner.py`) executes a scenario JSON for the EMULATED lab and for REAL HOME.
-Spec: `.kiro/specs/06-experiments/`; scenario parameters: `docs/04_TEST_PLAN.md` section 3.
+Scenario parameters are documented in `docs/04_TEST_PLAN.md` section 3.
 
 ## Scenario JSON
 
@@ -58,8 +58,8 @@ runs `data_sim`, `data_run_mb`, `data_cumulative_mb`. It is written even when a 
 ## Rules enforced by the runner
 
 - **REAL HOME needs the VM gate:** `results/<date>/vm_gate.txt` must contain a line
-  `gate: PASS` (or just `PASS`) and no `FAIL`. Otherwise the run is refused (D14).
-- **Mobile data (D17):** with `--sim`, `scenarios/data_budget.py` refuses a run when
+  `gate: PASS` (or just `PASS`) and no `FAIL`. Otherwise the run is refused.
+- **Mobile data:** with `--sim`, `scenarios/data_budget.py` refuses a run when
   `cumulative_mb + planned_mb > 1600` for that SIM, aborts a run whose byte counter reaches
   the planned MB, and appends `data_usage.csv`. A `start_load` on a SIM needs `bitrate_mbps`
   or `planned_mb`. Scenarios tagged `wan: fibre` are refused on a SIM.

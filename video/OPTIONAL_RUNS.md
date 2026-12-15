@@ -1,6 +1,6 @@
-# Optional VM runs (Uma, 16:00 to 17:00)
+# Optional EMULATED run procedures
 
-All runs are EMULATED (lab netns inside the VM). Nothing here has been run. Use tmux so a dropped SSH session does not kill a run. **If a run fails, drop it. No debugging.** Add only results that finish cleanly. Flags below are from `lab/run_matrix.sh` (`--scenarios`, `--arms`, `--runs`, `--date`, `--results`, `--ipv6`) and `scenarios/*.json`.
+These commands reproduce the retained S3, F, and S1v6 result sets in a Linux VM. All runs are EMULATED network-namespace experiments. Use tmux so a dropped SSH session does not kill a run. Add only results that finish cleanly.
 
 Setup, once:
 
@@ -54,10 +54,10 @@ Run in this order: S3 (about 10 min), F (about 3 min), S1v6 (about 3 min). Stop 
 
 ## Where results go
 
-Results land on slide 8 (and `STATUS.md`) with the label "EMULATED" and N:
+Results are retained in the reports named above with the label "EMULATED" and N:
 
-- S3: "EMULATED, N=3" in a new row of the results slide.
-- F: "EMULATED, N=1, laglens arm" per verdict kind.
-- S1v6: "EMULATED, N=1 per arm" (a check that IPv6 works, not a statistical result).
+- S3: EMULATED, N=3.
+- F: EMULATED, N=1, LagLens arm, reported per verdict kind.
+- S1v6: EMULATED, N=1 per arm, an IPv6 function check rather than a statistical comparison.
 
-Done 12 Dec: results are on slide 8 (S3 N=3, F N=1, S1v6 N=1).
+These values are shown on slide 8.

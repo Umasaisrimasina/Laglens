@@ -1,6 +1,6 @@
 # 01 · Setup: the PC, tools, topologies, Wi-Fi, checks
 
-This setup guide doubles as a brief deliverable: "prerequisites, exact versions, commands, configuration and verification steps". Record the **exact versions** you actually install in `HANDOFF.md` (output of the version commands in §3).
+This setup guide records prerequisites, exact versions, commands, configuration, and verification steps. Record installed versions with the run manifest or other retained result evidence.
 
 ## 0. Devices
 
@@ -14,10 +14,10 @@ This setup guide doubles as a brief deliverable: "prerequisites, exact versions,
 | Network adapters | 3 x USB-C to LAN, 1 x USB-A to LAN, a USB hub | Uma | Owned, chipsets not yet recorded |
 | Hub monitor | Dell P322QE 32-inch 4K USB-C hub (RJ45 LAN port, USB-A downstream ports): the Mac's own management connection, or extra ports | Uma | Owned |
 | WAN-1 (real) | **Kesav's Airtel router**, 40 Mbps plan, upload rate not yet measured, 4 LAN ports | Kesav | Owned, **line rates to be measured** |
-| WAN-2 (optional) | Samsung Galaxy M35 with an Airtel SIM, USB tethering (mobile data, 2 GB per SIM per test day, D17) | Uma/Kesav | Owned, optional |
+| WAN-2 (optional) | Samsung Galaxy M35 with an Airtel SIM, USB tethering (mobile data, 2 GB per SIM per test day) | Uma/Kesav | Owned, optional |
 | Neighbour's Jio Wi-Fi | Wi-Fi only: for the Mac's own internet/management, **not a test WAN** | Kesav | Not a test device |
 | Clients | Galaxy Book5 360 (game), Vivobook 16X (download), both Windows 11 (Kesav); **Ethernet ports UNVERIFIED** | Kesav | Ethernet UNVERIFIED |
-| Builder machine | The same MacBook M5 (Kiro, lab) | Uma | In use |
+| Builder machine | The same MacBook M5 (development and lab) | Uma | In use |
 | **Not available** | Desktop PC (i7-8700), ESP32-S3, borrowed Wi-Fi AP / ALFA (unless verified later) | - | S4 NOT TESTED |
 
 ### 0b. Proposed Mac/UTM gateway topology (PROPOSED, UNVERIFIED)
@@ -39,21 +39,21 @@ Mac management: Wi-Fi (neighbour's Jio) or the Dell monitor's LAN port. Not in t
 
 | Role | Device | Where |
 |---|---|---|
-| **LagLens gateway** | Desktop PC (Windows host): i7-8700 (6C/12T), 24 GB RAM, 512 GB NVMe, GT 1030 (not needed), running the **Ubuntu 24.04 VM** (D14) | Uma |
+| **LagLens gateway** | Desktop PC (Windows host): i7-8700 (6C/12T), 24 GB RAM, 512 GB NVMe, GT 1030 (not needed), running the **Ubuntu 24.04 VM** | Uma |
 | Lab (EMULATED) | The same Ubuntu VM, network namespaces | Uma |
 | WAN options | Jio router (fibre); Jio/Airtel phones on USB tethering (mobile data) | Uma (Jio + phone), Kesav (Airtel + neighbour's Jio) |
 | Clients at Uma's | MacBook M5 (video call), phones (video / game / download), ESP32-S3 (IoT / slow 11b station) | Uma |
 | Clients brought on test day | Galaxy Book5 360 (game), Vivobook 16X (download), phones (`docs/12`) | Kesav (test day only) |
-| Builder machine | MacBook M5 16 GB: Kiro + UTM Ubuntu VM (lab while building) | Uma |
+| Builder machine | MacBook M5 16 GB with a UTM Ubuntu VM for the lab | Uma |
 | Wi-Fi with airtime control (**optional**) | Borrowed GL.iNet Beryl AX (GL-MT3000) / Flint 2 (GL-MT6000) **or** ALFA AWUS036ACM (MT7612U) in the PC | Borrow list: `reference/borrow_list.md` |
 | Small extras | USB-C(F)→USB-A(M) adapter or TP-Link UE300 (second Ethernet port), Cat6 cables, USB-C **data** cables, 16 GB+ USB stick | Local shop |
 
-## 1. Ubuntu VM on the Windows PC (D14; Uma, about 1–1.5 h)
+## 1. Ubuntu VM on the Windows PC (Uma, about 1–1.5 h)
 
-**Decision D14:** the LagLens gateway is an **Ubuntu 24.04 VM running on the PC's Windows**. Do **not** repartition the disk, shrink C: or install Ubuntu directly on the desktop without Uma's approval. If the VM cannot do real traffic control (gate below fails), stop, report the blocker in `HANDOFF.md`, and reassess with Uma before changing the install method.
+**Gateway environment:** the LagLens gateway can run in an **Ubuntu 24.04 VM on Windows**. Do **not** repartition the disk, shrink C: or install Ubuntu directly on the desktop without approval. If the VM cannot do real traffic control, stop and reassess before changing the install method.
 
 1. **Back up** anything important on the PC.
-2. Install a hypervisor that supports **bridged networking** and **USB passthrough**: VMware Workstation Player or VirtualBox (+ Extension Pack for USB 2/3). Note the choice and version in `HANDOFF.md`.
+2. Install a hypervisor that supports **bridged networking** and **USB passthrough**: VMware Workstation Player or VirtualBox (+ Extension Pack for USB 2/3). Record the choice and version with the verification evidence.
    - **Use VMware Workstation or VirtualBox, not Hyper-V.** Hyper-V/WSL2 conflict with them and give no USB passthrough or reliable bridging. If the hypervisor refuses to start, turn the Windows "Virtual Machine Platform"/Hyper-V features off.
    - **USB passthrough** to the VM: the tethered phone, the TP-Link UE300 and the ALFA AWUS036ACM (when used).
    - **Bridged adapter** on the PC's Ethernet port for the LAN.
@@ -68,7 +68,7 @@ Mac management: Wi-Fi (neighbour's Jio) or the Dell monitor's LAN port. Not in t
    ```bash
    sudo apt update && sudo apt -y full-upgrade && sudo reboot
    ```
-5. Run the **VM network verification gate** below, and record every result in `HANDOFF.md`.
+5. Run the **VM network verification gate** below, and retain every result with the run evidence.
 
 ### VM network verification gate (must pass before any REAL HOME test)
 
@@ -83,7 +83,7 @@ Mac management: Wi-Fi (neighbour's Jio) or the Dell monitor's LAN port. Not in t
 | G7 | `deploy/reset.sh` (when written) removes all LagLens state and the client keeps internet access | clean |
 
 - **All of G1–G7 pass →** REAL HOME results may be labelled **REAL HOME** and reported as real traffic shaping or routing.
-- **Any gate fails →** do not claim real-world shaping or routing. Anything measured meanwhile is **EMULATED** (netns lab inside the VM) or "observation only". Write the blocker and what was tried in `HANDOFF.md`, tell Uma, and reassess before changing the install method (candidates, only with Uma's approval: a USB Ethernet adapter passed through to the VM, a different hypervisor, a spare SSD/USB-boot Ubuntu).
+- **Any gate fails →** do not claim real-world shaping or routing. Anything measured meanwhile is **EMULATED** (netns lab inside the VM) or "observation only". Retain the blocker and attempted checks with the run evidence, then reassess before changing the install method.
 
 *Why Ubuntu at all:* Windows has no CAKE/tc and WSL2's kernel lacks the queueing modules. A VM with real NIC/USB access can run them; a VM behind the host's NAT cannot see client traffic.
 
@@ -92,16 +92,16 @@ Mac management: Wi-Fi (neighbour's Jio) or the Dell monitor's LAN port. Not in t
 1. Install **UTM** (mac.getutm.app). Download **Ubuntu Server 24.04 LTS for ARM64** (ubuntu.com/download/server/arm).
 2. UTM → Create → **Virtualize** → Linux → the ISO. Give it **4 GB RAM, 4 CPU cores, 30 GB disk**, Shared Network.
 3. Install it with OpenSSH enabled. Then in a Mac terminal: `ssh <user>@<vm-ip>`. Running VM commands from the Mac terminal is easiest.
-4. In the VM: `sudo apt update && sudo apt -y full-upgrade`, then do §2 and §3 below. `git clone` the repo inside the VM, and `git pull` after every Kiro commit.
-5. Use the VM for the lab (`lab/testbed.sh`), the daemon smoke tests (spec 04) and ML recording (spec 07). The **PC's Ubuntu VM** stays the real gateway and runs the full matrix (P5).
-6. Watch the Mac's memory (`docs/11` §3). Pause the VM when it's not needed.
+4. In the VM: `sudo apt update && sudo apt -y full-upgrade`, then do §2 and §3 below. Clone the repository inside the VM and update it before running tests.
+5. Use the VM for the lab (`lab/testbed.sh`), daemon smoke tests, and ML recording. Use the verified gateway environment for REAL HOME runs.
+6. Pause the VM when it is not needed if the host reports memory pressure.
 
 ## 2. Install tools (about 10 min; on the UTM VM and on the PC's Ubuntu VM)
 
 ```bash
 sudo apt install -y git python3 python3-venv python3-pip iproute2 iperf3 iputils-ping \
   nftables conntrack tcpdump iw dnsmasq ethtool jq curl flent netperf irtt
-# If 'irtt' or 'flent' is not found, skip them for now and note it in HANDOFF.md.
+# If 'irtt' or 'flent' is not found, skip it and record the limitation with the run evidence.
 git clone <your repo URL> && cd Tata-Elxsi-TELIPORT/laglens-build
 python3 -m venv .venv && . .venv/bin/activate
 pip install --upgrade pip lightgbm scikit-learn numpy pandas matplotlib   # ML/analysis only
@@ -124,7 +124,7 @@ sudo ip link del d0
 # Connection accounting (needed for per-flow byte counters)
 sudo sysctl -w net.netfilter.nf_conntrack_acct=1
 
-# Versions → paste into HANDOFF.md
+# Versions to retain with the run evidence
 uname -r; lsb_release -ds; tc -V; nft --version; iw --version; iperf3 --version | head -1; python3 --version; conntrack --version
 ```
 
@@ -163,7 +163,7 @@ Phone (Jio/Airtel SIM) ──USB tethering (passed to the VM)──► PC: Ubunt
 1. Phone: Settings → Hotspot & tethering → **USB tethering** ON, and pass the phone's USB device through to the VM in the hypervisor. Find the interface in the VM with `ip -br link` (named like `usb0` or `enx…`). Windows must not claim it.
 2. Jio router admin page: note its LAN subnet (often `192.168.29.0/24`, router `.1`), then **turn its DHCP server off**.
    - If DHCP can't be turned off, give the test clients a **static IP** with gateway = the PC (`192.168.29.2`) instead.
-3. Pass the VM network verification gate (§1) first. Then run `deploy/pc_gateway_setup.sh` (written in spec 04, task 7) inside the VM. It:
+3. Pass the VM network verification gate (§1) first. Then run `deploy/pc_gateway_setup.sh` inside the VM. It:
    - sets the PC's LAN IP to `192.168.29.2/24`;
    - enables IPv4/IPv6 forwarding;
    - adds NAT (masquerade) on the WAN;
@@ -172,7 +172,7 @@ Phone (Jio/Airtel SIM) ──USB tethering (passed to the VM)──► PC: Ubunt
 
 This gives every scenario except Wi-Fi airtime control: the **Add-on box / Partial** level.
 
-### Topology B: Jio fibre + phone as two WANs (needs a second Ethernet port; conditional, D2)
+### Topology B: Jio fibre + phone as two WANs (needs a second Ethernet port)
 
 ```
 Jio router LAN port ──eno1──┐
@@ -182,8 +182,8 @@ Phone ──USB tethering───────┼──► PC (LagLens) ──en
 - WAN-2 = phone.
 - The LAN goes through the second Ethernet port.
 - Needed for **S5 (move bulk download to the second connection)**.
-- **Conditional (D2/D5):** build Topology A first. Use B only if the adapter is in hand **and** B is verified to work (both WANs pass G1–G6, the second port passes through to the VM). S5 is included only if B works by **Fri 11 Dec, 22:00**; otherwise S5 is documented as future work. Record the outcome in `HANDOFF.md`.
-- Use **Jio fibre** for data-intensive runs and as WAN-1 here (D4); the phone SIM is for essential mobile-WAN tests only (D17).
+- Build Topology A first. Use B only if the adapter is available and both WANs pass G1–G6. Otherwise keep S5 as future work.
+- Use **Jio fibre** for data-intensive runs and as WAN-1 here; the phone SIM is for essential mobile-WAN tests only.
 
 ### Topology C: Full level (Wi-Fi airtime), only if compatible hardware is available and verified (D3)
 
@@ -203,6 +203,6 @@ Availability is not yet confirmed. Check by **Fri 11 Dec, 18:00**. If the device
 
 ## 6. Safety on the real gateway
 
-- Always keep a way back: `sudo python3 -m laglens --safe-mode` (static CAKE), and `deploy/reset.sh` (removes all LagLens qdiscs, nft table and ip rules). Both are written in spec 04, task 7.
-- Mobile data (D17): **hard limit 2 GB per SIM per test day**, cumulative, counted separately for each SIM. Log the bytes used per run in `results/<date>/data_usage.csv`, keep the running total, and stop before the limit. Run data-heavy experiments on Jio fibre. See `docs/04` §6.
+- Always keep a way back: `sudo python3 -m laglens --safe-mode` (static CAKE), and `deploy/reset.sh` (removes all LagLens qdiscs, nft table and ip rules).
+- Mobile data: **hard limit 2 GB per SIM per test day**, cumulative, counted separately for each SIM. Log the bytes used per run in `results/<date>/data_usage.csv`, keep the running total, and stop before the limit. Run data-heavy experiments on Jio fibre. See `docs/04` §6.
 - Never commit real MAC addresses, Wi-Fi passwords or phone numbers. `configs/home_pc.json` uses placeholders; the real file is `configs/home_pc.local.json` (git-ignored).

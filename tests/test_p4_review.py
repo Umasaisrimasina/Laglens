@@ -1,4 +1,4 @@
-"""Regression tests for the P4 review v1 fixes (FEAT-010). Logs come from the real writers."""
+"""Regression tests for integrated review fixes. Logs come from the real writers."""
 import http.client
 import json
 import os
